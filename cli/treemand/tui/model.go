@@ -341,6 +341,9 @@ func RunWithOptions(root *models.Node, cfg *config.Config, opts RunOptions) erro
 	// lipgloss caches the answer, and the adaptive palette needs it on the
 	// first frame, after bubbletea has taken over the input.
 	palette.Detect()
+	if cfg.NoColor {
+		palette.KeepAttributes()
+	}
 	p := tea.NewProgram(m,
 		tea.WithAltScreen(),
 		tea.WithMouseAllMotion(),
