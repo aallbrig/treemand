@@ -71,8 +71,18 @@ AWS_PROFILE=treemand-readonly task prod:status
 AWS_PROFILE=treemand-readonly sh scripts/prod/aws.sh --once
 ```
 
-The `prod` window inherits `AWS_PROFILE` from the environment that starts the
-dev session.
+The pane picks its profile itself, so a dev session started at login (the
+LaunchAgent or systemd unit runs no shell profile) still uses the read-only
+role. The first match wins:
+
+1. `AWS_PROFILE`, when the environment sets it.
+2. `PROD_AWS_PROFILE`, from the environment, then from `.loop/config.env`
+   (gitignored; for example `PROD_AWS_PROFILE=treemand-readonly`).
+3. `treemand-readonly`, when `~/.aws/config` (or `AWS_CONFIG_FILE`) defines
+   `[profile treemand-readonly]`.
+4. The default credential chain.
+
+The pane's first line names the profile it ran under.
 
 The AWS CLI caches the role's credentials under `~/.aws/cli/cache` and renews
 them from the source profile when they expire. The same profile works from a
