@@ -221,6 +221,16 @@ search|install|update|doctor) printf 'Do %s things\n\nExamples:\n  fakebrew %s o
 esac
 `,
 
+	// git on macOS (#319): each command's help is its man page, rendered by
+	// mandoc, which first warns on stderr that it may display it incorrectly.
+	"fakemandoc": `case "$1" in
+status|reset) echo 'This manpage is not compatible with mandoc(1) and might display incorrectly.' >&2
+  up=$(echo "$1" | tr a-z A-Z)
+  printf 'FAKEMANDOC-%s(1)        Fake Manual        FAKEMANDOC-%s(1)\n\nNAME\n       fakemandoc-%s - The real %s text\n\nSYNOPSIS\n       fakemandoc %s [--quiet]\n\nOPTIONS\n       --quiet\n           Say less.\n' "$up" "$up" "$1" "$1" "$1";;
+*) printf 'usage: fakemandoc <command>\n\nCommands:\n  status\n  reset\n';;
+esac
+`,
+
 	// bsdtar style (#277): several "-x Word" mode pairs on one row, and
 	// one-word descriptions after a gap of spaces.
 	"fakebsdtar": `printf 'fakebsdtar: manipulate archive files\nFirst option must be a mode specifier:\n  -c Create  -r Add/Replace  -t List  -u Update  -x Extract\nCommon Options:\n  -v    Verbose\n  -w    Interactive\n'

@@ -480,6 +480,25 @@ func TestJSON_exampleRowsNameCommands(t *testing.T) {
 	}
 }
 
+// git's man pages on macOS start with mandoc's compatibility warning (#319):
+// each command is described by its NAME line, never by the warning.
+func TestJSON_mandocWarningIsNotTheDescription(t *testing.T) {
+	r := run(t, limit, nil, "--no-cache", "--output=json", "fakemandoc")
+	if r.exit != 0 {
+		t.Fatalf("exit %d, stderr: %s", r.exit, r.stderr)
+	}
+	root := parseJSON(t, r.stdout)
+	for _, name := range []string{"status", "reset"} {
+		c, ok := root.child(name)
+		if !ok {
+			t.Fatalf("missing command %s; children %+v", name, root.Children)
+		}
+		if want := "The real " + name + " text"; c.Description != want {
+			t.Errorf("%s description = %q, want %q", name, c.Description, want)
+		}
+	}
+}
+
 // bsdtar prints its modes as "-x Word" pairs on one row and one-word
 // descriptions after a gap (#277): every mode is a flag, and none of the
 // words is taken as a value.

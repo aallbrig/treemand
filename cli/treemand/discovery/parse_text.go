@@ -245,12 +245,18 @@ func stripManpageFormatting(s string) string {
 // agent (e.g. <claude-code-hint v="1" ... />); they are not help text.
 var agentHintRe = regexp.MustCompile(`(?m)[ \t]*<[a-z-]+-hint\b[^>]*/>[ \t]*\r?\n?`)
 
-// SanitizeHelp strips terminal escapes, man-page overstrike sequences and
-// agent hint tags from raw help output, then trims surrounding whitespace.
+// mandocWarningRe matches the line mandoc(1) prints above a man page it
+// cannot render faithfully (git's pages on macOS, #319); it is not help text.
+var mandocWarningRe = regexp.MustCompile(`(?m)^[ \t]*This manpage is not compatible with mandoc\(1\)[^\n]*\n?`)
+
+// SanitizeHelp strips terminal escapes, man-page overstrike sequences, agent
+// hint tags and mandoc's compatibility warning from raw help output, then
+// trims surrounding whitespace.
 func SanitizeHelp(s string) string {
 	s = ansiRe.ReplaceAllString(s, "")
 	s = manpageBoldRe.ReplaceAllString(s, "")
 	s = agentHintRe.ReplaceAllString(s, "")
+	s = mandocWarningRe.ReplaceAllString(s, "")
 	return strings.TrimSpace(s)
 }
 
