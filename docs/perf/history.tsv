@@ -593,3 +593,12 @@ date	version	host	cli	cold_s	warm_s	rss_mb	nodes	no_desc	no_flags	rc
 2026-11-29	v0.23.7	Mac.home.local	helm	0.78	0.03	41	58	0	0	0
 2026-11-29	v0.23.7	Mac.home.local	tar	0.30	0.01	13	1	0	0	0
 2026-11-29	v0.23.7	Mac.home.local	aws	0.50	0.01	60	456	455	455	0
+2026-11-29	v0.23.8	Mac.home.local	git	3.75	0.04	28	25	0	0	0
+2026-11-29	v0.23.8	Mac.home.local	docker	0.67	0.02	26	132	0	34	0
+2026-11-29	v0.23.8	Mac.home.local	kubectl	1.36	0.02	40	109	0	22	0
+2026-11-29	v0.23.8	Mac.home.local	gh	2.12	0.03	40	250	0	55	0
+2026-11-29	v0.23.8	Mac.home.local	npm	0.59	0.02	68	73	72	73	0
+2026-11-29	v0.23.8	Mac.home.local	go	0.90	0.02	21	33	0	10	0
+2026-11-29	v0.23.8	Mac.home.local	helm	0.56	0.02	41	58	0	0	0
+2026-11-29	v0.23.8	Mac.home.local	tar	0.45	0.02	14	1	0	0	0
+2026-11-29	v0.23.8	Mac.home.local	aws	1.05	0.02	59	456	455	455	0
