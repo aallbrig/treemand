@@ -4,14 +4,14 @@
   <p class="lead">This is the <strong>real treemand TUI</strong> compiled to WebAssembly, running entirely in your
     browser — nothing is installed and nothing is sent anywhere. Pick a CLI, click the terminal, and explore.</p>
 
-  <div class="try-picker" id="try-picker" role="tablist" aria-label="Choose a CLI to explore">
-    <button data-cli="git" class="active">git</button>
-    <button data-cli="docker">docker</button>
-    <button data-cli="kubectl">kubectl</button>
-    <button data-cli="gh">gh</button>
-    <button data-cli="stripe">stripe</button>
-    <button data-cli="aws">aws</button>
-    <button data-cli="treemand">treemand</button>
+  <div class="try-picker" id="try-picker" role="group" aria-label="Choose a CLI to explore">
+    <button type="button" data-cli="git" class="active" aria-pressed="true">git</button>
+    <button type="button" data-cli="docker" aria-pressed="false">docker</button>
+    <button type="button" data-cli="kubectl" aria-pressed="false">kubectl</button>
+    <button type="button" data-cli="gh" aria-pressed="false">gh</button>
+    <button type="button" data-cli="stripe" aria-pressed="false">stripe</button>
+    <button type="button" data-cli="aws" aria-pressed="false">aws</button>
+    <button type="button" data-cli="treemand" aria-pressed="false">treemand</button>
   </div>
 
   <div class="try-stage">
