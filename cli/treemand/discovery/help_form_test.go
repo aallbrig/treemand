@@ -71,7 +71,11 @@ func TestRunHelp_positionalFormsRunOnlyAfterBothFlagsFail(t *testing.T) {
 
 func TestRunHelp_fastPreferredFormStartsNoAlternatives(t *testing.T) {
 	cli := &fakeCLI{answer: flagOnly}
-	if _, err := cli.discoverer(2).Discover(context.Background(), "formcli", nil); err != nil {
+	d := cli.discoverer(2)
+	// The hedge never fires on its own: only a --help that fails to answer
+	// can start -h, however slowly a loaded host schedules the fake (#288).
+	d.hedge = time.Hour
+	if _, err := d.Discover(context.Background(), "formcli", nil); err != nil {
 		t.Fatal(err)
 	}
 	got := cli.calls()

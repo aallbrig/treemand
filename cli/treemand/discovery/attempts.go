@@ -162,7 +162,7 @@ func (h *HelpDiscoverer) raceForms(ctx context.Context, resolved string, args []
 			return s, forms[0]
 		}
 		firstDone = true
-	case <-time.After(hedgeDelay):
+	case <-time.After(h.hedgeAfter()):
 	case <-ctx.Done():
 		return "", formUnknown
 	}
@@ -197,6 +197,15 @@ func (h *HelpDiscoverer) formsInTurn(ctx context.Context, resolved string, args 
 // hedgeDelay is how long the preferred flag form runs alone before the other
 // is started alongside it.
 const hedgeDelay = 250 * time.Millisecond
+
+// hedgeAfter is this discoverer's hedge delay: hedgeDelay unless a test set
+// one.
+func (h *HelpDiscoverer) hedgeAfter() time.Duration {
+	if h.hedge > 0 {
+		return h.hedge
+	}
+	return hedgeDelay
+}
 
 // formAttempts is what the help forms tried for one node learned besides
 // their answers. Racing forms share it.
