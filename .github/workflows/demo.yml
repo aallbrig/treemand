@@ -8,12 +8,18 @@ on:
       - 'demos/**'
       - 'scripts/record-demo.sh'
       - 'scripts/record-subcmd-gifs.sh'
+      - 'scripts/push_rebase.sh'
       - 'Makefile'
       - 'Taskfile.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to main supersedes a recording still in progress.
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   record:
@@ -59,4 +65,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add www/treemand/static/demos/
           git diff --staged --quiet || git commit -m "chore: update subcmd demo GIFs"
-          git push
+          # Merges keep landing while the demos record: rebase and retry.
+          sh scripts/push_rebase.sh origin main
