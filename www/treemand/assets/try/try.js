@@ -60,7 +60,11 @@
   }
 
   function setActive() {
-    for (const b of picker.querySelectorAll('button')) b.classList.toggle('active', b.dataset.cli === current);
+    for (const b of picker.querySelectorAll('button')) {
+      const on = b.dataset.cli === current;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
   }
 
   async function startCli(name) {
