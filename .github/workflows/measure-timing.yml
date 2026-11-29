@@ -42,7 +42,7 @@ jobs:
           mkdir -p timing
           awk -v n="$(nproc)" '{ printf "%.2f\n", $1 / n }' /proc/loadavg > timing/load.txt
           for p in tui perf; do
-            bash "scripts/metrics/probes/$p.sh" > "timing/$p.json"
+            sh "scripts/metrics/probes/$p.sh" > "timing/$p.json"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

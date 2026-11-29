@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Probe: treemand performance on real installed CLIs (PERF_CLIS overrides the set).
 #   metrics per CLI: cold_s (uncached full discovery), warm_s (cache hit),
 #   Every cold metric is the median of PERF_REPEAT runs (default 1).
@@ -11,7 +11,7 @@
 # regression; baselines are per host (host_bound rules).
 # Runs from an empty scratch directory, per treemand-safe-real-cli-run, and
 # fails if discovery changed git branches or the Docker context.
-set -euo pipefail
+set -eu
 repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 clis="${PERF_CLIS:-git docker kubectl gh npm pip go helm apt systemctl tar aws}"
 tui_clis="${TUI_CLIS:-docker gh kubectl aws}"
@@ -29,11 +29,13 @@ timed() { out="$1"; shift; python3 -I "$repo/scripts/metrics/timed.py" "$out" "$
 state() { git -C "$repo" branch --list; docker context show 2>/dev/null || true; }
 state >"$work/before"
 
+nl='
+'
 rows=""
 skipped=""
 for cli in $clis; do
   if ! command -v "$cli" >/dev/null 2>&1; then
-    skipped+="$cli "
+    skipped="$skipped$cli "
     continue
   fi
   cache="$work/cache-$cli"
@@ -55,12 +57,17 @@ for cli in $clis; do
   TREEMAND_CACHE_DIR="$cache" timed "$work/t" "$work/treemand" --output=json "$cli" >/dev/null 2>&1 || true
   read -r warm _ <"$work/t"
   tti=""
-  if [[ " $tui_clis " == *" $cli "* ]]; then
-    tti="$(for r in $(seq "$repeat"); do
-      (cd "$work/cwd" && TREEMAND_CACHE_DIR="$work/tti-$cli-$r" python3 -I "$repo/scripts/metrics/tti.py" "$work/treemand" "$cli")
-    done | med)"
-  fi
-  rows+="$cli $cold $cpu $rss $warm $nodes ${tti:--} $calls ${spread// /,}"$'\n'
+  case " $tui_clis " in
+    *" $cli "*)
+      # Written to a file before med (sh has no pipefail), so a failed tti.py
+      # run still fails the probe.
+      for r in $(seq "$repeat"); do
+        (cd "$work/cwd" && TREEMAND_CACHE_DIR="$work/tti-$cli-$r" python3 -I "$repo/scripts/metrics/tti.py" "$work/treemand" "$cli")
+      done >"$work/tti-$cli"
+      tti="$(med <"$work/tti-$cli")"
+      ;;
+  esac
+  rows="$rows$cli $cold $cpu $rss $warm $nodes ${tti:--} $calls $(printf '%s' "$spread" | tr ' ' ',')$nl"
 done
 
 state >"$work/after"

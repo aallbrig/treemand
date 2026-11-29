@@ -1,8 +1,8 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Deploy infra/bootstrap.yaml with admin credentials, then wire GitHub:
 # a "production" environment (main + v* tags only) holding the role ARNs as
 # secrets. Account-specific values are looked up here and never printed.
-set -euo pipefail
+set -eu
 cd "$(dirname "$0")/../.."
 
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
@@ -12,8 +12,11 @@ env_name=production
 email="${BUDGET_EMAIL:-$(git config user.email)}"
 [ -n "$email" ] || { echo "set BUDGET_EMAIL" >&2; exit 1; }
 
-zone_id="$(aws route53 list-hosted-zones-by-name --dns-name "$domain" \
-  --query "HostedZones[?Name=='${domain}.'] | [0].Id" --output text | sed 's#/hostedzone/##')"
+# Each AWS call is captured before it is piped, so a failed call fails the
+# deploy (sh has no pipefail).
+zone_out="$(aws route53 list-hosted-zones-by-name --dns-name "$domain" \
+  --query "HostedZones[?Name=='${domain}.'] | [0].Id" --output text)"
+zone_id="$(printf '%s\n' "$zone_out" | sed 's#/hostedzone/##')"
 if [ -z "$zone_id" ] || [ "$zone_id" = None ]; then echo "no hosted zone for $domain" >&2; exit 1; fi
 
 echo "[bootstrap] deploying treemand-bootstrap (certificate validation can take a few minutes)"
@@ -38,11 +41,13 @@ gh api --method PUT "repos/$repo/environments/$env_name" --silent \
 existing="$(gh api "repos/$repo/environments/$env_name/deployment-branch-policies" \
   --jq '.branch_policies[] | "\(.type):\(.name)"')"
 for policy in branch:main tag:v*; do
-  grep -qxF "$policy" <<<"$existing" && continue
+  printf '%s\n' "$existing" | grep -qxF "$policy" && continue
   gh api --method POST "repos/$repo/environments/$env_name/deployment-branch-policies" --silent \
     -f "name=${policy#*:}" -f "type=${policy%%:*}"
 done
 
-output DeployRoleArn | gh secret set AWS_DEPLOY_ROLE_ARN --env "$env_name" --repo "$repo"
-output CfnExecRoleArn | gh secret set AWS_CFN_EXEC_ROLE_ARN --env "$env_name" --repo "$repo"
+deploy_arn="$(output DeployRoleArn)"
+printf '%s\n' "$deploy_arn" | gh secret set AWS_DEPLOY_ROLE_ARN --env "$env_name" --repo "$repo"
+cfn_exec_arn="$(output CfnExecRoleArn)"
+printf '%s\n' "$cfn_exec_arn" | gh secret set AWS_CFN_EXEC_ROLE_ARN --env "$env_name" --repo "$repo"
 echo "[bootstrap] done: roles treemand-deploy / treemand-cfn-exec, certificate for $domain; ARNs stored as '$env_name' secrets"
