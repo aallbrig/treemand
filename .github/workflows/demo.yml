@@ -41,10 +41,10 @@ jobs:
           go install github.com/charmbracelet/vhs@latest
 
       - name: Record full demo video
-        run: bash scripts/record-demo.sh
+        run: sh scripts/record-demo.sh
 
       - name: Record per-subcommand GIFs
-        run: bash scripts/record-subcmd-gifs.sh
+        run: sh scripts/record-subcmd-gifs.sh
 
       - name: Upload demo video
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
