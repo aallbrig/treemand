@@ -8,6 +8,7 @@ github.com/aallbrig/treemand/cli/treemand/history	84
 github.com/aallbrig/treemand/cli/treemand/mcp	85
 github.com/aallbrig/treemand/cli/treemand/models	100
 github.com/aallbrig/treemand/cli/treemand/overrides	92
+github.com/aallbrig/treemand/cli/treemand/palette	86
 github.com/aallbrig/treemand/cli/treemand/presets	100
 github.com/aallbrig/treemand/cli/treemand/render	95
 github.com/aallbrig/treemand/cli/treemand/savedpresets	92
