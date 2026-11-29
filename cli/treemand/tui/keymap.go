@@ -195,7 +195,8 @@ var keymap = []Binding{
 	// The focused help pane's scroll keys, over the tree's keys.
 	{Mode: ModeHelpPane, Keys: []string{"up", "k"}, action: actScrollUp, Hint: "↑↓:scroll"},
 	{Mode: ModeHelpPane, Keys: []string{"down", "j"}, action: actScrollDown},
-	{Mode: ModeHelpPane, Keys: []string{"pgup", "ctrl+u", "b"}, action: actScrollPageUp, Hint: "PgUp/PgDn"},
+	{Mode: ModeHelpPane, Keys: []string{"pgup", "ctrl+u", "b"}, action: actScrollPageUp, Hint: "PgUp/PgDn",
+		Section: "View", Label: "b", Help: "Page up in the focused help pane (as PgUp, like less)"},
 	{Mode: ModeHelpPane, Keys: []string{"pgdown", "ctrl+d"}, action: actScrollPageDown},
 	{Mode: ModeHelpPane, Keys: []string{"g"}, action: actScrollTop, Hint: "g/G:top/bottom"},
 	{Mode: ModeHelpPane, Keys: []string{"G"}, action: actScrollBottom},
