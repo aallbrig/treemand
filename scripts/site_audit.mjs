@@ -100,12 +100,27 @@ const pageChecks = () => {
     if (!img.hasAttribute("alt")) bad("image-alt", img.currentSrc || img.src);
     if (!img.getAttribute("width") || !img.getAttribute("height")) bad("unsized-image", img.src);
   }
+  // The name a screen reader announces: text under display:none or
+  // aria-hidden="true" does not count, so a label hidden at one breakpoint
+  // leaves its control nameless there.
+  const spoken = (el) => {
+    let t = "";
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      let hidden = false;
+      for (let e = n.parentElement; e && e !== el.parentElement; e = e.parentElement)
+        if (e.getAttribute("aria-hidden") === "true" || getComputedStyle(e).display === "none") { hidden = true; break; }
+      if (!hidden) t += n.textContent;
+    }
+    return t.trim();
+  };
+  const named = (el) => spoken(el) || el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title");
   for (const a of document.querySelectorAll("a[href]")) {
-    if (vis(a) && !(a.textContent.trim() || a.getAttribute("aria-label") || a.querySelector("img[alt]")))
+    if (vis(a) && !(named(a) || a.querySelector("img[alt]")))
       bad("link-name", a.getAttribute("href"));
   }
   for (const b of document.querySelectorAll("button")) {
-    if (vis(b) && !(b.textContent.trim() || b.getAttribute("aria-label") || b.getAttribute("title")))
+    if (vis(b) && !named(b))
       bad("button-name", b.outerHTML.slice(0, 80));
   }
   for (const el of document.querySelectorAll("input,select,textarea")) {

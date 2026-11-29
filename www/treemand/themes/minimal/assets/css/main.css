@@ -358,7 +358,9 @@ html.js .search-btn[hidden], html.js .theme-toggle[hidden] { display: inline-fle
 #search mark { background: var(--accent-soft); color: var(--fg); }
 @media (max-width: 760px) {
   .search-btn { padding: 0; width: 44px; min-height: 44px; justify-content: center; margin-right: 0; border: 0; background: none; }
-  .search-btn-label, .search-kbd { display: none; }
+  .search-kbd { display: none; }
+  /* Hidden visually only: the label is the icon button's accessible name. */
+  .search-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .search-dialog { margin-top: 1rem; max-height: calc(100vh - 2rem); }
 }
 
