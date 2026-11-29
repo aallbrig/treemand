@@ -4,7 +4,7 @@
 #   HALT:<why>      breaker open or daily cap hit; sleep, do no work
 #   FIX_MAIN:<why>  main is red or the latest release is unverified; fixing it is this cycle
 #   GO              proceed to Select
-set -eu
+set -u
 # shellcheck source=scripts/loop/lib.sh
 . "$(dirname "$0")/lib.sh"
 cd "$LOOP_ROOT" || exit 1

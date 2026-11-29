@@ -3,7 +3,7 @@
 # binary: exit code, seconds, node count, nodes with no description, nodes with
 # no flags, and whether the root description looks like a usage synopsis.
 # usage: corpus.sh [binary...]   (default: a broad spread; missing ones are skipped)
-set -eu
+set -u
 # shellcheck source=scripts/loop/lib.sh
 . "$(dirname "$0")/lib.sh"
 cd "$LOOP_ROOT" || exit 1

@@ -2,7 +2,7 @@
 # Reliability suite: hostile fake CLIs. For each, treemand must finish within its
 # budget, never panic, and stay under a memory cap. Hermetic: needs only sh.
 # usage: chaos.sh [path-to-treemand]   exit 1 if any case fails
-set -eu
+set -u
 # shellcheck source=scripts/loop/lib.sh
 . "$(dirname "$0")/lib.sh"
 cd "$LOOP_ROOT" || exit 1
