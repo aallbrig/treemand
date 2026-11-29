@@ -201,7 +201,7 @@ func (h *HelpPaneModel) View(w, hi int) string {
 	}
 	title += scrollSuffix
 
-	borderColor := palette.Color("#555555")
+	borderColor := palette.Color(palette.Border)
 	if h.focused {
 		borderColor = palette.Color("#5EA4F5")
 	}
