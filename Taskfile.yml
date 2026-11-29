@@ -144,7 +144,7 @@ tasks:
   infra:bootstrap:
     desc: Deploy the bootstrap stack (admin credentials) and wire the GitHub production environment
     cmds:
-      - bash scripts/infra/bootstrap.sh
+      - sh scripts/infra/bootstrap.sh
 
   infra:deploy:
     desc: Deploy the site stack (S3, CloudFront, DNS, logs) through the treemand-cfn-exec service role
@@ -159,7 +159,7 @@ tasks:
   metrics:downloads:
     desc: "treemand.dev usage from CloudFront logs via Athena: task metrics:downloads -- [days]"
     cmds:
-      - bash scripts/infra/metrics_downloads.sh {{.CLI_ARGS}}
+      - sh scripts/infra/metrics_downloads.sh {{.CLI_ARGS}}
 
   zoo:build:
     desc: Build the cli-zoo image (pinned CLIs from help-text families this machine may lack)
@@ -186,7 +186,7 @@ tasks:
   ab:
     desc: "Full discovery of real CLIs, origin/main vs this tree, with a side-effect audit: task ab -- [--base REF] <cli>..."
     cmds:
-      - bash scripts/real_cli_ab.sh {{.CLI_ARGS}}
+      - sh scripts/real_cli_ab.sh {{.CLI_ARGS}}
 
   corpus:show:
     desc: "What the parser extracts from corpus fixtures: task corpus:show -- <cli>..."
@@ -450,7 +450,7 @@ tasks:
   visual:check:
     desc: Capture the TUI and the site (desktop + mobile) into .loop/shots/ for review
     cmds:
-      - bash scripts/loop/visual-check.sh
+      - sh scripts/loop/visual-check.sh
 
   tui:ux:
     desc: "Capture the TUI in task flows (open, search, expand, flags, assemble, help, errors) at 80x24, 120x40 and 200x60 as ANSI, text and PNG frames under .loop/tui-ux/<date>/ for the treemand-tui-ux skill: task tui:ux [-- --sizes 80x24 --flows help --no-png]"
@@ -465,7 +465,7 @@ tasks:
   corpus:
     desc: Run treemand against real CLIs on this machine and print quality metrics (TSV)
     cmds:
-      - bash scripts/loop/corpus.sh {{.CLI_ARGS}}
+      - sh scripts/loop/corpus.sh {{.CLI_ARGS}}
 
   e2e:
     desc: End-to-end tests of the built binary against fake CLIs (cobra, argparse, clap styles) and a pty
@@ -510,7 +510,7 @@ tasks:
   corpus:capture:
     desc: "Re-capture help fixtures from CLIs installed here: task corpus:capture -- [cli...]"
     cmds:
-      - bash scripts/capture_corpus.sh {{.CLI_ARGS}}
+      - sh scripts/capture_corpus.sh {{.CLI_ARGS}}
 
   coverage:
     desc: Per-package Go test coverage
@@ -558,7 +558,7 @@ tasks:
   chaos:
     desc: Reliability suite - hostile fake CLIs must not hang, panic or exhaust memory
     cmds:
-      - bash scripts/loop/chaos.sh
+      - sh scripts/loop/chaos.sh
 
   perf:
     desc: Measure cold/warm time, memory and discovery quality on real CLIs (no files written)
@@ -706,7 +706,7 @@ tasks:
   site:audit:
     desc: Build and serve the site, then check every page at desktop and mobile sizes (SEO tags, accessibility, contrast, layout shift, console errors); needs hugo, node and Chrome
     cmds:
-      - bash scripts/site_audit.sh
+      - sh scripts/site_audit.sh
 
   site:health:
     desc: "Crawl the site in headless Chrome and judge its runtime health (HTTP errors, console errors, exceptions, dead links, mixed content); SITE_BASE=https://treemand.dev/ targets production: task site:health [-- --record]"
@@ -786,12 +786,12 @@ tasks:
   demo:
     desc: Record all VHS tapes and produce dist/demo.mp4
     cmds:
-      - bash scripts/record-demo.sh
+      - sh scripts/record-demo.sh
 
   demo-subcmds:
     desc: Record per-subcommand VHS tapes into www/treemand/static/demos/
     cmds:
-      - bash scripts/record-subcmd-gifs.sh
+      - sh scripts/record-subcmd-gifs.sh
 
   demo-all:
     desc: Record full demo video and all per-subcommand GIFs

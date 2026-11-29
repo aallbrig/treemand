@@ -55,7 +55,7 @@ clone() {
 	done
 } >"$src/long.go"
 
-COMPLEXITY_ROOT="$src" bash scripts/metrics/probes/complexity.sh >"$work/out.json" || bad "the probe failed"
+COMPLEXITY_ROOT="$src" sh scripts/metrics/probes/complexity.sh >"$work/out.json" || bad "the probe failed"
 m() { python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["metrics"].get(sys.argv[2]))' "$work/out.json" "$1"; }
 
 [ "$(m cognitive_max)" = 10 ] && ok "a test file's complexity (17) does not count" || bad "cognitive_max = $(m cognitive_max), want 10 (nested; the test file is 17)"

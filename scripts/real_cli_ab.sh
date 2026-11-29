@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # real_cli_ab.sh [--base REF] <cli>...   (task ab -- <cli>...)
 # Full discovery of real installed CLIs with <REF>'s treemand (default
 # origin/main) and the working tree's, compared tree against tree: nodes,
@@ -6,7 +6,7 @@
 # and fails if discovery changed anything on this machine: git branches or
 # status, Docker context, builders, volumes or networks, or files in the
 # scratch directory. treemand runs these CLIs with arguments (#149, #153, #176).
-set -euo pipefail
+set -eu
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 base=origin/main
 if [ "${1:-}" = --base ]; then base="$2"; shift 2; fi
@@ -18,7 +18,10 @@ mkdir -p "$cwd"
 trap 'rm -rf "$work"' EXIT
 
 (cd "$repo/cli/treemand" && go build -o "$work/new" .)
-git -C "$repo" archive "$base" cli/treemand | tar -x -C "$work"
+# Archive to a file first: a failed git archive (a bad REF) fails the script
+# (set -e) instead of feeding tar a partial tree.
+git -C "$repo" archive "$base" cli/treemand >"$work/base.tar"
+tar -x -C "$work" -f "$work/base.tar"
 (cd "$work/cli/treemand" && GOWORK=off go build -o "$work/old" .)
 
 snapshot() {

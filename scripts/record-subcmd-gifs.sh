@@ -1,18 +1,18 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Record per-subcommand VHS tapes into GIFs under www/treemand/static/demos/.
 #
 # Usage:
-#   bash scripts/record-subcmd-gifs.sh
+#   sh scripts/record-subcmd-gifs.sh
 #
 # Prerequisites: vhs, treemand (on $PATH)
-set -euo pipefail
+set -eu
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SUBCMDS_DIR="$REPO_ROOT/demos/subcmds"
 OUTPUT_DIR="$REPO_ROOT/www/treemand/static/demos"
 
 for cmd in vhs treemand; do
-  if ! command -v "$cmd" &>/dev/null; then
+  if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Error: $cmd is not installed or not on \$PATH" >&2
     exit 1
   fi

@@ -223,7 +223,7 @@ jobs:
             --pattern 'treemand_*.tar.gz' --pattern 'treemand_*.zip' --pattern 'checksums.txt*'
 
       - name: Mirror release
-        run: bash scripts/infra/mirror_release.sh "$GITHUB_REF_NAME" dist
+        run: sh scripts/infra/mirror_release.sh "$GITHUB_REF_NAME" dist
 
   deploy-site:
     name: Deploy treemand.dev

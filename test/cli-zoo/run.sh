@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # zoo smoke   : full discovery of every zoo CLI (no cache); prints a TSV report
 #               and fails if any run errors, crashes or yields an empty tree.
 # zoo sweep   : treemand on every executable on PATH (see below); TSV report.
@@ -6,9 +6,10 @@
 #               repo's corpus directory there), sanitized like capture_corpus.sh.
 #               Run it as root with OUT_OWNER=uid:gid: it captures as the
 #               image's ubuntu user and gives the files to OUT_OWNER.
-set -euo pipefail
+set -eu
 
-ZOO=(terraform promtool rg fd bat mvn black flask poetry http eslint jest heroku thor)
+# Space-separated CLI names, split on purpose by `for cli in $ZOO`.
+ZOO="terraform promtool rg fd bat mvn black flask poetry http eslint jest heroku thor"
 mode="${1:-smoke}"
 
 # Discovery runs the CLIs with arguments: keep whatever they write in a
@@ -36,8 +37,11 @@ capture)
     exit 0
   fi
   out="${ZOO_OUT:-$out}"
-  for cli in "${ZOO[@]}"; do
-    text="$(treemand --no-cache --output=json --depth=0 --timeout=60 "$cli" 2>/dev/null | jq -r '.help_text // empty')"
+  for cli in $ZOO; do
+    # Discovery on its own first: a failed run fails the capture (set -e)
+    # instead of feeding jq nothing.
+    json="$(treemand --no-cache --output=json --depth=0 --timeout=60 "$cli" 2>/dev/null)"
+    text="$(printf '%s\n' "$json" | jq -r '.help_text // empty')"
     if [ -z "$text" ]; then echo "skip $cli (no help text)"; continue; fi
     # Host-specific tokens: the home directory, the host name, and the
     # architecture in a node-style platform tag (heroku/11.12.1 linux-arm64),
@@ -50,7 +54,7 @@ capture)
 smoke)
   fail=0
   printf 'cli\trc\tseconds\tnodes\tflags\n'
-  for cli in "${ZOO[@]}"; do
+  for cli in $ZOO; do
     start=$(date +%s%N)
     set +e
     treemand --no-cache --output=json --timeout=120 "$cli" >out.json 2>err.txt
@@ -72,12 +76,17 @@ sweep)
   # treemand against every executable on PATH (one level deep), 8 at a time.
   # This container is disposable, so whatever a program does stays here.
   # Prints one TSV row per program: name, exit code, nodes, panicked (0/1).
-  find /usr/local/bin /usr/bin /bin -maxdepth 1 -type f -perm -u+x -printf '%f\n' 2>/dev/null | sort -u |
-    xargs -P 8 -I{} sh -c '
+  # The program list goes through files, not a pipeline: a failed find still
+  # sweeps what it listed, then fails the run with find's exit code.
+  find_rc=0
+  find /usr/local/bin /usr/bin /bin -maxdepth 1 -type f -perm -u+x -printf '%f\n' >"$work/programs" 2>/dev/null || find_rc=$?
+  sort -u "$work/programs" >"$work/programs.sorted"
+  xargs -P 8 -I{} sh -c '
       out=$(timeout 30 treemand --no-cache --output=json --depth=1 --timeout=15 "{}" 2>/tmp/err.{}); rc=$?
       nodes=$(printf "%s" "$out" | jq "[.. | objects | select(has(\"full_path\"))] | length" 2>/dev/null || echo 0)
       panic=0; grep -q "panic:" /tmp/err.{} 2>/dev/null && panic=1
-      printf "%s\t%s\t%s\t%s\n" "{}" "$rc" "${nodes:-0}" "$panic"'
+      printf "%s\t%s\t%s\t%s\n" "{}" "$rc" "${nodes:-0}" "$panic"' <"$work/programs.sorted"
+  exit "$find_rc"
   ;;
 *) echo "usage: zoo smoke|capture|sweep" >&2; exit 2 ;;
 esac

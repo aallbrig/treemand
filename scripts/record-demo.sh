@@ -1,12 +1,12 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Record all VHS demo tapes and concatenate into a single MP4.
 #
 # Usage:
-#   bash scripts/record-demo.sh          # record all segments + stitch
-#   bash scripts/record-demo.sh --keep   # keep intermediate segment files
+#   sh scripts/record-demo.sh          # record all segments + stitch
+#   sh scripts/record-demo.sh --keep   # keep intermediate segment files
 #
 # Prerequisites: vhs, ffmpeg, treemand (on $PATH)
-set -euo pipefail
+set -eu
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEMOS_DIR="$REPO_ROOT/demos"
@@ -15,13 +15,13 @@ OUTPUT_DIR="$REPO_ROOT/dist"
 OUTPUT="$OUTPUT_DIR/demo.mp4"
 KEEP_SEGMENTS=false
 
-if [[ "${1:-}" == "--keep" ]]; then
+if [ "${1:-}" = "--keep" ]; then
   KEEP_SEGMENTS=true
 fi
 
 # Preflight checks
 for cmd in vhs ffmpeg treemand; do
-  if ! command -v "$cmd" &>/dev/null; then
+  if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Error: $cmd is not installed or not on \$PATH" >&2
     exit 1
   fi
@@ -50,7 +50,7 @@ done
 ffmpeg -y -f concat -safe 0 -i "$CONCAT_FILE" -c copy "$OUTPUT" 2>/dev/null
 
 # Step 4: Clean up segments (unless --keep)
-if [[ "$KEEP_SEGMENTS" == "false" ]]; then
+if [ "$KEEP_SEGMENTS" = "false" ]; then
   rm -rf "$SEGMENTS_DIR"
 fi
 
