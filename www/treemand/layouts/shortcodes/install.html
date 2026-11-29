@@ -14,7 +14,7 @@
     <article class="channel{{ if .recommended }} recommended{{ end }}">
       <h3>{{ .title }}{{ if .recommended }} <span class="tag">Recommended</span>{{ end }}</h3>
       {{- with .note }}<p>{{ . | markdownify }}</p>{{ end }}
-      <div class="cmd"><pre><code>{{ delimit .commands "\n" }}</code></pre></div>
+      <div class="cmd"><pre tabindex="0"><code>{{ delimit .commands "\n" }}</code></pre></div>
     </article>
     {{- end }}
   </section>
