@@ -243,7 +243,8 @@ ready 23
 loopctl start >/dev/null
 check "dialog: the session starts" 'wait_for "[ \"\$(count START)\" = 1 ]"'
 check "dialog: the supervisor reports a session that has not reached its prompt" 'wait_for "supervisor_says \"has not reached its prompt\""'
-check "dialog: the screen is saved and logged" 'grep -q "Use my browser" "$home/.loop/start-screen.txt" && supervisor_says "screen: .*Use my browser"'
+# The screen lines are logged just after the report, so wait for them too.
+check "dialog: the screen is saved and logged" 'wait_for "grep -q \"Use my browser\" \"$home/.loop/start-screen.txt\" && supervisor_says \"screen: .*Use my browser\""'
 check "dialog: nothing is typed into the dialog" '[ "$(count KEY)" = 0 ] && [ "$(count DIALOG-DISMISSED)" = 0 ]'
 check "dialog: reported once" 'sleep 3; [ "$(grep -c "has not reached its prompt" "$home/.loop/supervisor.log")" = 1 ]'
 rm -f "$FAKE_DIR/dialog"
