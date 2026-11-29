@@ -113,3 +113,6 @@ tui-contrast light pairs 13+8 to 0 with one `palette` package of `lipgloss.Adapt
 
 ### Cycle 93 - 2026-11-29 - released - #316 v0.23.4
 tui-contrast dark pairs 5+3 to 0 by having `palette.Faded` draw a same-hue dim variant (mixed toward #1E1E1E until just above 4.5:1), not faint. The selected row now strips the line's inner escapes (`ansi.Strip`) before it applies the selection style. The e2e check for a whole selected row is a regex with no escape between the selection background and the row name. Three goldens regenerate with their `-update-*` flags, and the diff shows only colour changes. `task ci` can outlast the 600s Bash limit; run it in the background and wait on its log.
+
+### Cycle 94 - 2026-11-29 - released - #317 v0.23.5
+no_color_flag_coloured_states 14 to 0 by stripping colour SGR parameters from each frame (`palette.StripColour`), not by switching to lipgloss's Ascii profile: Ascii also drops bold and reverse, so the selected row, marked only by a background colour, vanished (and did under `NO_COLOR` too). Without colour the selection is now drawn in reverse video. The ubuntu:24.04 install-script job failed for about 40 minutes because GitHub runners could not reach archive.ubuntu.com; `gh run rerun --failed` every 4 minutes got it green with no change. Never `pkill -f "task ci"`: it matches other sessions' runs.
