@@ -321,6 +321,25 @@ OPTIONS
 	}
 }
 
+// TestParseHelpOutput_mandocWarningNotDescription: on macOS, mandoc prints a
+// compatibility warning above git's man page (#319). It is never the
+// description; the NAME line is.
+func TestParseHelpOutput_mandocWarningNotDescription(t *testing.T) {
+	input := "This manpage is not compatible with mandoc(1) and might display incorrectly.\n" +
+		"GIT-STATUS(1)                     Git Manual                     GIT-STATUS(1)\n\n" +
+		"N\x08NA\x08AM\x08ME\x08E\n" +
+		"       git-status - Show the working tree status\n\n" +
+		"SYNOPSIS\n" +
+		"       git status [<options>] [--] [<pathspec>...]\n\n" +
+		"DESCRIPTION\n" +
+		"       Displays paths that have differences between the index file and the\n" +
+		"       current HEAD commit.\n"
+	parsed := discovery.ParseHelpOutputFor(discovery.SanitizeHelp(input), "git")
+	if parsed.Description != "Show the working tree status" {
+		t.Errorf("Description = %q, want the NAME-section text", parsed.Description)
+	}
+}
+
 // mockGoHelp mimics `go --help` output (tab-indented subcommand list).
 const mockGoHelp = `Go is a tool for managing Go source code.
 
@@ -608,6 +627,7 @@ func TestSanitizeHelp(t *testing.T) {
 		"N\x08NA\x08AM\x08ME\x08E":    "NAME",
 		"Usage:\n  stripe x\n<claude-code-hint v=\"1\" type=\"plugin\" value=\"s\" />\nFlags:": "Usage:\n  stripe x\nFlags:",
 		"  help text  \n": "help text",
+		"This manpage is not compatible with mandoc(1) and might display incorrectly.\nGIT-RESET(1)": "GIT-RESET(1)",
 	}
 	for in, want := range cases {
 		if got := discovery.SanitizeHelp(in); got != want {
