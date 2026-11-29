@@ -43,6 +43,14 @@ func (m *Model) helpWidth() int {
 }
 
 func (m *Model) View() string {
+	frame := m.view()
+	if m.cfg.NoColor {
+		return palette.StripColour(frame)
+	}
+	return frame
+}
+
+func (m *Model) view() string {
 	if m.quitting {
 		return ""
 	}

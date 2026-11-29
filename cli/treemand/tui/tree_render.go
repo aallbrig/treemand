@@ -307,7 +307,8 @@ func (r *treeRenderer) applySelection(line string, selected bool, maxW int) stri
 	selStyle := lipgloss.NewStyle().
 		Background(palette.Color(r.cfg.Colors.Selected)).
 		Foreground(palette.Color(r.cfg.Colors.SelectedText)).
-		Bold(true)
+		Bold(true).
+		Reverse(r.cfg.NoColor) // the selection colours are stripped without colour
 	if lineW := lipgloss.Width(line); lineW < maxW {
 		line += strings.Repeat(" ", maxW-lineW)
 	}
