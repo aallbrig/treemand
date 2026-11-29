@@ -48,6 +48,22 @@ func TestLightVariantsMeetWCAGOnWhite(t *testing.T) {
 	}
 }
 
+// Every dim variant reads on the dark terminal the probe models (#1E1E1E),
+// and the unfocused border reaches the 3:1 a UI component needs on both.
+func TestDimVariantsMeetWCAGOnDark(t *testing.T) {
+	const dark = "#1E1E1E"
+	for full, dim := range dimVariants {
+		if r := contrast(dim, dark); r < 4.5 {
+			t.Errorf("%s -> %s: %.2f:1 on %s, want >= 4.5", full, dim, r, dark)
+		}
+	}
+	for _, bg := range []string{dark, "#FFFFFF"} {
+		if r := contrast(Border, bg); r < 3 {
+			t.Errorf("Border %s: %.2f:1 on %s, want >= 3", Border, r, bg)
+		}
+	}
+}
+
 func TestColor(t *testing.T) {
 	if got, want := Color("#50fa7b"), (lipgloss.AdaptiveColor{Light: "#2A8441", Dark: "#50fa7b"}); got != want {
 		t.Errorf("Color(default green) = %#v, want %#v", got, want)
@@ -61,8 +77,14 @@ func TestFaded(t *testing.T) {
 	defer lipgloss.SetHasDarkBackground(true)
 
 	lipgloss.SetHasDarkBackground(true)
-	if s := Faded("#50FA7B"); !s.GetFaint() || s.GetForeground() != lipgloss.Color("#50FA7B") {
-		t.Errorf("dark: Faded = faint %v fg %v, want faint #50FA7B", s.GetFaint(), s.GetForeground())
+	if s := Faded("#50FA7B"); s.GetFaint() || s.GetForeground() != lipgloss.Color("#3A9952") {
+		t.Errorf("dark: Faded = faint %v fg %v, want #3A9952 without faint", s.GetFaint(), s.GetForeground())
+	}
+	if s := Faded(""); s.GetFaint() || s.GetForeground() != lipgloss.Color(darkDim) {
+		t.Errorf("dark: Faded(\"\") = faint %v fg %v, want %s", s.GetFaint(), s.GetForeground(), darkDim)
+	}
+	if s := Faded("#123456"); !s.GetFaint() || s.GetForeground() != lipgloss.Color("#123456") {
+		t.Errorf("dark: Faded(user colour) = faint %v fg %v, want faint #123456", s.GetFaint(), s.GetForeground())
 	}
 	lipgloss.SetHasDarkBackground(false)
 	if s := Faded("#50FA7B"); s.GetFaint() || s.GetForeground() != lipgloss.Color("#2A8441") {

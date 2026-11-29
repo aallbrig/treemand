@@ -32,7 +32,7 @@ var commandRowStyles = map[config.DisplayStyle]func(r *treeRenderer, row treeRow
 
 // view draws the visible rows of t inside a rounded border of w by h cells.
 func (r *treeRenderer) view(t *treeRows, w, h int) string {
-	borderColor := palette.Color("#555555")
+	borderColor := palette.Color(palette.Border)
 	if r.focused {
 		borderColor = palette.Color("#5EA4F5")
 	}
@@ -296,11 +296,14 @@ func (r *treeRenderer) flagSummary(node *models.Node) string {
 		palette.Faded("").Render("]")
 }
 
-// applySelection highlights a line if it is the selected row.
+// applySelection highlights a line if it is the selected row. The row is
+// redrawn from its plain text: an inner style's foreground (or its reset)
+// would otherwise override SelectedText, or end the highlight, mid-row.
 func (r *treeRenderer) applySelection(line string, selected bool, maxW int) string {
 	if !selected {
 		return line
 	}
+	line = ansi.Strip(line)
 	selStyle := lipgloss.NewStyle().
 		Background(palette.Color(r.cfg.Colors.Selected)).
 		Foreground(palette.Color(r.cfg.Colors.SelectedText)).

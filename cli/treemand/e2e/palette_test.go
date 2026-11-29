@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -29,6 +30,7 @@ func TestInteractive_paletteFollowsTerminalBackground(t *testing.T) {
 			s.waitFor("?:keys", 15*time.Second)
 			s.send("e") // expand everything, so flag rows are drawn too
 			s.waitFor("--verbose", 5*time.Second)
+			s.stepDownUntil("fakecobra build", 12) // off the root, so its own colour is drawn
 			raw := s.raw()
 			for _, w := range tc.want {
 				if !strings.Contains(raw, w) {
@@ -44,4 +46,28 @@ func TestInteractive_paletteFollowsTerminalBackground(t *testing.T) {
 			s.exitCode(10 * time.Second)
 		})
 	}
+}
+
+// On a dark terminal de-emphasised text is an explicit grey that reads at
+// 4.5:1, not faint (#316), and the selected row is drawn whole in the
+// selection colours: no inner style may repaint part of it.
+func TestInteractive_darkPaletteReads(t *testing.T) {
+	const dimGrey = "38;2;136;136;136" // #888888
+	s := startOn(t, darkBackground, []string{"COLORTERM=truecolor"}, "-i", "--no-cache", "fakecobra")
+	s.waitFor("?:keys", 15*time.Second)
+	s.send("e")
+	s.waitFor("--verbose", 5*time.Second)
+	s.stepDownUntil("fakecobra build", 12)
+	raw := s.raw()
+	if !strings.Contains(raw, dimGrey) {
+		t.Errorf("dark terminal: de-emphasised text never drawn in %s", dimGrey)
+	}
+	// The selection's escape (black on #00BFFF) runs to the row's name with
+	// no other escape in between.
+	whole := regexp.MustCompile(`48;2;0;191;255m[^\x1b]*build`)
+	if !whole.MatchString(raw) {
+		t.Errorf("selected row is not drawn whole in the selection colours")
+	}
+	s.send("q")
+	s.exitCode(10 * time.Second)
 }

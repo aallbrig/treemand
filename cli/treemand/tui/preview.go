@@ -103,7 +103,7 @@ func (p *PreviewModel) Update(msg tea.Msg) tea.Cmd {
 
 // View renders the preview bar.
 func (p *PreviewModel) View(width int) string {
-	borderColor := palette.Color("#555555")
+	borderColor := palette.Color(palette.Border)
 	if p.focused {
 		borderColor = palette.Color("#5EA4F5")
 	}
