@@ -273,20 +273,29 @@ move to its sibling: press `←` (collapse), then `↓` (next sibling).
 
 Toggle navigation scheme with **Ctrl+S** (cycles: arrows → vim → WASD).
 
+These keys work in every scheme:
+
+| Key | Action |
+|-----|--------|
+| `PgUp` / `PgDn` or `Ctrl+U` / `Ctrl+D` | Move up / down a screenful (in the focused help pane: scroll a page) |
+| `b` | Page up in the focused help pane (as `PgUp`, like `less`) |
+| `Space` | Toggle expand / collapse of the selected node |
+| `Ctrl+S` | Cycle navigation scheme (arrows → vim → WASD) |
+
 #### Tree Operations
 
 | Key | Action |
 |-----|--------|
-| `/` | Fuzzy filter tree nodes |
+| `/` / `Ctrl+F` | Fuzzy filter tree nodes |
 | `n` / `N` | Jump to next / previous search match (after `/` search) |
 | `gg` | Jump to top of tree |
 | `G` | Jump to bottom of tree |
 | `e` | Expand all nodes |
 | `E` | Collapse all nodes |
 | `f` / `F` | Open flags modal for current node |
-| `R` | Re-discover / refresh children of selected node |
+| `r` / `R` | Re-discover / refresh children of selected node |
 | `S` | Toggle section headers (Sub commands, Flags, Inherited flags) |
-| `T` | Cycle display style (default → columns → compact → graph) |
+| `t` / `T` | Cycle display style (default → columns → compact → graph) |
 
 #### Building Commands
 
@@ -294,12 +303,12 @@ Toggle navigation scheme with **Ctrl+S** (cycles: arrows → vim → WASD).
 |-----|--------|
 | `Enter` | On a command: set it in the preview. On a flag: add it. On a positional: open input prompt. |
 | `f` | Open flag picker — browse all flags for the current command with search |
-| `Backspace` | Remove last token from the preview |
+| `Backspace` / `Delete` | Remove last token from the preview |
 | `Ctrl+K` | Clear the entire preview bar |
 | `Ctrl+E` | **Copy** the assembled command to your clipboard, or **run** it (confirmation prompt) |
 | `Ctrl+R` | Recent commands you copied or ran for this CLI; `Enter` loads one into the preview (see [`treemand history`](../commands/history/)) |
 | `Ctrl+O` | Saved presets for this CLI: `Enter` loads one into the preview, `a` saves the assembled command under a name, `x` or `Delete` deletes one (see [`treemand presets`](../commands/presets/)) |
-| `Esc` / `q` | Quit |
+| `q` / `Esc` / `Ctrl+C` | Quit (`Esc` goes back one level first: it closes a dialog or leaves a pane, and quits at the tree) |
 
 #### View Controls
 
