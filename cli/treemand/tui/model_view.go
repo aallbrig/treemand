@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 const previewBarHeight = 2
@@ -113,7 +115,7 @@ func (m *Model) renderStatusBar() string {
 	}
 	leftStyle := lipgloss.NewStyle().Bold(true)
 	if m.statusMsg != "" {
-		leftStyle = leftStyle.Foreground(lipgloss.Color("#FFB86C"))
+		leftStyle = leftStyle.Foreground(palette.Color("#FFB86C"))
 	}
 	left := leftStyle.Render(selected)
 
@@ -126,27 +128,27 @@ func (m *Model) renderStatusBar() string {
 	case m.statusMsg != "":
 		hint = m.statusMsg
 		m.statusMsg = ""
-		hintStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FFB86C"))
+		hintStyle = lipgloss.NewStyle().Foreground(palette.Color("#FFB86C"))
 	case m.timedMsg != "":
 		hint = m.timedMsg
-		hintStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#BD93F9"))
+		hintStyle = lipgloss.NewStyle().Foreground(palette.Color("#BD93F9"))
 	case m.filtering:
 		hint = m.filter.View() + "  " + Footer(ModeFilter)
-		hintStyle = lipgloss.NewStyle().Faint(true)
+		hintStyle = palette.Faded("")
 	case m.focusedPane == panePreview:
 		hint = Footer(ModePreview)
-		hintStyle = lipgloss.NewStyle().Faint(true)
+		hintStyle = palette.Faded("")
 	case m.focusedPane == paneHelp:
 		hint = Footer(ModeHelpPane)
-		hintStyle = lipgloss.NewStyle().Faint(true)
+		hintStyle = palette.Faded("")
 	default:
 		hint = schemeIndicator + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(schemeIndicator))
-		hintStyle = lipgloss.NewStyle().Faint(true)
+		hintStyle = palette.Faded("")
 	}
 	right := hintStyle.Render(hint)
 	if p := m.crawlProgress(); p != "" {
 		// Background discovery stays visible however the hints change.
-		right = lipgloss.NewStyle().Foreground(lipgloss.Color("#8BE9FD")).Render(p) + "  " + right
+		right = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  " + right
 	}
 
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 2

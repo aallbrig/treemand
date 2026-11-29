@@ -9,6 +9,7 @@ import (
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 // PreviewModel shows the currently-built command at the top of the screen.
@@ -102,9 +103,9 @@ func (p *PreviewModel) Update(msg tea.Msg) tea.Cmd {
 
 // View renders the preview bar.
 func (p *PreviewModel) View(width int) string {
-	borderColor := lipgloss.Color("#555555")
+	borderColor := palette.Color("#555555")
 	if p.focused {
-		borderColor = lipgloss.Color("#5EA4F5")
+		borderColor = palette.Color("#5EA4F5")
 	}
 	style := lipgloss.NewStyle().
 		Border(lipgloss.NormalBorder(), false, false, true, false).
@@ -113,7 +114,7 @@ func (p *PreviewModel) View(width int) string {
 		Padding(0, 1)
 
 	labelStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("#5EA4F5")).
+		Foreground(palette.Color("#5EA4F5")).
 		Bold(true)
 	label := labelStyle.Render("► ")
 
@@ -124,7 +125,7 @@ func (p *PreviewModel) View(width int) string {
 	} else {
 		preview := p.buildColoredPreview()
 		if preview == "" {
-			preview = lipgloss.NewStyle().Faint(true).Render("(no command — navigate tree and press Enter)")
+			preview = palette.Faded("").Render("(no command — navigate tree and press Enter)")
 		}
 		content = label + preview
 	}
@@ -149,10 +150,10 @@ func buildColoredFromTokens(tokens []string, cfg *config.Config) string {
 	if len(tokens) == 0 {
 		return ""
 	}
-	baseStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(cfg.Colors.Base))
-	subcmdStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(cfg.Colors.Subcmd))
-	flagStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(cfg.Colors.Flag))
-	valueStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(cfg.Colors.Value))
+	baseStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color(cfg.Colors.Base))
+	subcmdStyle := lipgloss.NewStyle().Foreground(palette.Color(cfg.Colors.Subcmd))
+	flagStyle := lipgloss.NewStyle().Foreground(palette.Color(cfg.Colors.Flag))
+	valueStyle := lipgloss.NewStyle().Foreground(palette.Color(cfg.Colors.Value))
 
 	var parts []string
 	flagNext := false

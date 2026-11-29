@@ -12,6 +12,7 @@ import (
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 // Options controls tree rendering behavior.
@@ -78,17 +79,17 @@ func New(opts Options) *Renderer {
 		}
 	} else {
 		r.styles = styles{
-			base:       lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(opts.Colors.Base)),
-			subcmd:     lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.Subcmd)),
-			flag:       lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.Flag)),
-			flagBool:   lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.FlagBool)),
-			flagString: lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.FlagString)),
-			flagInt:    lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.FlagInt)),
-			flagOther:  lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.FlagOther)),
-			pos:        lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.Pos)),
-			value:      lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.Value)),
-			invalid:    lipgloss.NewStyle().Foreground(lipgloss.Color(opts.Colors.Invalid)),
-			dim:        lipgloss.NewStyle().Faint(true),
+			base:       lipgloss.NewStyle().Bold(true).Foreground(palette.Color(opts.Colors.Base)),
+			subcmd:     lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.Subcmd)),
+			flag:       lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.Flag)),
+			flagBool:   lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.FlagBool)),
+			flagString: lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.FlagString)),
+			flagInt:    lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.FlagInt)),
+			flagOther:  lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.FlagOther)),
+			pos:        lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.Pos)),
+			value:      lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.Value)),
+			invalid:    lipgloss.NewStyle().Foreground(palette.Color(opts.Colors.Invalid)),
+			dim:        palette.Faded(""),
 		}
 	}
 	return r

@@ -165,6 +165,10 @@ type terminal struct {
 	fg, bg rgb
 }
 
+// dark reports whether the terminal's background is darker than its text,
+// which is what lipgloss asks to choose an adaptive colour.
+func (t terminal) dark() bool { return luminance(t.bg) < luminance(t.fg) }
+
 // effective resolves the colours a run is actually seen in on term.
 func effective(r run, term terminal) (fg, bg rgb) {
 	fg, bg = term.fg, term.bg

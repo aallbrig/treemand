@@ -219,7 +219,7 @@ func (e env) Environ() []string {
 // pairSet collects distinct pairs, keyed by theme, terminal, class and colours.
 type pairSet map[string]*pair
 
-func (ps pairSet) add(theme, state string, r run, last int) {
+func (ps pairSet) add(theme, state string, term terminal, r run, last int) {
 	min, class, ok := classify(r)
 	if !ok {
 		return
@@ -228,37 +228,41 @@ func (ps pairSet) add(theme, state string, r run, last int) {
 	if r.line == last {
 		where = "status_bar"
 	}
-	for _, term := range terminals {
-		fg, bg := effective(r, term)
-		key := strings.Join([]string{theme, term.name, class, fg.hex(), bg.hex()}, "|")
-		p := ps[key]
-		if p == nil {
-			p = &pair{Kind: "contrast", Theme: theme, Terminal: term.name, Class: class, Fg: fg.hex(), Bg: bg.hex(),
-				Source: source(r), Ratio: round2(ratio(fg, bg)), Min: min}
-			if p.Ratio < min {
-				p.Suggest = suggest(fg, bg, min).hex()
-			}
-			ps[key] = p
+	fg, bg := effective(r, term)
+	key := strings.Join([]string{theme, term.name, class, fg.hex(), bg.hex()}, "|")
+	p := ps[key]
+	if p == nil {
+		p = &pair{Kind: "contrast", Theme: theme, Terminal: term.name, Class: class, Fg: fg.hex(), Bg: bg.hex(),
+			Source: source(r), Ratio: round2(ratio(fg, bg)), Min: min}
+		if p.Ratio < min {
+			p.Suggest = suggest(fg, bg, min).hex()
 		}
-		if len(p.Examples) < 3 {
-			p.Examples = append(p.Examples, example{state, where, sample(r.text)})
-		}
+		ps[key] = p
+	}
+	if len(p.Examples) < 3 {
+		p.Examples = append(p.Examples, example{state, where, sample(r.text)})
 	}
 }
 
-// collect renders every state of every theme in truecolour and gathers its pairs.
+// collect renders every state of every theme in truecolour on each terminal
+// and gathers its pairs. Each terminal gets its own frames, since adaptive
+// colours draw differently on a dark and a light background.
 func collect() pairSet {
 	ps := pairSet{}
 	lipgloss.SetColorProfile(termenv.TrueColor)
-	for theme, colors := range themes {
-		for _, st := range states {
-			cfg := config.DefaultConfig()
-			cfg.NoColor = false
-			cfg.Colors = colors
-			frame := render(cfg, st)
-			last := strings.Count(strings.TrimRight(frame, "\n"), "\n")
-			for _, r := range scan(frame) {
-				ps.add(theme, st.name, r, last)
+	defer lipgloss.SetHasDarkBackground(true)
+	for _, term := range terminals {
+		lipgloss.SetHasDarkBackground(term.dark())
+		for theme, colors := range themes {
+			for _, st := range states {
+				cfg := config.DefaultConfig()
+				cfg.NoColor = false
+				cfg.Colors = colors
+				frame := render(cfg, st)
+				last := strings.Count(strings.TrimRight(frame, "\n"), "\n")
+				for _, r := range scan(frame) {
+					ps.add(theme, st.name, term, r, last)
+				}
 			}
 		}
 	}
