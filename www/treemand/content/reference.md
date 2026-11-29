@@ -271,8 +271,6 @@ The **preview bar** at the top updates live as you build the command.
 This matches the VS Code / macOS Finder tree model. To collapse a node and
 move to its sibling: press `←` (collapse), then `↓` (next sibling).
 
-Toggle navigation scheme with **Ctrl+S** (cycles: arrows → vim → WASD).
-
 These keys work in every scheme:
 
 | Key | Action |
@@ -286,7 +284,8 @@ These keys work in every scheme:
 
 | Key | Action |
 |-----|--------|
-| `/` / `Ctrl+F` | Fuzzy filter tree nodes |
+| `/` | Fuzzy filter tree nodes |
+| `Ctrl+F` | Global fuzzy find across commands, flags, arguments and help text (`Tab` inside indexes undiscovered nodes in the background) |
 | `n` / `N` | Jump to next / previous search match (after `/` search) |
 | `gg` | Jump to top of tree |
 | `G` | Jump to bottom of tree |
