@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 // flagModalMaxVisible is the most list rows (entries plus the global
@@ -18,13 +20,13 @@ type flagModalStyles struct {
 
 func newFlagModalStyles() flagModalStyles {
 	return flagModalStyles{
-		title:  lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#5EA4F5")),
-		hint:   lipgloss.NewStyle().Faint(true),
-		sel:    lipgloss.NewStyle().Background(lipgloss.Color("#264F78")).Bold(true),
-		added:  lipgloss.NewStyle().Faint(true), // checkmark shown separately; no strikethrough
-		global: lipgloss.NewStyle().Faint(true).Italic(true),
-		desc:   lipgloss.NewStyle().Faint(true),
-		sep:    lipgloss.NewStyle().Faint(true).Foreground(lipgloss.Color("#888888")),
+		title:  lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5")),
+		hint:   palette.Faded(""),
+		sel:    lipgloss.NewStyle().Background(palette.Color("#264F78")).Bold(true),
+		added:  palette.Faded(""), // checkmark shown separately; no strikethrough
+		global: palette.Faded("").Italic(true),
+		desc:   palette.Faded(""),
+		sep:    palette.Faded(palette.Separator),
 	}
 }
 
@@ -56,7 +58,7 @@ func (m *Model) renderFlagModal() string {
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#5EA4F5")).
+		BorderForeground(palette.Color("#5EA4F5")).
 		Padding(0, 2).
 		Width(modalW - 2).
 		Render(content)
@@ -165,9 +167,9 @@ func renderFlagRow(st flagModalStyles, e flagEntry, selected bool, inner int) st
 		return st.global.Render(t.plain())
 	}
 	nameColor := flagTypeColor(e.flag.ValueType)
-	out := lipgloss.NewStyle().Foreground(nameColor).Render(t.check + t.name)
+	out := lipgloss.NewStyle().Foreground(palette.Color(nameColor)).Render(t.check + t.name)
 	if t.typeTag != "" {
-		out += lipgloss.NewStyle().Foreground(nameColor).Faint(true).Render(t.typeTag)
+		out += palette.Faded(nameColor).Render(t.typeTag)
 	}
 	if t.desc != "" {
 		out += "   " + st.desc.Render(t.desc)
@@ -182,7 +184,7 @@ func (fm *flagModal) renderValuePrompt(st flagModalStyles, inner int) string {
 		return ""
 	}
 	e := fm.entries[fm.awaitingIdx]
-	promptStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFB86C"))
+	promptStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#FFB86C"))
 	fm.valueInput.Width = inner - 4
 	return "\n" +
 		st.sep.Render(strings.Repeat("─", inner)) + "\n" +

@@ -8,6 +8,7 @@ import (
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 type helpMode int
@@ -200,14 +201,14 @@ func (h *HelpPaneModel) View(w, hi int) string {
 	}
 	title += scrollSuffix
 
-	borderColor := lipgloss.Color("#555555")
+	borderColor := palette.Color("#555555")
 	if h.focused {
-		borderColor = lipgloss.Color("#5EA4F5")
+		borderColor = palette.Color("#5EA4F5")
 	}
 
 	titleStyle := lipgloss.NewStyle().Bold(true)
 	if h.focused {
-		titleStyle = titleStyle.Foreground(lipgloss.Color("#5EA4F5"))
+		titleStyle = titleStyle.Foreground(palette.Color("#5EA4F5"))
 	}
 
 	boxStyle := lipgloss.NewStyle().

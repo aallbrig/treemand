@@ -10,6 +10,7 @@ import (
 
 	"github.com/aallbrig/treemand/cli/treemand/fuzzy"
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 const searchMaxResults = 200
@@ -133,11 +134,11 @@ func (m *Model) jumpToEntry(e fuzzy.Entry) (tea.Model, tea.Cmd) {
 }
 
 var (
-	searchHit   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#50FA7B"))
+	searchHit   = lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#50FA7B"))
 	searchBadge = map[fuzzy.Kind]string{
-		fuzzy.KindCommand:    lipgloss.NewStyle().Foreground(lipgloss.Color("#5EA4F5")).Render("cmd "),
-		fuzzy.KindFlag:       lipgloss.NewStyle().Foreground(lipgloss.Color("#50FA7B")).Render("flag"),
-		fuzzy.KindPositional: lipgloss.NewStyle().Foreground(lipgloss.Color("#F1FA8C")).Render("arg "),
+		fuzzy.KindCommand:    lipgloss.NewStyle().Foreground(palette.Color("#5EA4F5")).Render("cmd "),
+		fuzzy.KindFlag:       lipgloss.NewStyle().Foreground(palette.Color("#50FA7B")).Render("flag"),
+		fuzzy.KindPositional: lipgloss.NewStyle().Foreground(palette.Color("#F1FA8C")).Render("arg "),
 	}
 )
 
@@ -187,9 +188,9 @@ func (m *Model) renderSearchModal() string {
 		m.sm.offset = m.sm.cursor - vp + 1
 	}
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#5EA4F5"))
-	faint := lipgloss.NewStyle().Faint(true)
-	sel := lipgloss.NewStyle().Background(lipgloss.Color("#264F78"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5"))
+	faint := palette.Faded("")
+	sel := lipgloss.NewStyle().Background(palette.Color("#264F78"))
 
 	var rows []string
 	for i := m.sm.offset; i < m.sm.offset+vp && i < len(m.sm.results); i++ {
@@ -239,7 +240,7 @@ func (m *Model) renderSearchModal() string {
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#5EA4F5")).
+		BorderForeground(palette.Color("#5EA4F5")).
 		Padding(0, 2).
 		Width(modalW - 2).
 		Render(content)

@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 // settingsModal is the , settings screen: every key `treemand config`
@@ -119,12 +120,12 @@ func (m *Model) renderSettingsModal() string {
 	modalW := max(30, min(m.width-8, 90))
 	inner := modalW - 6
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#5EA4F5"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5"))
 	selStyle := lipgloss.NewStyle().Bold(true).
-		Background(lipgloss.Color(m.cfg.Colors.Selected)).
-		Foreground(lipgloss.Color(m.cfg.Colors.SelectedText))
-	hintStyle := lipgloss.NewStyle().Faint(true)
-	errStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(m.cfg.Colors.Invalid))
+		Background(palette.Color(m.cfg.Colors.Selected)).
+		Foreground(palette.Color(m.cfg.Colors.SelectedText))
+	hintStyle := palette.Faded("")
+	errStyle := lipgloss.NewStyle().Foreground(palette.Color(m.cfg.Colors.Invalid))
 
 	var sb strings.Builder
 	pos := fmt.Sprintf("%d/%d", m.st.cursor+1, len(m.st.list))
@@ -151,7 +152,7 @@ func (m *Model) renderSettingsModal() string {
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#5EA4F5")).
+		BorderForeground(palette.Color("#5EA4F5")).
 		Padding(1, 2).
 		Width(modalW - 2).
 		Render(sb.String())

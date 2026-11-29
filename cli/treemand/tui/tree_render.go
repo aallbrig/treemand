@@ -9,6 +9,7 @@ import (
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 // treeRenderer draws a treeRows in the configured display style. It reads
@@ -31,9 +32,9 @@ var commandRowStyles = map[config.DisplayStyle]func(r *treeRenderer, row treeRow
 
 // view draws the visible rows of t inside a rounded border of w by h cells.
 func (r *treeRenderer) view(t *treeRows, w, h int) string {
-	borderColor := lipgloss.Color("#555555")
+	borderColor := palette.Color("#555555")
 	if r.focused {
-		borderColor = lipgloss.Color("#5EA4F5")
+		borderColor = palette.Color("#5EA4F5")
 	}
 	innerW := max(w-4, 1)
 	innerH := max(h-2, 1)
@@ -113,9 +114,9 @@ func (r *treeRenderer) commandRowGraph(row treeRow, _ bool, _ int) string {
 	}
 	hint := ""
 	if n := len(ownFlags(row.node)); n > 0 {
-		hint = faint.Render(fmt.Sprintf("  [%d flags]", n))
+		hint = palette.Faded("").Render(fmt.Sprintf("  [%d flags]", n))
 	}
-	return faint.Render(prefix) + r.discoveryErrIndicator(row.node) + r.name(row) + hint
+	return palette.Faded("").Render(prefix) + r.discoveryErrIndicator(row.node) + r.name(row) + hint
 }
 
 func (r *treeRenderer) sectionRow(row treeRow, expanded bool) string {
@@ -123,12 +124,12 @@ func (r *treeRenderer) sectionRow(row treeRow, expanded bool) string {
 	if expanded {
 		icon = r.cfg.Icons.SectionExpanded
 	}
-	return lipgloss.NewStyle().Faint(true).Italic(true).Render(indent(row.depth) + icon + row.label())
+	return palette.Faded("").Italic(true).Render(indent(row.depth) + icon + row.label())
 }
 
 func (r *treeRenderer) flagRow(row treeRow) string {
 	f := row.flag
-	nameStyle := r.flagColorStyle(f.ValueType)
+	nameStyle := lipgloss.NewStyle().Foreground(palette.Color(r.flagColorHex(f.ValueType)))
 	if isFlagActive(*f, r.cmdTokens) {
 		nameStyle = nameStyle.Underline(true).Bold(true)
 	}
@@ -137,7 +138,7 @@ func (r *treeRenderer) flagRow(row treeRow) string {
 		return line
 	}
 	if f.ValueType != "" && f.ValueType != "bool" {
-		line += faint.Render(" <" + f.ValueType + ">")
+		line += palette.Faded("").Render(" <" + f.ValueType + ">")
 	}
 	return line + itemDescription(f.Description)
 }
@@ -148,7 +149,7 @@ func (r *treeRenderer) positionalRow(row treeRow) string {
 	if !p.Required {
 		name = "[" + p.Name + "]"
 	}
-	line := r.itemIndent(row.depth) + lipgloss.NewStyle().Foreground(lipgloss.Color(r.cfg.Colors.Pos)).Render(name)
+	line := r.itemIndent(row.depth) + lipgloss.NewStyle().Foreground(palette.Color(r.cfg.Colors.Pos)).Render(name)
 	if r.compact() {
 		return line
 	}
@@ -156,8 +157,6 @@ func (r *treeRenderer) positionalRow(row treeRow) string {
 }
 
 // ---------- pieces shared by the styles ----------
-
-var faint = lipgloss.NewStyle().Faint(true)
 
 func indent(depth int) string { return strings.Repeat("  ", depth) }
 
@@ -203,9 +202,9 @@ func (r *treeRenderer) name(row treeRow) string {
 	if row.depth > 0 {
 		color = r.cfg.Colors.Subcmd
 	}
-	style := lipgloss.NewStyle().Foreground(lipgloss.Color(color)).Bold(row.depth == 0)
+	style := lipgloss.NewStyle().Foreground(palette.Color(color)).Bold(row.depth == 0)
 	if r.matchesTokenPrefix(row.node) {
-		style = style.Foreground(lipgloss.Color("#50FA7B")).Bold(true)
+		style = style.Foreground(palette.Color("#50FA7B")).Bold(true)
 	}
 	return style.Render(row.node.Name)
 }
@@ -216,7 +215,7 @@ func (r *treeRenderer) description(desc string, maxW, used int) string {
 	if desc == "" {
 		return ""
 	}
-	sep := faint.Render("  ·  ")
+	sep := palette.Faded("").Render("  ·  ")
 	room := maxW - used - lipgloss.Width(sep) - 2
 	if room <= 8 {
 		return ""
@@ -224,7 +223,7 @@ func (r *treeRenderer) description(desc string, maxW, used int) string {
 	if runes := []rune(desc); len(runes) > room {
 		desc = string(runes[:room-1]) + "…"
 	}
-	return sep + faint.Render(desc)
+	return sep + palette.Faded("").Render(desc)
 }
 
 // itemDescription is a flag's or positional's description, cut to 45 runes.
@@ -236,7 +235,7 @@ func itemDescription(desc string) string {
 	if runes := []rune(desc); len(runes) > maxDescLen {
 		desc = string(runes[:maxDescLen-1]) + "…"
 	}
-	return "  " + faint.Render(desc)
+	return "  " + palette.Faded("").Render(desc)
 }
 
 // discoveryErrIndicator returns a styled ⚠ prefix when the node has a
@@ -245,7 +244,7 @@ func (r *treeRenderer) discoveryErrIndicator(node *models.Node) string {
 	if node.DiscoveryErr == "" {
 		return ""
 	}
-	return lipgloss.NewStyle().Foreground(lipgloss.Color(r.cfg.Colors.Invalid)).Render("⚠ ")
+	return lipgloss.NewStyle().Foreground(palette.Color(r.cfg.Colors.Invalid)).Render("⚠ ")
 }
 
 func ownFlags(node *models.Node) []models.Flag {
@@ -275,26 +274,26 @@ func (r *treeRenderer) flagSummary(node *models.Node) string {
 		return ""
 	}
 	const maxInlineFlags = 5
-	active := lipgloss.NewStyle().Foreground(lipgloss.Color("#FFB86C")).Bold(true)
+	active := lipgloss.NewStyle().Foreground(palette.Color("#FFB86C")).Bold(true)
 	var parts []string
 	for _, f := range own {
 		switch {
 		case isFlagActive(f, r.cmdTokens):
 			parts = append(parts, active.Render(flagSpec(f)))
 		case len(own) <= maxInlineFlags:
-			parts = append(parts, r.flagColorStyle(f.ValueType).Faint(true).Render(flagSpec(f)))
+			parts = append(parts, palette.Faded(r.flagColorHex(f.ValueType)).Render(flagSpec(f)))
 		}
 	}
 	if len(own) <= maxInlineFlags {
-		return " " + faint.Render("[") + strings.Join(parts, faint.Render(",")) + faint.Render("]")
+		return " " + palette.Faded("").Render("[") + strings.Join(parts, palette.Faded("").Render(",")) + palette.Faded("").Render("]")
 	}
 	if len(parts) == 0 {
-		return " " + faint.Render(fmt.Sprintf("[%d flags]", len(own)))
+		return " " + palette.Faded("").Render(fmt.Sprintf("[%d flags]", len(own)))
 	}
-	return " " + faint.Render("[") +
-		strings.Join(parts, faint.Render(",")) + faint.Render(",") +
-		faint.Render(fmt.Sprintf("…+%d flags", len(own)-len(parts))) +
-		faint.Render("]")
+	return " " + palette.Faded("").Render("[") +
+		strings.Join(parts, palette.Faded("").Render(",")) + palette.Faded("").Render(",") +
+		palette.Faded("").Render(fmt.Sprintf("…+%d flags", len(own)-len(parts))) +
+		palette.Faded("").Render("]")
 }
 
 // applySelection highlights a line if it is the selected row.
@@ -303,8 +302,8 @@ func (r *treeRenderer) applySelection(line string, selected bool, maxW int) stri
 		return line
 	}
 	selStyle := lipgloss.NewStyle().
-		Background(lipgloss.Color(r.cfg.Colors.Selected)).
-		Foreground(lipgloss.Color(r.cfg.Colors.SelectedText)).
+		Background(palette.Color(r.cfg.Colors.Selected)).
+		Foreground(palette.Color(r.cfg.Colors.SelectedText)).
 		Bold(true)
 	if lineW := lipgloss.Width(line); lineW < maxW {
 		line += strings.Repeat(" ", maxW-lineW)
@@ -345,17 +344,15 @@ func (r *treeRenderer) matchesTokenPrefix(node *models.Node) bool {
 	return true
 }
 
-func (r *treeRenderer) flagColorStyle(valueType string) lipgloss.Style {
-	var hex string
+// flagColorHex is the scheme colour of a flag with valueType.
+func (r *treeRenderer) flagColorHex(valueType string) string {
 	switch valueType {
 	case "bool", "":
-		hex = r.cfg.Colors.FlagBool
+		return r.cfg.Colors.FlagBool
 	case "string", "stringArray", "[]string":
-		hex = r.cfg.Colors.FlagString
+		return r.cfg.Colors.FlagString
 	case "int", "int64", "uint", "uint64", "count":
-		hex = r.cfg.Colors.FlagInt
-	default:
-		hex = r.cfg.Colors.FlagOther
+		return r.cfg.Colors.FlagInt
 	}
-	return lipgloss.NewStyle().Foreground(lipgloss.Color(hex))
+	return r.cfg.Colors.FlagOther
 }

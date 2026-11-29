@@ -14,6 +14,7 @@ import (
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/history"
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 	"github.com/aallbrig/treemand/cli/treemand/render"
 	"github.com/aallbrig/treemand/cli/treemand/savedpresets"
 )
@@ -336,6 +337,10 @@ func RunWithOptions(root *models.Node, cfg *config.Config, opts RunOptions) erro
 			m.crawl.stop()
 		}
 	}()
+	// Ask the terminal for its background now, while it is ours to ask:
+	// lipgloss caches the answer, and the adaptive palette needs it on the
+	// first frame, after bubbletea has taken over the input.
+	palette.Detect()
 	p := tea.NewProgram(m,
 		tea.WithAltScreen(),
 		tea.WithMouseAllMotion(),

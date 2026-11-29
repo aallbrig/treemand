@@ -41,6 +41,9 @@ func start(_ js.Value, args []js.Value) any {
 
 	tui.Offline = true
 	lipgloss.SetColorProfile(termenv.TrueColor)
+	// The Try page's terminal is dark (assets/try/try.js); there is no
+	// terminal to ask, so the adaptive palette is told.
+	lipgloss.SetHasDarkBackground(true)
 
 	input = make(chan []byte, 1024)
 	pr, pw := io.Pipe()

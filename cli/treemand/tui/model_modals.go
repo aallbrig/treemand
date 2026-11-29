@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/aallbrig/treemand/cli/treemand/models"
+	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
 
 // ---------- key-bindings help modal (??) ----------
@@ -85,8 +86,8 @@ func (m *Model) renderKeybindModal() string {
 		modalW = 40
 	}
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#5EA4F5"))
-	hintStyle := lipgloss.NewStyle().Faint(true)
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5"))
+	hintStyle := palette.Faded("")
 
 	// Wrap each source line to the box's inner width first, so one entry is one
 	// screen row and the scroll window below counts rows, not source lines.
@@ -119,7 +120,7 @@ func (m *Model) renderKeybindModal() string {
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#5EA4F5")).
+		BorderForeground(palette.Color("#5EA4F5")).
 		Padding(0, 2).
 		Width(modalW - 2).
 		Render(content)
@@ -176,8 +177,8 @@ func (m *Model) renderValueInputModal() string {
 	if modalW < 30 {
 		modalW = 30
 	}
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#5EA4F5"))
-	hintStyle := lipgloss.NewStyle().Faint(true)
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5"))
+	hintStyle := palette.Faded("")
 
 	m.vm.input.Width = modalW - 8
 	inner := titleStyle.Render(m.vm.label) + "\n\n" +
@@ -186,7 +187,7 @@ func (m *Model) renderValueInputModal() string {
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#5EA4F5")).
+		BorderForeground(palette.Color("#5EA4F5")).
 		Padding(1, 2).
 		Width(modalW - 2).
 		Render(inner)
@@ -307,9 +308,9 @@ func (m *Model) renderModal() string {
 		modalW = 30
 	}
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#5EA4F5"))
-	cmdStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(m.cfg.Colors.Base)).Bold(true)
-	hintStyle := lipgloss.NewStyle().Faint(true)
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5"))
+	cmdStyle := lipgloss.NewStyle().Foreground(palette.Color(m.cfg.Colors.Base)).Bold(true)
+	hintStyle := palette.Faded("")
 
 	inner := titleStyle.Render("Execute Command") + "\n\n" +
 		cmdStyle.Render(cmd) + "\n\n" +
@@ -317,7 +318,7 @@ func (m *Model) renderModal() string {
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#5EA4F5")).
+		BorderForeground(palette.Color("#5EA4F5")).
 		Padding(1, 2).
 		Width(modalW - 2).
 		Render(inner)
@@ -370,17 +371,17 @@ type flagModal struct {
 	owner         *models.Node // node whose flags are shown
 }
 
-// flagTypeColor returns a colour for a flag's value-type indicator in the modal.
-func flagTypeColor(valueType string) lipgloss.Color {
+// flagTypeColor returns the hex colour of a flag's value-type indicator in the modal.
+func flagTypeColor(valueType string) string {
 	switch strings.ToLower(valueType) {
 	case "", "bool":
-		return lipgloss.Color("#50FA7B") // green
+		return "#50FA7B" // green
 	case "string", "str":
-		return lipgloss.Color("#8BE9FD") // cyan
+		return "#8BE9FD" // cyan
 	case "int", "int64", "uint", "uint64", "float", "float64", "duration":
-		return lipgloss.Color("#FFB86C") // orange
+		return "#FFB86C" // orange
 	default:
-		return lipgloss.Color("#BD93F9") // purple
+		return "#BD93F9" // purple
 	}
 }
 
