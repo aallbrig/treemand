@@ -17,6 +17,23 @@ site_stack="${PROD_SITE_STACK:-treemand-site}"
 bootstrap_stack="${PROD_BOOTSTRAP_STACK:-treemand-bootstrap}"
 site_alias="${PROD_SITE_ALIAS:-treemand.dev}"
 
+# The profile, picked here rather than by a login shell, because a dev session
+# started at login (LaunchAgent, systemd) runs no shell profile. First match:
+# AWS_PROFILE; PROD_AWS_PROFILE from the environment, then from .loop/config.env;
+# treemand-readonly when the AWS config file defines it; else the default chain.
+pick_profile() {
+  [ -n "${AWS_PROFILE:-}" ] && { printf '%s' "$AWS_PROFILE"; return; }
+  [ -n "${PROD_AWS_PROFILE:-}" ] && { printf '%s' "$PROD_AWS_PROFILE"; return; }
+  cfg="${PROD_CONFIG_ENV:-$(dirname "$0")/../../.loop/config.env}"
+  # Read the one assignment, never run the file; the last one wins, as in sh.
+  p="$(sed -nE "s/^[[:space:]]*(export[[:space:]]+)?PROD_AWS_PROFILE=[\"']?([^\"'[:space:]#]*).*/\\2/p" "$cfg" 2>/dev/null | tail -n 1)"
+  [ -n "$p" ] && { printf '%s' "$p"; return; }
+  grep -Eqs '^[[:space:]]*\[profile treemand-readonly\][[:space:]]*$' "${AWS_CONFIG_FILE:-$HOME/.aws/config}" &&
+    printf treemand-readonly
+}
+AWS_PROFILE="$(pick_profile)"
+if [ -n "$AWS_PROFILE" ]; then export AWS_PROFILE; else unset AWS_PROFILE; fi
+
 distribution_id() { # from the site stack's outputs, else by the distribution's alias
   id="$(aws cloudformation describe-stacks --stack-name "$site_stack" \
     --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text 2>"$PROD_TMP")"

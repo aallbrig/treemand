@@ -36,7 +36,8 @@ case "$1 $2" in
   "api "*) printf "v0.8.3 18 2026-11-22\nv0.8.2 19 2026-11-16\n" ;;
 esac'
 
-stub aws "$down"' && { echo "Could not connect to the endpoint URL: \"https://sts.amazonaws.com/\"" >&2; exit 255; }
+stub aws '[ -n "$FAKE_PROFILE_LOG" ] && printf "%s\n" "${AWS_PROFILE:-<unset>}" >>"$FAKE_PROFILE_LOG"
+'"$down"' && { echo "Could not connect to the endpoint URL: \"https://sts.amazonaws.com/\"" >&2; exit 255; }
 case "$1 $2" in
   "sts get-caller-identity")
     [ "$FAKE_MODE" = nocreds ] && { echo "Unable to locate credentials. You can configure credentials by running \"aws configure\"." >&2; exit 253; }
@@ -54,7 +55,7 @@ esac'
 sh_bin="$(command -v dash || command -v sh)"
 run() { # run <script> [VAR=value ...]
   s="$1"; shift
-  env -i HOME="$tmp" PATH="$bin:/usr/bin:/bin" "$@" "$sh_bin" "$here/$s" --once >"$tmp/out" 2>&1
+  env -i HOME="$tmp" PATH="$bin:/usr/bin:/bin" PROD_CONFIG_ENV="$tmp/config.env" "$@" "$sh_bin" "$here/$s" --once >"$tmp/out" 2>&1
   echo $? >"$tmp/rc"
 }
 rc() { cat "$tmp/rc"; }
@@ -96,6 +97,33 @@ run downloads.sh FAKE_MODE=ok
 check "downloads ok exits 0" '[ "$(rc)" = 0 ]'
 check "downloads per release" 'grep -Eq "^v0.8.3 +2026-11-22 +18$" "$tmp/out" && grep -Eq "^v0.8.2 +2026-11-16 +19$" "$tmp/out"'
 check "downloads total" 'grep -Eq "^total +37$" "$tmp/out"'
+
+# ── which AWS profile the pane runs under ──────────────────────────────────
+# A session started at login has no AWS_PROFILE, so the pane picks one itself.
+profile_run() { # profile_run [VAR=value ...]: prints the profile every aws call saw
+  : >"$tmp/profiles"
+  run aws.sh FAKE_MODE=ok FAKE_PROFILE_LOG="$tmp/profiles" "$@"
+  sort -u "$tmp/profiles"
+}
+mkdir -p "$tmp/.aws"
+rm -f "$tmp/.aws/config" "$tmp/config.env"
+check "no profile configured uses the default" '[ "$(profile_run)" = "<unset>" ] && grep -q "profile default" "$tmp/out"'
+
+printf '[default]\nregion = us-east-1\n\n[profile treemand-readonly]\nrole_arn = x\nsource_profile = default\n' >"$tmp/.aws/config"
+check "readonly profile in ~/.aws/config is used" '[ "$(profile_run)" = treemand-readonly ] && grep -q "profile treemand-readonly" "$tmp/out"'
+check "AWS_CONFIG_FILE is honored" '[ "$(profile_run AWS_CONFIG_FILE="$tmp/none")" = "<unset>" ]'
+
+printf 'PROD_AWS_PROFILE=from-config\n' >"$tmp/config.env"
+check "PROD_AWS_PROFILE in config.env wins over the readonly profile" '[ "$(profile_run)" = from-config ]'
+printf '# monitoring\nexport PROD_AWS_PROFILE="quoted-one" # note\n' >"$tmp/config.env"
+check "config.env value may be exported and quoted" '[ "$(profile_run)" = quoted-one ]'
+check "PROD_AWS_PROFILE in the environment wins over config.env" '[ "$(profile_run PROD_AWS_PROFILE=from-env)" = from-env ]'
+check "an explicit AWS_PROFILE wins over everything" '[ "$(profile_run AWS_PROFILE=explicit PROD_AWS_PROFILE=from-env)" = explicit ]'
+rm -f "$tmp/.aws/config" "$tmp/config.env"
+
+printf '[profile treemand-readonly-old]\nrole_arn = x\n' >"$tmp/.aws/config"
+check "a profile named with that prefix is not the readonly one" '[ "$(profile_run)" = "<unset>" ]'
+rm -f "$tmp/.aws/config"
 
 # ── no AWS credentials ──────────────────────────────────────────────────────
 run aws.sh FAKE_MODE=nocreds
