@@ -3,7 +3,8 @@
 # since the checkout (a CI job committing to main while merges land). On a
 # rejected push, rebase onto the remote branch and try again, up to
 # PUSH_ATTEMPTS times (default 5), waiting PUSH_SLEEP seconds (default 5)
-# between tries. A rebase conflict is aborted and fails: nothing is pushed.
+# between tries. A failed rebase (a conflict) is aborted: nothing is pushed.
+# The rebase commits, so git needs a committer identity.
 set -eu
 remote="${1:-origin}"
 branch="${2:-main}"
@@ -23,7 +24,7 @@ while :; do
   git fetch "$remote" "$branch"
   if ! git rebase FETCH_HEAD; then
     git rebase --abort
-    echo "push_rebase: the rebase onto $remote/$branch conflicts; nothing pushed" >&2
+    echo "push_rebase: the rebase onto $remote/$branch failed (a conflict?); nothing pushed" >&2
     exit 1
   fi
   n=$((n + 1))
