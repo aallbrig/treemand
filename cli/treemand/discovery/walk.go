@@ -34,6 +34,10 @@ type HelpDiscoverer struct {
 
 	form atomic.Int32 // helpForm the root answered with; children try it first
 
+	// hedge overrides hedgeDelay when non-zero, so a test can fix the race's
+	// timing instead of depending on how fast the host schedules the fake.
+	hedge time.Duration
+
 	manPages sync.Map // cliName -> its man page as plain text ("" for none)
 
 	// HelpSubcommand: the CLI documents "<cli> [path...] help" as its help
