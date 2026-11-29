@@ -160,6 +160,14 @@ const pageChecks = () => {
   // Layout and best practices
   if (document.documentElement.scrollWidth > window.innerWidth + 1)
     bad("horizontal-overflow", `scrollWidth ${document.documentElement.scrollWidth} > ${window.innerWidth}`);
+  // A region that scrolls sideways needs a keyboard stop, or a keyboard user
+  // cannot read the part that overflows (axe scrollable-region-focusable).
+  const focusable = "a[href],button,input,select,textarea,[tabindex]:not([tabindex='-1'])";
+  for (const el of document.querySelectorAll("pre,div,section,article,table")) {
+    if (!vis(el) || el.scrollWidth <= el.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+    if (!el.matches(focusable) && !el.querySelector(focusable))
+      bad("scrollable-region-focusable", `${el.tagName.toLowerCase()} scrolls ${el.scrollWidth - el.clientWidth}px with nothing focusable: "${el.textContent.trim().slice(0, 40)}"`);
+  }
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
