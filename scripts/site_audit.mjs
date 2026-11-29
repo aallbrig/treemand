@@ -132,7 +132,7 @@ const pageChecks = () => {
   const owns = { tablist: "tab", radiogroup: "radio", menu: "menuitem", menubar: "menuitem", listbox: "option" };
   for (const [role, child] of Object.entries(owns))
     for (const el of document.querySelectorAll(`[role=${role}]`))
-      if (!el.querySelector(`[role=${child}]`)) bad("aria-required-children", `${el.id ? "#" + el.id : el.tagName.toLowerCase()} has role=${role} but no role=${child}`);
+      if (!el.querySelector(`[role=${child}]`)) bad("aria-required-children", `${el.id ? `#${el.id}` : el.tagName.toLowerCase()} has role=${role} but no role=${child}`);
   const ids = new Map();
   for (const el of document.querySelectorAll("[id]")) ids.set(el.id, (ids.get(el.id) || 0) + 1);
   for (const [id, n] of ids) if (n > 1) bad("duplicate-id", id);
