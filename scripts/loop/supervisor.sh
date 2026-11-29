@@ -16,6 +16,10 @@
 #     quiet escalates: park instruction, then /exit, then Ctrl-C, after which the
 #     session is relaunched and crash recovery runs. Past LOOP_CONTEXT_PARK_PCT it
 #     types the park instruction once. Each step is logged and notified.
+#   - Start-up: a session that shows no sign of reaching its prompt (no
+#     heartbeat, no status line) within LOOP_START_SECONDS is stuck on a dialog.
+#     The screen goes to .loop/start-screen.txt and the log, with one notification,
+#     and nothing is typed into it: a keystroke could answer the dialog.
 #   - Idle: with no work for LOOP_IDLE_EXIT_MINUTES it types `/exit` (stand down).
 #     The supervisor keeps polling every LOOP_POLL_SECONDS and relaunches the
 #     session when work appears.
@@ -76,6 +80,24 @@ begin_watch() {
   cycle_began=$(date +%s) stall=0 parked=0
 }
 
+# A session has reached its prompt once it uses a tool or draws its status line.
+session_up() {
+  [ "$up" = 1 ] && return 0
+  [ "$(mtime "$LOOP_DIR/heartbeat")" -ge "$launched" ] || [ "$(mtime "$LOOP_DIR/context")" -ge "$launched" ] || return 1
+  up=1
+}
+
+# Called every tick until the session is up. Returns 1 while it is not.
+check_start() {
+  session_up && return 0
+  [ "$reported" = 0 ] && [ $(($(date +%s) - launched)) -ge "$LOOP_START_SECONDS" ] || return 1
+  reported=1
+  tmux capture-pane -p -t "$pane" >"$LOOP_DIR/start-screen.txt" 2>>"$LOG"
+  alert "session has not reached its prompt after ${LOOP_START_SECONDS}s (a dialog?); screen saved to .loop/start-screen.txt"
+  grep -v '^[[:space:]]*$' "$LOOP_DIR/start-screen.txt" | while IFS= read -r row; do log "screen: $row"; done
+  return 1
+}
+
 # Called every tick during a cycle. Returns 1 once the session has been told to end.
 check_cycle() {
   now=$(date +%s)
@@ -120,10 +142,12 @@ nap() {
 
 # Runs in the background while the session is up. Returns after typing /exit.
 watch_session() {
-  quiet=1 in_cycle=1 idle_since="" last_check=0
+  quiet=1 in_cycle=1 idle_since="" last_check=0 up=0 reported=0
+  launched=$(date +%s)
   begin_watch
   while :; do
     sleep "$LOOP_TICK_SECONDS"
+    check_start || continue
     if [ -e "$LOOP_CYCLE_DONE_FILE" ]; then
       log "cycle done: $(cat "$LOOP_CYCLE_DONE_FILE")"
       rm -f "$LOOP_CYCLE_DONE_FILE"
@@ -178,7 +202,7 @@ while wanted; do
   watch_session >/dev/null 2>>"$LOG" </dev/null &
   watcher=$!
   started=$(date +%s)
-  CLAUDE_AUTOCOMPACT_PCT_OVERRIDE="$LOOP_AUTOCOMPACT_PCT" "$LOOP_CLAUDE_BIN" --permission-mode auto --settings "$LOOP_ROOT/.claude/loop-settings.json" \
+  CLAUDE_AUTOCOMPACT_PCT_OVERRIDE="$LOOP_AUTOCOMPACT_PCT" "$LOOP_CLAUDE_BIN" --permission-mode auto --no-chrome --settings "$LOOP_ROOT/.claude/loop-settings.json" \
     --remote-control "$LOOP_REMOTE_NAME" "/treemand-loop"
   rc=$?
   kill "$watcher" 2>/dev/null

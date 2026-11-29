@@ -60,11 +60,18 @@ EOF
 # (using tools, so the heartbeat stays fresh), ship the first ready issue (or stop
 # if STOP is present), then end-cycle. With $FAKE_DIR/hang the cycle goes quiet
 # (no tool use, no end); with $FAKE_DIR/fat it reports 80% context and waits. A
-# typed park instruction parks the cycle, unless $FAKE_DIR/deaf exists.
+# typed park instruction parks the cycle, unless $FAKE_DIR/deaf exists. With
+# $FAKE_DIR/dialog it first shows a first-run dialog and waits for Enter. Its
+# prompt drawing the status line writes .loop/context.
 cat >"$tmp/bin/claude" <<'EOF'
 #!/bin/sh
 log="$FAKE_DIR/claude.log"
 echo "START $*" >>"$log"
+if [ -e "$FAKE_DIR/dialog" ]; then
+  echo "Claude in Chrome extension detected. Use my browser? (Enter to confirm)"
+  read -r _ && echo DIALOG-DISMISSED >>"$log"
+fi
+echo "1 1000000 0" >.loop/context # the status line: the prompt is up
 echo "ENV autocompact=${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-}" >>"$log"
 beat() { : >.loop/heartbeat; }
 ship() { jq -c '.[1:]' "$FAKE_DIR/ready.json" >"$FAKE_DIR/ready.tmp" && mv "$FAKE_DIR/ready.tmp" "$FAKE_DIR/ready.json"; }
@@ -150,7 +157,7 @@ check "the checkout is untouched" '[ -z "$(git -C "$repo" status --porcelain)" ]
 # --- work appears: launch, cycle hand-off, idle stand-down -------------------
 ready 5 6
 check "work launches the Remote Control session" 'wait_for "[ \"\$(count START)\" = 1 ]"'
-check "session runs interactive with remote control and the skill" 'grep -q -- "^START --permission-mode auto --settings .*/loop-settings.json --remote-control treemand.dev dev loop /treemand-loop$" "$FAKE_DIR/claude.log"'
+check "session runs interactive with remote control and the skill" 'grep -q -- "^START --permission-mode auto --no-chrome --settings .*/loop-settings.json --remote-control treemand.dev dev loop /treemand-loop$" "$FAKE_DIR/claude.log"'
 check "idle after the queue empties: /exit sent" 'wait_for "[ \"\$(count EXIT)\" = 1 ]"'
 check "two cycles ran" '[ "$(count CYCLE)" = 2 ]'
 check "cycle hand-off typed /clear then /treemand-loop once" '[ "$(count "KEY /clear")" = 1 ] && [ "$(count "KEY /treemand-loop")" = 1 ] && [ "$(grep KEY "$FAKE_DIR/claude.log" | tr "\n" ,)" = "KEY /clear,KEY /treemand-loop,KEY /exit," ]'
@@ -226,6 +233,22 @@ check "the session gets the auto-compact threshold" 'grep -qx "ENV autocompact=8
 
 loopctl stop --now >/dev/null
 check "stop --now again" 'wait_for "[ \"\$(agent_panes)\" = 0 ] && ! claude_running"'
+
+# --- a session stuck on a start-up dialog: the screen is saved and reported ------
+: >"$FAKE_DIR/claude.log"
+rm -f "$home/.loop/start-screen.txt"
+echo LOOP_START_SECONDS=2 >>"$home/.loop/config.env"
+touch "$FAKE_DIR/dialog"
+ready 23
+loopctl start >/dev/null
+check "dialog: the session starts" 'wait_for "[ \"\$(count START)\" = 1 ]"'
+check "dialog: the supervisor reports a session that has not reached its prompt" 'wait_for "supervisor_says \"has not reached its prompt\""'
+check "dialog: the screen is saved and logged" 'grep -q "Use my browser" "$home/.loop/start-screen.txt" && supervisor_says "screen: .*Use my browser"'
+check "dialog: nothing is typed into the dialog" '[ "$(count KEY)" = 0 ] && [ "$(count DIALOG-DISMISSED)" = 0 ]'
+check "dialog: reported once" 'sleep 3; [ "$(grep -c "has not reached its prompt" "$home/.loop/supervisor.log")" = 1 ]'
+rm -f "$FAKE_DIR/dialog"
+loopctl stop --now >/dev/null
+check "stop --now after the dialog" 'wait_for "[ \"\$(agent_panes)\" = 0 ] && ! claude_running"'
 
 if [ "$fail" = 0 ]; then echo "supervisor_test: ok"; else
   echo "--- supervisor.log" >&2; cat "$home/.loop/supervisor.log" >&2 2>/dev/null
