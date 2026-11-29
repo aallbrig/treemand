@@ -28,7 +28,16 @@ type session struct {
 	mu   sync.Mutex
 	buf  bytes.Buffer
 	done chan error
+	// background is the OSC 11 reply: the colour the terminal reports
+	// behind its text.
+	background string
 }
+
+// Terminal backgrounds a session can report.
+const (
+	darkBackground  = "rgb:0000/0000/0000"
+	lightBackground = "rgb:ffff/ffff/ffff"
+)
 
 func startInteractive(t *testing.T, args ...string) *session {
 	t.Helper()
@@ -37,13 +46,19 @@ func startInteractive(t *testing.T, args ...string) *session {
 
 func startWithEnv(t *testing.T, extraEnv []string, args ...string) *session {
 	t.Helper()
+	return startOn(t, darkBackground, extraEnv, args...)
+}
+
+// startOn runs treemand on a pty whose terminal reports background.
+func startOn(t *testing.T, background string, extraEnv []string, args ...string) *session {
+	t.Helper()
 	cmd := exec.Command(binPath, args...)
 	cmd.Env = env(t, extraEnv...)
 	ptmx, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 30, Cols: 100})
 	if err != nil {
 		t.Fatalf("starting treemand on a pty: %v", err)
 	}
-	s := &session{t: t, cmd: cmd, ptmx: ptmx, done: make(chan error, 1)}
+	s := &session{t: t, cmd: cmd, ptmx: ptmx, done: make(chan error, 1), background: background}
 	go func() {
 		chunk := make([]byte, 4096)
 		for {
@@ -69,16 +84,19 @@ func startWithEnv(t *testing.T, extraEnv []string, args ...string) *session {
 
 // answerTerminalQueries plays the terminal: TUI libraries ask for the cursor
 // position and the background color and wait for the reply, so a silent pty
-// makes every start take several seconds.
+// makes every start take several seconds. It answers in the order a real
+// terminal does, OSC queries before the cursor report that follows them:
+// termenv takes a cursor report that arrives first to mean the terminal has
+// no answer to the OSC query.
 func (s *session) answerTerminalQueries(out []byte) {
-	if bytes.Contains(out, []byte("\x1b[6n")) {
-		_, _ = s.ptmx.Write([]byte("\x1b[1;1R"))
-	}
 	if bytes.Contains(out, []byte("\x1b]11;?")) {
-		_, _ = s.ptmx.Write([]byte("\x1b]11;rgb:0000/0000/0000\x07"))
+		_, _ = s.ptmx.Write([]byte("\x1b]11;" + s.background + "\x07"))
 	}
 	if bytes.Contains(out, []byte("\x1b]10;?")) {
 		_, _ = s.ptmx.Write([]byte("\x1b]10;rgb:ffff/ffff/ffff\x07"))
+	}
+	if bytes.Contains(out, []byte("\x1b[6n")) {
+		_, _ = s.ptmx.Write([]byte("\x1b[1;1R"))
 	}
 }
 
