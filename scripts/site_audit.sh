@@ -1,10 +1,10 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Build the site at its production base path (/), serve it locally and
 # run scripts/site_audit.mjs against every page in the sitemap at desktop and
 # mobile sizes. Needs hugo, node (24 or newer) and Chrome or Chromium; run via
 # `task site:audit`. Exits non-zero on any finding.
-set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+set -eu
+cd "$(dirname "$0")/.."
 mac_chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$mac_chrome" ] || mac_chrome=""
 chrome="${CHROME:-$(command -v google-chrome || command -v chromium || command -v chromium-browser || echo "$mac_chrome")}"
@@ -21,7 +21,7 @@ cleanup() { [ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || true; rm -
 trap cleanup EXIT
 
 # The Try page needs the compiled wasm next to the site.
-bash cli/treemand/web/wasm/build.sh www/treemand/static/try >/dev/null
+sh cli/treemand/web/wasm/build.sh www/treemand/static/try >/dev/null
 (cd www/treemand && hugo --quiet -b / -d "$out")
 sh scripts/site_search_index.sh "$out" >/dev/null
 
