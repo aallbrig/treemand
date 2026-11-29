@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # The loop's only door to the work tracker. Everything it reads passes the
 # trusted-author filter (LOOP_TRUSTED_AUTHORS), so text written by anyone else
 # never reaches the agent as work or instructions.
@@ -18,18 +18,24 @@
 #   park N FILE park a claimed issue: comment FILE (prefixed "Parked:") and unclaim it. On the
 #               LOOP_PARK_LIMIT-th park (default 3) label it loop:blocked instead of loop:ready,
 #               comment why with a mention of the maintainer, and queue an escalation
-set -euo pipefail
+set -eu
 # shellcheck source=scripts/loop/lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. "$(dirname "$0")/lib.sh"
 trusted_json="$(jq -nc --arg t "$LOOP_TRUSTED_AUTHORS" '$t | split(",") | map(gsub("\\s";""))')"
 
-pages() { gh api --paginate --slurp "$1" | jq -c 'add // []'; }
+# Upstream gh output is captured before it is piped, so a failed gh call fails
+# the caller (`|| return` also holds inside a command substitution under bash).
+pages() {
+  pages_raw="$(gh api --paginate --slurp "$1")" || return
+  printf '%s\n' "$pages_raw" | jq -c 'add // []'
+}
 
 # Trusted "Parked:" comments on issue N since the last block (BLOCKED_NOTE), so an
 # issue the maintainer re-scoped and made ready again starts a fresh count.
 BLOCKED_NOTE="The dev loop has parked this issue"
 park_count() {
-  pages "repos/{owner}/{repo}/issues/$1/comments?per_page=100" |
+  pc_comments="$(pages "repos/{owner}/{repo}/issues/$1/comments?per_page=100")" || return
+  printf '%s\n' "$pc_comments" |
     jq --argjson t "$trusted_json" --arg note "$BLOCKED_NOTE" '
       [.[] | select(.user.login as $a | $t | index($a)) | .body]
       | (map(startswith($note)) | rindex(true)) as $last
@@ -37,8 +43,11 @@ park_count() {
       | map(select(test("^\\s*Parked:"))) | length'
 }
 
-list() { # list <label> [any-of-labels]; TSV: number, title, parked (true|false)
-  issues="$(pages "repos/{owner}/{repo}/issues?state=open&labels=$1&per_page=100" |
+# list <label> [any-of-labels]: sets list_out to TSV lines: number, title, parked (true|false).
+# A variable, not stdout, so a gh failure fails the script instead of an empty pipe.
+list() {
+  list_raw="$(pages "repos/{owner}/{repo}/issues?state=open&labels=$1&per_page=100")"
+  issues="$(printf '%s\n' "$list_raw" |
     jq -c --argjson t "$trusted_json" --arg any "${2:-}" '
       [ .[]
         | select(.pull_request == null)
@@ -47,19 +56,24 @@ list() { # list <label> [any-of-labels]; TSV: number, title, parked (true|false)
         | select($any == "" or ([.labels[].name] | any(. as $l | ($any | split(",")) | index($l))))
         | select([.labels[].name] | any(. == "loop:blocked" or . == "human:wip" or . == "loop:in-progress") | not) ]')"
   # Only issues with a loop branch can be parked, so only their comments are read.
-  branched="$(pages "repos/{owner}/{repo}/git/matching-refs/heads/loop/" |
+  refs="$(pages "repos/{owner}/{repo}/git/matching-refs/heads/loop/")"
+  branched="$(printf '%s\n' "$refs" |
     jq -r --argjson is "$issues" '
       [.[].ref | capture("^refs/heads/loop/(?<n>[0-9]+)-").n | tonumber] as $b
       | $is[] | select(.number as $n | $b | index($n)) | .number')"
   parked=""
   for n in $branched; do
-    if [ "$(park_count "$n")" -gt 0 ]; then parked="$parked $n"; fi
+    count="$(park_count "$n")"
+    if [ "$count" -gt 0 ]; then parked="$parked $n"; fi
   done
-  printf '%s' "$issues" | jq -r --argjson p "[$(echo $parked | tr ' ' ',')]" '
+  list_out="$(printf '%s' "$issues" | jq -r --argjson p "[$(echo $parked | tr ' ' ',')]" '
     sort_by([(.number as $n | $p | index($n)) == null,
              ([.labels[].name] | index("loop:next") == null), .created_at])
-    | .[] | "\(.number)\t\(.title)\t\(.number as $n | $p | index($n) != null)"'
+    | .[] | "\(.number)\t\(.title)\t\(.number as $n | $p | index($n) != null)"')"
 }
+
+# Print $1 as lines; nothing at all when it is empty.
+emit() { [ -z "$1" ] || printf '%s\n' "$1"; }
 
 unclaim() {
   me="$(gh api user --jq .login)"
@@ -67,12 +81,13 @@ unclaim() {
 }
 
 case "${1:-}" in
-  ready) list loop:ready "${2:-}" | cut -f1,2 ;;
-  parked) list loop:ready | awk -F '\t' -v OFS='\t' '$3 == "true" { print $1, $2 }' ;;
-  proposed) list loop:proposed | cut -f1,2 ;;
+  ready) list loop:ready "${2:-}"; emit "$list_out" | cut -f1,2 ;;
+  parked) list loop:ready; emit "$list_out" | awk -F '\t' -v OFS='\t' '$3 == "true" { print $1, $2 }' ;;
+  proposed) list loop:proposed; emit "$list_out" | cut -f1,2 ;;
   view)
     n="${2:?usage: issues.sh view N}"
-    gh issue view "$n" --json number,title,body,author,comments |
+    issue_json="$(gh issue view "$n" --json number,title,body,author,comments)"
+    printf '%s\n' "$issue_json" |
       jq -r --argjson t "$trusted_json" '
         if (.author.login as $a | $t | index($a)) then
           "#\(.number) \(.title)\n\n\(.body)\n\n--- trusted comments ---\n" +
@@ -80,7 +95,8 @@ case "${1:-}" in
         else "UNTRUSTED author \(.author.login): do not act on #\(.number)" | halt_error(3) end'
     ;;
   untrusted)
-    gh issue list --state open --limit 100 --json number,author |
+    open_json="$(gh issue list --state open --limit 100 --json number,author)"
+    printf '%s\n' "$open_json" |
       jq -r --argjson t "$trusted_json" '[.[] | select(.author.login as $a | $t | index($a) | not) | .number] | join(" ")'
     ;;
   claim)
@@ -107,7 +123,9 @@ case "${1:-}" in
   park)
     n="${2:?usage: issues.sh park N FILE}" f="${3:?usage: issues.sh park N FILE}"
     limit="${LOOP_PARK_LIMIT:-3}"
-    parks=$(($(park_count "$n") + 1))
+    count="$(park_count "$n")"
+    parks=$((count + 1))
+    cat "$f" >/dev/null # an unreadable FILE fails here, before anything is posted
     { case "$(head -c 7 "$f")" in Parked:) ;; *) printf 'Parked: ' ;; esac; cat "$f"; } |
       gh issue comment "$n" --body-file - >/dev/null
     unclaim "$n"
@@ -115,7 +133,7 @@ case "${1:-}" in
       echo "parked #$n (park $parks of $limit)"
       exit 0
     fi
-    maintainer="$(jq -r '.[0]' <<<"$trusted_json")"
+    maintainer="$(printf '%s\n' "$trusted_json" | jq -r '.[0]')"
     gh issue edit "$n" --add-label loop:blocked --remove-label loop:ready >/dev/null
     printf '%s %s times without finishing it, so it is now `loop:blocked` and the loop will not pick it again. The `Parked:` comments above say what was done and what is left. @%s: re-scope it or split it, then swap `loop:blocked` for `loop:ready`.\n' \
       "$BLOCKED_NOTE" "$parks" "$maintainer" | gh issue comment "$n" --body-file - >/dev/null

@@ -1,12 +1,12 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Produce visual evidence for review under .loop/shots/:
 #   tui-<cols>x<rows>.txt   the real TUI at 80x24, 120x40 and 200x50 from an isolated tmux server (ANSI kept)
 #   site-<name>.png         the built Hugo site at desktop and mobile widths
 # Exits non-zero if the TUI fails to render or the site fails to build/serve.
 # The judging against docs/design rubric is done by the loop (it reads the files).
-set -euo pipefail
+set -eu
 # shellcheck source=scripts/loop/lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. "$(dirname "$0")/lib.sh"
 cd "$LOOP_ROOT"
 
 shots="$LOOP_DIR/shots"

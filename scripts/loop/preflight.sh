@@ -1,12 +1,12 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # First phase of every cycle. Prints exactly one verdict line:
 #   STOP:<why>      stop file present; end the loop quietly
 #   HALT:<why>      breaker open or daily cap hit; sleep, do no work
 #   FIX_MAIN:<why>  main is red or the latest release is unverified; fixing it is this cycle
 #   GO              proceed to Select
-set -uo pipefail
+set -eu
 # shellcheck source=scripts/loop/lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. "$(dirname "$0")/lib.sh"
 cd "$LOOP_ROOT" || exit 1
 state() { python3 -I "$LOOP_ROOT/scripts/loop/state.py" "$@"; }
 

@@ -1,20 +1,23 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Manual fallback only: the loop releases through the Auto Release workflow
 # (release:patch / release:minor PR labels), never from a host.
 # Tag origin/main with the next semver, push the tag, wait for the Release and
 # Pages workflows, then smoke-test production.   usage: release.sh <patch|minor>
 # Refuses major bumps and anything that would reach 1.0.0.
-set -euo pipefail
+set -eu
 # shellcheck source=scripts/loop/lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. "$(dirname "$0")/lib.sh"
 bump="${1:?usage: release.sh <patch|minor>}"
 case "$bump" in patch | minor) ;; *) echo "bump must be patch or minor" >&2; exit 2 ;; esac
 
 cd "$LOOP_ROOT"
 git fetch origin main --tags --quiet
-last="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)"
+tags="$(git tag --list 'v[0-9]*' --sort=-v:refname)"
+last="$(printf '%s\n' "$tags" | head -n1)"
 last="${last:-v0.0.0}"
-IFS=. read -r major minor patch <<<"${last#v}"
+IFS=. read -r major minor patch <<EOF
+${last#v}
+EOF
 if [ "$bump" = minor ]; then minor=$((minor + 1)); patch=0; else patch=$((patch + 1)); fi
 next="v${major}.${minor}.${patch}"
 if [ "$major" -ge 1 ]; then
@@ -51,5 +54,5 @@ until timeout "$((LOOP_RELEASE_WATCH_MINUTES * 60))" gh run watch "$run_id" --ex
 done
 
 # Pages deploys from main pushes; wait for the latest Pages run on this sha, if any.
-bash "$LOOP_ROOT/scripts/loop/smoke.sh" "$next"
+sh "$LOOP_ROOT/scripts/loop/smoke.sh" "$next"
 echo "$next"
