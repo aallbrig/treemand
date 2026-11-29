@@ -4,6 +4,8 @@
 # zoo sweep   : treemand on every executable on PATH (see below); TSV report.
 # zoo capture : write each CLI's root help to /out/corpus/<cli>.txt (mount the
 #               repo's corpus directory there), sanitized like capture_corpus.sh.
+#               Run it as root with OUT_OWNER=uid:gid: it captures as the
+#               image's ubuntu user and gives the files to OUT_OWNER.
 set -euo pipefail
 
 ZOO=(terraform promtool rg fd bat mvn black flask poetry http eslint jest heroku thor)
@@ -18,10 +20,30 @@ case "$mode" in
 capture)
   out=/out/corpus
   [ -d "$out" ] || { echo "mount the corpus directory at $out" >&2; exit 2; }
+  if [ "$(id -u)" = 0 ]; then
+    # Started as root (task zoo:capture): capture as the image's own user, so
+    # every host captures with a real passwd entry (heroku's help fails
+    # without one), then hand the files to OUT_OWNER (the host's uid:gid).
+    staged="$(mktemp -d)"
+    chown ubuntu:ubuntu "$staged"
+    setpriv --reuid=ubuntu --regid=ubuntu --init-groups \
+      env HOME=/tmp ZOO_OUT="$staged" "$0" capture
+    for f in "$staged"/*.txt; do
+      [ -e "$f" ] || continue
+      owner="${OUT_OWNER:-0:0}"
+      install -m 0644 -o "${owner%%:*}" -g "${owner##*:}" "$f" "$out/"
+    done
+    exit 0
+  fi
+  out="${ZOO_OUT:-$out}"
   for cli in "${ZOO[@]}"; do
     text="$(treemand --no-cache --output=json --depth=0 --timeout=60 "$cli" 2>/dev/null | jq -r '.help_text // empty')"
     if [ -z "$text" ]; then echo "skip $cli (no help text)"; continue; fi
-    printf '%s\n' "$text" | sed -e "s#${HOME}#~#g" -e "s#$(hostname)#host#g" >"$out/$cli.txt"
+    # Host-specific tokens: the home directory, the host name, and the
+    # architecture in a node-style platform tag (heroku/11.12.1 linux-arm64),
+    # which reads as linux-x64 so an arm64 capture matches the amd64 one.
+    printf '%s\n' "$text" | sed -E -e "s#${HOME}#~#g" -e "s#$(hostname)#host#g" \
+      -e 's#\blinux-arm64\b#linux-x64#g' >"$out/$cli.txt"
     echo "captured $cli ($(wc -l <"$out/$cli.txt") lines)"
   done
   ;;

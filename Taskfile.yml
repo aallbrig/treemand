@@ -181,7 +181,7 @@ tasks:
       GID:
         sh: id -g
     cmds:
-      - docker run --rm --user "{{.UID}}:{{.GID}}" -e HOME=/tmp -v "{{.ROOT_DIR}}/cli/treemand/discovery/testdata/corpus:/out/corpus" treemand-cli-zoo capture
+      - docker run --rm -e OUT_OWNER="{{.UID}}:{{.GID}}" -v "{{.ROOT_DIR}}/cli/treemand/discovery/testdata/corpus:/out/corpus" treemand-cli-zoo capture
 
   ab:
     desc: "Full discovery of real CLIs, origin/main vs this tree, with a side-effect audit: task ab -- [--base REF] <cli>..."
