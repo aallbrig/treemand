@@ -81,6 +81,11 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 			return s, nil
 		}
 	}
+	// A CLI whose flag answer pointed at "<cli> help <path>" keeps its help
+	// there (go): ask that first, one process per node instead of two (#334).
+	if s := h.askPointedForm(ctx, resolved, args, &at); s != "" {
+		return s, nil
+	}
 	// Until the CLI's flag form is known, race the two (hedged). Once a node
 	// has answered one, ask that alone and the other only if it refuses:
 	// hedging every slow child doubled the processes (gh: 457 for 236 nodes,
@@ -286,10 +291,37 @@ func (h *HelpDiscoverer) fullerHelp(ctx context.Context, resolved string, args [
 	if (f == formFlag || f == formShort) && pointsToHelpPrefix(s, resolved, args) {
 		p := Probe{Path: args, Args: append([]string{"help"}, args...), Basis: Documented, DocumentedIn: s}
 		if full := h.runOne(ctx, resolved, p, &at.timedOut); full != "" && !isErrorOutput(full) {
+			h.pointer.CompareAndSwap(nil, &s)
 			return full
 		}
 	}
 	return s
+}
+
+// askPointedForm asks "<cli> help <path>" once an earlier flag answer of this
+// CLI pointed at that form and it was the help (fullerHelp). The pointer the
+// CLI printed is what documents the word "help". It returns "" before any
+// pointer was followed, at the root, or when the CLI refuses the form, so the
+// flag forms run as before. A timeout is noted in at, as for any form.
+func (h *HelpDiscoverer) askPointedForm(ctx context.Context, resolved string, args []string, at *formAttempts) string {
+	doc := h.pointer.Load()
+	if doc == nil || len(args) == 0 {
+		return ""
+	}
+	p := Probe{Path: args, Args: append([]string{"help"}, args...), Basis: Documented, DocumentedIn: *doc}
+	r := h.runner().Run(ctx, resolved, p)
+	if r.TimedOut {
+		at.timedOut.Store(true)
+	}
+	// A non-zero exit is a refusal here ("go help nosuch: unknown help
+	// topic"): this form is a guess for this node, not its own answer.
+	if r.Err != nil || r.Cancelled || r.TimedOut {
+		return ""
+	}
+	if s := SanitizeHelp(r.Out); !isErrorOutput(s) {
+		return s
+	}
+	return ""
 }
 
 // helpPointerRes match a pointer to fuller help; the first group is the

@@ -2,11 +2,14 @@ package discovery
 
 import (
 	"context"
+	"fmt"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
 // slowFlagWithSideEffects answers --help after 600ms (well past the hedge)
@@ -291,6 +294,69 @@ func TestRunHelp_followsAPointerToTheFullHelp(t *testing.T) {
 		if c == "build" || strings.HasPrefix(c, "build help") {
 			t.Errorf("ran a form the CLI did not name: %q", c)
 		}
+	}
+}
+
+// manyGoStyle is goStyle with twelve commands c01..c12, each with a flag only
+// "help <cmd>" documents, plus "odd", whose "help odd" is refused while
+// "odd --help" prints its whole help.
+func manyGoStyle(args []string) reply {
+	call := strings.Join(args, " ")
+	switch call {
+	case "help odd":
+		return refused("unknown help topic \"odd\"")
+	case "odd --help":
+		return reply{out: "usage: formcli odd [-z]\n\n\t-z\n\t\tbe odd.\n"}
+	}
+	if cmd, ok := strings.CutPrefix(call, "help "); ok {
+		return reply{out: "usage: formcli " + cmd + " [-x]\n\n\t-only-" + cmd + "\n\t\tdocumented by help.\n"}
+	}
+	if cmd, ok := strings.CutSuffix(call, " --help"); ok {
+		return reply{out: "usage: formcli " + cmd + " [-x]\nRun 'formcli help " + cmd + "' for details.\n"}
+	}
+	if len(args) > 0 && args[0] != "--help" && args[0] != "-h" {
+		return refused("unknown command")
+	}
+	var b strings.Builder
+	b.WriteString("Formcli manages source.\n\nUsage:\n\n\tformcli <command> [arguments]\n\nThe commands are:\n\n")
+	for i := 1; i <= 12; i++ {
+		fmt.Fprintf(&b, "\tc%02d         command %d\n", i, i)
+	}
+	b.WriteString("\todd         the odd one\n")
+	return reply{out: b.String()}
+}
+
+// Once a flag answer pointed at "<cli> help <path>" and that was the help
+// (the go command, #66), later nodes ask "help <path>" alone: one process per
+// node instead of two (help_calls.go 38 to 67 when every node paid both, #334).
+func TestRunHelp_aFollowedPointerIsAskedFirstForLaterNodes(t *testing.T) {
+	cli := &fakeCLI{answer: manyGoStyle}
+	root, err := cli.discoverer(2).Discover(context.Background(), "formcli", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(root.Children) != 13 {
+		t.Fatalf("children: %d, want 13; calls: %q", len(root.Children), cli.calls())
+	}
+	for _, c := range root.Children {
+		want := "-only-" + c.Name
+		if c.Name == "odd" {
+			want = "-z"
+		}
+		if !slices.ContainsFunc(c.Flags, func(f models.Flag) bool { return f.Name == want }) {
+			t.Errorf("%s: no flag %s in %+v; calls: %q", c.Name, want, c.Flags, cli.calls())
+		}
+	}
+	// Children run eight at a time, so the first eight may each pay
+	// "<cmd> --help" before any has learned the pointer; the rest must not.
+	flagCalls := 0
+	for _, c := range cli.calls() {
+		if strings.HasPrefix(c, "c") && strings.HasSuffix(c, " --help") {
+			flagCalls++
+		}
+	}
+	if flagCalls > 8 {
+		t.Errorf("%d commands were asked --help after the pointer was learned (want at most the first 8); calls: %q", flagCalls, cli.calls())
 	}
 }
 

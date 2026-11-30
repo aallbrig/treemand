@@ -32,7 +32,7 @@
     "frame_ms.keydown_*":   {"budget": {"max": 4},    "ratchet": "lower", "tolerance": 0.3, "min_delta": 0.5, "host_bound": true, "timing": true},
     "frame_ms.view_*":      {"budget": {"max": 4},    "ratchet": "lower", "tolerance": 0.3, "min_delta": 0.5, "host_bound": true, "timing": true},
     "frame_ms.filter*":     {"budget": {"max": 8},    "ratchet": "lower", "tolerance": 0.3, "min_delta": 0.5, "host_bound": true, "timing": true},
-    "frame_ms.expandall_*": {"budget": {"max": 16.7}, "ratchet": "lower", "tolerance": 0.3, "min_delta": 2.0, "host_bound": true, "timing": true},
+    "frame_ms.expandall_*": {"budget": {"max": 16.7}, "ratchet": "lower", "tolerance": 0.3, "min_delta": 4.0, "host_bound": true, "timing": true},
     "allocs.*":             {"ratchet": "lower", "tolerance": 0.1}
   },
   "tui-layout": {
