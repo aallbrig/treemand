@@ -212,6 +212,18 @@ esac
 esac
 `,
 
+	// fakegotool with twenty commands c01..c20 (#334): each "<cmd> --help"
+	// points at "help <cmd>", which documents the flag -only-<cmd>. Logs to
+	// $FAKE_LOG.
+	"fakegomany": `[ -n "$FAKE_LOG" ] && echo "$*" >>"$FAKE_LOG"
+case "$1 $2" in
+"help c"*) printf 'usage: fakegomany %s [-x]\n\n\t-only-%s\n\t\tdocumented by help.\n' "$2" "$2";;
+"c"*" --help") printf "usage: fakegomany $1 [-x]\nRun 'fakegomany help $1' for details.\n"; exit 2;;
+*) printf 'Fakegomany manages source.\n\nUsage:\n\n\tfakegomany <command> [arguments]\n\nThe commands are:\n\n'
+   for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do printf '\tc%s         command %s\n' "$i" "$i"; done;;
+esac
+`,
+
 	// Homebrew style (#276): no command list, only example invocations under
 	// "Example usage:" and "Troubleshooting:". Each command's own examples
 	// repeat its name, which must not read as children.

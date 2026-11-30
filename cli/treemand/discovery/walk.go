@@ -33,6 +33,9 @@ type HelpDiscoverer struct {
 	ChildrenAsStubs bool
 
 	form atomic.Int32 // helpForm the root answered with; children try it first
+	// pointer is the first flag answer that pointed at "<cli> help <path>"
+	// and was followed (the go command): later nodes ask that form first.
+	pointer atomic.Pointer[string]
 
 	// hedge overrides hedgeDelay when non-zero, so a test can fix the race's
 	// timing instead of depending on how fast the host schedules the fake.

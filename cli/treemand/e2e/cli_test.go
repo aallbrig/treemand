@@ -329,6 +329,35 @@ func TestARootThatTimesOutOnceIsRetried(t *testing.T) {
 	}
 }
 
+// Once a command's --help pointed at "<cli> help <cmd>" (the go command),
+// treemand asks "help <cmd>" first for the commands after it: the whole tree
+// with about one process per command, not two (#334).
+func TestGoStyle_aLearnedPointerCostsOneProcessPerCommand(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "calls.log")
+	r := run(t, limit, []string{"FAKE_LOG=" + logPath}, "--no-cache", "--output=json", "fakegomany")
+	if r.exit != 0 {
+		t.Fatalf("exit %d, stderr: %s", r.exit, r.stderr)
+	}
+	root := parseJSON(t, r.stdout)
+	if len(root.Children) != 20 {
+		t.Fatalf("children: %d, want 20", len(root.Children))
+	}
+	for _, c := range root.Children {
+		if !c.hasFlag("-only-" + c.Name) {
+			t.Errorf("%s: missing -only-%s (flags: %+v)", c.Name, c.Name, c.Flags)
+		}
+	}
+	log, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Root plus 20 commands; the first batch of eight may pay --help before
+	// any has learned the pointer. Every node paying both is 41.
+	if n := strings.Count(string(log), "\n"); n > 1+20+8 {
+		t.Errorf("%d CLI processes for 20 commands, want at most 29:\n%s", n, log)
+	}
+}
+
 func TestCacheRoundTrip(t *testing.T) {
 	// One home for both runs: the first writes the cache, the second reads it.
 	home := t.TempDir()
