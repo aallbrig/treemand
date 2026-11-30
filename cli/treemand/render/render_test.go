@@ -1,6 +1,7 @@
 package render_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -339,5 +340,96 @@ func TestRenderNode_descLineLength(t *testing.T) {
 	}
 	if !strings.Contains(got, "…") {
 		t.Errorf("truncation ellipsis not found:\n%s", got)
+	}
+}
+
+// renderLine renders a single childless node with NoColor and the given
+// description limit, returning its one output line.
+func renderLine(t *testing.T, node *models.Node, descLineLength int) string {
+	t.Helper()
+	node.FullPath = []string{node.Name}
+	opts := render.DefaultOptions()
+	opts.NoColor = true
+	opts.DescLineLength = descLineLength
+	got, err := render.ToString(node, opts)
+	if err != nil {
+		t.Fatalf("ToString error: %v", err)
+	}
+	return strings.TrimSuffix(got, "\n")
+}
+
+func boolFlags(n int) []models.Flag {
+	flags := make([]models.Flag, n)
+	for i := range flags {
+		flags[i] = models.Flag{Name: "--f" + strconv.Itoa(i+1), ValueType: "bool"}
+	}
+	return flags
+}
+
+func TestRenderToString_inlineFlagCountBoundary(t *testing.T) {
+	cases := []struct {
+		name  string
+		flags []models.Flag
+		want  string
+	}{
+		{"no own flags shows no brackets", nil, "• tool"},
+		{"only inherited flags shows no brackets",
+			[]models.Flag{{Name: "--help", Inherited: true}}, "• tool"},
+		{"five own flags are listed inline", boolFlags(5),
+			"• tool [--f1,--f2,--f3,--f4,--f5]"},
+		{"six own flags become a count", boolFlags(6), "• tool [6 flags]"},
+		{"inherited flags are not counted",
+			append(boolFlags(5), models.Flag{Name: "--help", Inherited: true}),
+			"• tool [--f1,--f2,--f3,--f4,--f5]"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := renderLine(t, &models.Node{Name: "tool", Flags: tc.flags}, 0)
+			if got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRenderToString_inlineFlagValueType(t *testing.T) {
+	node := &models.Node{Name: "tool", Flags: []models.Flag{
+		{Name: "--message", ValueType: "string"},
+		{Name: "--verbose", ValueType: "bool"},
+		{Name: "--plain"},
+	}}
+	want := "• tool [--message=<string>,--verbose,--plain]"
+	if got := renderLine(t, node, 0); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestRenderToString_descriptionTruncationBoundary(t *testing.T) {
+	cases := []struct {
+		name  string
+		limit int
+		desc  string
+		want  string
+	}{
+		{"exactly the limit is printed whole", 10,
+			"abcdefghij", "• tool  abcdefghij"},
+		{"one rune over the limit is cut", 10,
+			"abcdefghijk", "• tool  abcdefghij…"},
+		{"limit counts runes, not bytes", 3,
+			"ééé", "• tool  ééé"},
+		{"zero limit defaults to 80, 80 runes kept", 0,
+			strings.Repeat("x", 80), "• tool  " + strings.Repeat("x", 80)},
+		{"zero limit defaults to 80, 81 runes cut", 0,
+			strings.Repeat("x", 81), "• tool  " + strings.Repeat("x", 80) + "…"},
+		{"negative limit defaults to 80", -1,
+			strings.Repeat("x", 81), "• tool  " + strings.Repeat("x", 80) + "…"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := renderLine(t, &models.Node{Name: "tool", Description: tc.desc}, tc.limit)
+			if got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
