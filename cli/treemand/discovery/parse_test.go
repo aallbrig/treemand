@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/aallbrig/treemand/cli/treemand/discovery"
 	"github.com/aallbrig/treemand/cli/treemand/models"
@@ -828,5 +829,27 @@ func TestParseHelpOutput_subcommandPageExamplesAreNotChildren(t *testing.T) {
 		if p := discovery.ParseHelpOutputFor(help, "git"); len(p.Subcommands) != 0 {
 			t.Errorf("%s: subcommands = %v, want none", name, p.Subcommands)
 		}
+	}
+}
+
+// Invalid UTF-8 before "usage:" must not shift the slice that skips the prefix:
+// lowering a copy turns each bad byte into a 3-byte U+FFFD (#338).
+func TestParseHelpOutput_invalidUTF8BeforeUsage(t *testing.T) {
+	cases := map[string]string{
+		"usage ends the line": "USAGE\n  \xcaUsAge:\n",
+		"bytes then usage":    "USAGE\n  \xca\xca\xca\xcausage: x\n",
+		"positional after":    "Usage:\n  \xca\xcausage: tool <file>\n",
+	}
+	for name, help := range cases {
+		p := discovery.ParseHelpOutputFor(help, "tool")
+		for _, pos := range p.Positionals {
+			if strings.ContainsRune(pos.Name, '\uFFFD') || !utf8.ValidString(pos.Name) {
+				t.Errorf("%s: positional %q came from the invalid bytes", name, pos.Name)
+			}
+		}
+	}
+	p := discovery.ParseHelpOutputFor("Usage:\n  \xca\xcausage: tool <file>\n", "tool")
+	if len(p.Positionals) != 1 || p.Positionals[0].Name != "file" {
+		t.Errorf("positionals = %v, want [file]", p.Positionals)
 	}
 }
