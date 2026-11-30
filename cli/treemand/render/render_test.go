@@ -159,12 +159,11 @@ func TestRenderToString_yaml(t *testing.T) {
 }
 
 func TestCollect(t *testing.T) {
-	stats := render.Collect(sampleTree())
-	if stats.Commands == 0 {
-		t.Error("expected non-zero command count")
-	}
-	if stats.MaxDepth < 2 {
-		t.Errorf("MaxDepth = %d, want >= 2", stats.MaxDepth)
+	// git, commit, remote, remote add and remote remove; git's two flags plus
+	// commit's one; remote add and remote remove sit two levels below git.
+	want := render.Stats{Commands: 5, Flags: 3, MaxDepth: 2}
+	if got := render.Collect(sampleTree()); got != want {
+		t.Errorf("Collect = %+v, want %+v", got, want)
 	}
 }
 
