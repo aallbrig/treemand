@@ -75,30 +75,65 @@ func TestRenderToString_json(t *testing.T) {
 	}
 }
 
-func TestRenderToString_maxDepth(t *testing.T) {
+// renderedNames renders sampleTree as plain text with opts adjusted by set and
+// returns the node name on each line, in order.
+func renderedNames(t *testing.T, set func(*render.Options)) []string {
+	t.Helper()
 	opts := render.DefaultOptions()
 	opts.NoColor = true
-	opts.MaxDepth = 1
+	set(&opts)
 	got, err := render.ToString(sampleTree(), opts)
 	if err != nil {
 		t.Fatalf("ToString error: %v", err)
 	}
-	// "add" is at depth 2 (git=0, remote=1, add=2), should not appear
-	if strings.Contains(got, "└── ▼ add") || strings.Contains(got, "├── • add") {
-		t.Error("depth-2 node 'add' should not appear at MaxDepth=1")
+	icons := map[string]bool{}
+	for _, icon := range []string{opts.Icons.Branch, opts.Icons.Leaf, opts.Icons.Virtual} {
+		icons[strings.TrimSpace(icon)] = true
+	}
+	var names []string
+	for _, line := range strings.Split(strings.TrimRight(got, "\n"), "\n") {
+		fields := strings.Fields(line)
+		for i, f := range fields {
+			if icons[f] && i+1 < len(fields) {
+				names = append(names, fields[i+1])
+				break
+			}
+		}
+	}
+	return names
+}
+
+func TestRenderToString_maxDepthKeepsExactlyTheShallowNodes(t *testing.T) {
+	all := []string{"git", "commit", "remote", "add", "remove"}
+	for _, tc := range []struct {
+		depth int
+		want  []string
+	}{
+		{-1, all},
+		{0, []string{"git"}},
+		{1, []string{"git", "commit", "remote"}},
+		{2, all},
+	} {
+		got := renderedNames(t, func(o *render.Options) { o.MaxDepth = tc.depth })
+		if strings.Join(got, " ") != strings.Join(tc.want, " ") {
+			t.Errorf("MaxDepth=%d rendered %v, want %v", tc.depth, got, tc.want)
+		}
 	}
 }
 
-func TestRenderToString_filter(t *testing.T) {
-	opts := render.DefaultOptions()
-	opts.NoColor = true
-	opts.Filter = "remote"
-	got, err := render.ToString(sampleTree(), opts)
-	if err != nil {
-		t.Fatalf("ToString error: %v", err)
-	}
-	if !strings.Contains(got, "remote") {
-		t.Error("expected 'remote' in filtered output")
+func TestRenderToString_filterKeepsMatchesAndTheirAncestors(t *testing.T) {
+	for _, tc := range []struct {
+		filter string
+		want   []string
+	}{
+		{"", []string{"git", "commit", "remote", "add", "remove"}},
+		{"add", []string{"git", "remote", "add"}},
+		{"remote", []string{"git", "remote"}},
+	} {
+		got := renderedNames(t, func(o *render.Options) { o.Filter = tc.filter })
+		if strings.Join(got, " ") != strings.Join(tc.want, " ") {
+			t.Errorf("Filter=%q rendered %v, want %v", tc.filter, got, tc.want)
+		}
 	}
 }
 
