@@ -10,7 +10,7 @@
 # Homebrew prefix and runs only when --paths names it (the probe passes it only
 # with PROBE_BREW=1).
 #
-# Paths: oneliner upgrade reinstall uninstall go-source go-latest brew
+# Paths: oneliner upgrade update reinstall uninstall go-source go-latest brew
 #
 #   install_paths.sh --env NAME --latest vX.Y.Z --previous vX.Y.Z \
 #     [--site https://treemand.dev] [--paths "oneliner upgrade ..."]
@@ -18,7 +18,7 @@ set -eu
 
 site=https://treemand.dev
 env_name=host
-paths="oneliner upgrade reinstall uninstall go-source go-latest"
+paths="oneliner upgrade update reinstall uninstall go-source go-latest"
 latest=""
 previous=""
 go_repo="${PROBE_GO_REPO:-https://github.com/aallbrig/treemand.git}"
@@ -123,6 +123,29 @@ path_upgrade() {
   judge upgrade "$rc" "$latest" "" "$previous -> $ver"
 }
 
+# update: install the previous release with the one-liner, then let it update
+# itself with `treemand update` (issue #356). Skipped while the previous release
+# predates the command.
+path_update() {
+  reset; d="$work/update"
+  oneliner "$d/home" "$d/log1" --version "$previous" --dir "$d/bin"
+  log="$d/log1"; inspect "$d/bin/treemand"
+  if [ "$rc" != 0 ] || [ "$ver" != "$previous" ]; then
+    want="$previous"; emit update fail "$rc" "--version $previous installed ${ver:-nothing}: $(tail -1 "$log")"
+    return 0
+  fi
+  if ! HOME="$d/home" "$d/bin/treemand" update --help >/dev/null 2>&1; then
+    skip update "$previous has no update command"; return 0
+  fi
+  log="$d/log2"
+  set +e
+  HOME="$d/home" TREEMAND_BASE_URL="$site/releases" "$d/bin/treemand" update >"$log" 2>&1
+  rc=$?
+  set -e
+  inspect "$d/bin/treemand"
+  judge update "$rc" "$latest" "" "$previous -> $ver"
+}
+
 path_reinstall() {
   reset; d="$work/reinstall"
   oneliner "$d/home" "$d/log1" --dir "$d/bin"
@@ -208,6 +231,7 @@ for p in $paths; do
   case "$p" in
     oneliner) path_oneliner ;;
     upgrade) path_upgrade ;;
+    update) path_update ;;
     reinstall) path_reinstall ;;
     uninstall) path_uninstall ;;
     go-source) path_go_source ;;

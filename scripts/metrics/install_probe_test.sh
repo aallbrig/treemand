@@ -22,8 +22,9 @@ sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
-# make_release SITE TAG REPORTS RENDERS: a release whose binary says it is
-# REPORTS and prints a tree for `ls` when RENDERS is 1.
+# make_release SITE TAG REPORTS RENDERS [UPDATES]: a release whose binary says
+# it is REPORTS, prints a tree for `ls` when RENDERS is 1, and has an `update`
+# command (it unpacks the latest release over itself) unless UPDATES is 0.
 make_release() {
   dir="$1/releases/$2"
   mkdir -p "$dir"
@@ -37,6 +38,12 @@ make_release() {
 case "\$1" in
   version) echo "treemand $3 (fake)" ;;
   --depth=1) [ "$4" = 1 ] && printf '{\n  "name": "ls",\n  "discovered": true\n}\n' ;;
+  update)
+    [ "${5:-1}" = 1 ] || { echo "unknown command update" >&2; exit 1; }
+    [ "\${2:-}" = --help ] && exit 0
+    tag="\$(curl -fsS "\$TREEMAND_BASE_URL/latest.txt")" || exit 1
+    curl -fsS "\$TREEMAND_BASE_URL/\$tag/treemand_${os}_${arch}.tar.gz" | tar -xzOf - "treemand_${os}_${arch}" >"\$0.new" &&
+      chmod +x "\$0.new" && mv "\$0.new" "\$0" ;;
 esac
 exit 0
 EOF
@@ -61,6 +68,10 @@ make_site good
 make_release "$work/www/good" v1.0.0 v1.0.0 1
 make_release "$work/www/good" v0.9.0 v0.9.0 1
 
+make_site noupdate # the previous release predates `treemand update`
+make_release "$work/www/noupdate" v1.0.0 v1.0.0 1
+make_release "$work/www/noupdate" v0.9.0 v0.9.0 1 0
+
 make_site norender
 make_release "$work/www/norender" v1.0.0 v1.0.0 0
 make_release "$work/www/norender" v0.9.0 v0.9.0 1
@@ -83,7 +94,7 @@ while [ $i -lt 50 ] && ! curl -sf "http://127.0.0.1:$port/good/releases/latest.t
 # probe SITE: the whole probe against a fake site, containers and Go off.
 probe() {
   PROBE_SITE="http://127.0.0.1:$port/$1" PROBE_PREVIOUS=v0.9.0 PROBE_DOCKER=0 \
-    PROBE_PATHS="oneliner upgrade reinstall uninstall" sh scripts/metrics/probes/install.sh 2>"$work/probe.err"
+    PROBE_PATHS="oneliner upgrade update reinstall uninstall" sh scripts/metrics/probes/install.sh 2>"$work/probe.err"
 }
 # field JSON EXPR: evaluate EXPR on the parsed probe output (r).
 field() {
@@ -94,14 +105,18 @@ echo "install probe"
 
 out="$(probe good)"; rc=$?
 if [ $rc -eq 0 ]; then ok "the probe exits 0"; else bad "the probe exits 0 (rc=$rc: $(cat "$work/probe.err"))"; fi
-has "every path passes on a good release" "$(field "$out" 'r["metrics"]["paths_ok"], r["metrics"]["paths_failed"]')" "(4, 0)"
+has "every path passes on a good release" "$(field "$out" 'r["metrics"]["paths_ok"], r["metrics"]["paths_failed"]')" "(5, 0)"
 has "each path has a per-path metric" "$(field "$out" 'sorted(k for k in r["metrics"] if k.startswith("ok."))')" ".oneliner"
 has "the installed version is compared with the latest tag" "$(field "$out" 'd["oneliner"]["version"], d["oneliner"]["want"]')" "('v1.0.0', 'v1.0.0')"
 has "the binary renders a tree" "$(field "$out" 'd["oneliner"]["renders"]')" "1"
 has "the PATH hint is recorded" "$(field "$out" 'd["oneliner"]["path_hint"]')" "not on your PATH"
 has "upgrade goes from the previous release to the latest" "$(field "$out" 'd["upgrade"]["note"]')" "v0.9.0 -> v1.0.0"
+has "update goes from the previous release to the latest" "$(field "$out" 'd["update"]["status"], d["update"]["note"]')" "('ok', 'v0.9.0 -> v1.0.0')"
 has "containers are skipped with a reason when docker is off" "$(field "$out" 'r["skipped"]')" "PROBE_DOCKER=0"
 has "brew is skipped unless opted in" "$(field "$out" 'r["skipped"]')" "PROBE_BREW"
+
+out="$(probe noupdate)"
+has "update is skipped when the previous release has no update command" "$(field "$out" 'r["skipped"]')" "update': 'v0.9.0 has no update command'"
 
 out="$(probe norender)"
 has "a binary that renders no tree fails its path" "$(field "$out" 'd["oneliner"]["status"], d["oneliner"]["note"]')" "('fail', 'no tree"
