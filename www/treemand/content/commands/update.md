@@ -25,7 +25,7 @@ treemand update
 # updated /home/you/.local/bin/treemand to v0.24.0
 ```
 
-The release is checked exactly as [install.sh](/installation/) checks it: the archive must match its
+The release is checked exactly as [install.sh](../../installation/) checks it: the archive must match its
 SHA-256 in `checksums.txt`, and when [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
 is on your `PATH`, `checksums.txt` must carry a Sigstore signature from treemand's release workflow at
 that tag. Nothing changes unless every check passes, and the new binary replaces the old one in a
