@@ -22,6 +22,7 @@ command hierarchy into a navigable tree. Two modes:
 # Read it first: https://treemand.dev/install.sh  (options: --help)
 # Verifies the release signature when cosign is installed.
 curl -fsSL https://treemand.dev/install.sh | sh
+# Later: treemand update  (same checks; --check only reports)
 
 # Homebrew (macOS / Linux) — tap: https://github.com/aallbrig/homebrew-tap
 brew tap aallbrig/tap && brew install treemand
