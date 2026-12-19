@@ -96,15 +96,13 @@ func Newer(latest, current string) (newer, ok bool) {
 	return false, true
 }
 
-// parse reads vMAJOR.MINOR.PATCH, ignoring any pre-release or build suffix.
+// parse reads a release version, vMAJOR.MINOR.PATCH. A pre-release, build
+// suffix or Go pseudo-version (v0.0.0-2026...-abcdef) is not a release.
 func parse(v string) ([3]int, bool) {
 	var out [3]int
 	rest, ok := strings.CutPrefix(v, "v")
-	if !ok {
+	if !ok || strings.ContainsAny(rest, "-+") {
 		return out, false
-	}
-	if i := strings.IndexAny(rest, "-+"); i >= 0 {
-		rest = rest[:i]
 	}
 	parts := strings.Split(rest, ".")
 	if len(parts) != 3 {
@@ -126,6 +124,7 @@ type Install struct {
 	Version  string // the tag, for example v0.24.0
 	OS, Arch string // GOOS and GOARCH names, as the archives use
 	Cosign   string // the cosign command; the check is skipped when it is not found
+	ManPage  string // the installed treemand.1 to refresh too; "" for none
 	Log      io.Writer
 	Warn     io.Writer
 }
@@ -156,7 +155,31 @@ func (in Install) Run(ctx context.Context, exe string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w; nothing was installed", asset, err)
 	}
-	return Replace(exe, bin)
+	if err := Replace(exe, bin, 0o755); err != nil {
+		return err
+	}
+	in.refreshManPage(archive)
+	return nil
+}
+
+// refreshManPage replaces the installed man page with the release's, as
+// install.sh would. The binary is already updated, so a failure only warns.
+func (in Install) refreshManPage(archive []byte) {
+	if in.ManPage == "" {
+		return
+	}
+	if _, err := os.Stat(in.ManPage); err != nil {
+		return
+	}
+	page, err := extract(archive, "treemand.1")
+	if err == nil {
+		err = Replace(in.ManPage, page, 0o644)
+	}
+	if err != nil {
+		fmt.Fprintf(in.Warn, "could not update the man page %s: %v\n", in.ManPage, err)
+		return
+	}
+	fmt.Fprintf(in.Log, "updated man page %s\n", in.ManPage)
 }
 
 // verifySignature checks checksums.txt with cosign, pinned to the release
@@ -238,7 +261,11 @@ func extract(archive []byte, name string) ([]byte, error) {
 			return nil, fmt.Errorf("could not unpack: %w", err)
 		}
 		if h.Typeflag == tar.TypeReg && filepath.Base(h.Name) == name {
-			return io.ReadAll(io.LimitReader(tr, maxDownload))
+			body, err := io.ReadAll(io.LimitReader(tr, maxDownload+1))
+			if err == nil && len(body) > maxDownload {
+				err = fmt.Errorf("%s is larger than %d bytes", name, maxDownload)
+			}
+			return body, err
 		}
 	}
 }
@@ -249,8 +276,8 @@ func CheckWritable(exe string) error {
 	dir := filepath.Dir(exe)
 	f, err := os.CreateTemp(dir, ".treemand.*")
 	if err != nil {
-		return fmt.Errorf("%s is not writable, so %s cannot be replaced (run treemand update as a user who can write there, or reinstall with install.sh --dir)",
-			dir, filepath.Base(exe))
+		return fmt.Errorf("%s is not writable, so %s cannot be replaced (run treemand update as a user who can write there, or reinstall with install.sh --dir): %w",
+			dir, filepath.Base(exe), err)
 	}
 	name := f.Name()
 	f.Close()
@@ -258,8 +285,8 @@ func CheckWritable(exe string) error {
 }
 
 // Replace writes bin next to exe under a temporary name, then renames it over
-// exe, so exe is never half-written, even while it runs.
-func Replace(exe string, bin []byte) error {
+// exe with mode, so exe is never half-written, even while it runs.
+func Replace(exe string, bin []byte, mode os.FileMode) error {
 	f, err := os.CreateTemp(filepath.Dir(exe), ".treemand.*")
 	if err != nil {
 		return fmt.Errorf("%w; nothing was installed", err)
@@ -267,7 +294,7 @@ func Replace(exe string, bin []byte) error {
 	tmp := f.Name()
 	_, werr := f.Write(bin)
 	cerr := f.Close()
-	if err := errors.Join(werr, cerr, os.Chmod(tmp, 0o755)); err != nil {
+	if err := errors.Join(werr, cerr, os.Chmod(tmp, mode)); err != nil {
 		os.Remove(tmp)
 		return fmt.Errorf("writing %s: %w; nothing was installed", tmp, err)
 	}
@@ -280,12 +307,16 @@ func Replace(exe string, bin []byte) error {
 
 // Managed explains how to update exe when a package manager installed it
 // (Homebrew, or a Linux package in /usr/bin), or returns "" when treemand
-// may replace exe itself. exe is the resolved path of the binary.
-func Managed(exe, homebrewPrefix string) string {
+// may replace exe itself. exe is the resolved path of the binary: Homebrew's
+// bin/treemand is a symlink into its Cellar, so only the Cellar counts, never
+// the whole prefix (an install.sh --system binary in /usr/local/bin shares
+// Intel Homebrew's prefix). homebrewCellar is $HOMEBREW_CELLAR, for a Cellar
+// not named Cellar.
+func Managed(exe, homebrewCellar string) string {
 	slashed := filepath.ToSlash(exe)
 	switch {
 	case strings.Contains(slashed, "/Cellar/"),
-		homebrewPrefix != "" && strings.HasPrefix(slashed, filepath.ToSlash(homebrewPrefix)+"/"):
+		homebrewCellar != "" && strings.HasPrefix(slashed, filepath.ToSlash(homebrewCellar)+"/"):
 		return "Homebrew installed " + exe + "; update it with: brew upgrade treemand"
 	case slashed == "/usr/bin/treemand":
 		return "a system package installed " + exe + "; update it with your package manager (for example: sudo apt upgrade treemand, or sudo dnf upgrade treemand)"

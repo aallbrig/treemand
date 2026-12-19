@@ -73,7 +73,7 @@ func runUpdate(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	managed := selfupdate.Managed(exe, os.Getenv("HOMEBREW_PREFIX"))
+	managed := selfupdate.Managed(exe, os.Getenv("HOMEBREW_CELLAR"))
 	check, _ := cmd.Flags().GetBool("check")
 	switch {
 	case check && managed != "":
@@ -99,6 +99,7 @@ func installUpdate(ctx context.Context, cmd *cobra.Command, src selfupdate.Sourc
 		OS:      runtime.GOOS,
 		Arch:    runtime.GOARCH,
 		Cosign:  envOr("TREEMAND_COSIGN", "cosign"),
+		ManPage: manPageFor(exe),
 		Log:     cmd.OutOrStdout(),
 		Warn:    cmd.ErrOrStderr(),
 	}
@@ -107,6 +108,23 @@ func installUpdate(ctx context.Context, cmd *cobra.Command, src selfupdate.Sourc
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "updated %s to %s\n", exe, tag)
 	return nil
+}
+
+// manPageFor is where install.sh put the man page for a binary at exe:
+// beside /usr/local/bin for --system, else under XDG_DATA_HOME or ~/.local/share.
+func manPageFor(exe string) string {
+	if filepath.Dir(exe) == "/usr/local/bin" {
+		return "/usr/local/share/man/man1/treemand.1"
+	}
+	data := os.Getenv("XDG_DATA_HOME")
+	if data == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		data = filepath.Join(home, ".local", "share")
+	}
+	return filepath.Join(data, "man", "man1", "treemand.1")
 }
 
 // executable is the resolved path of the running treemand, so that a symlink

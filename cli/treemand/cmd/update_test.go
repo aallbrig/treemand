@@ -75,7 +75,7 @@ func TestUpdate_upToDate(t *testing.T) {
 }
 
 func TestUpdate_checkReportsNewer(t *testing.T) {
-	t.Setenv("HOMEBREW_PREFIX", "")
+	t.Setenv("HOMEBREW_CELLAR", "")
 	out, err := updateWith(t, "v0.1.0", "v0.2.0", "--check")
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +88,7 @@ func TestUpdate_checkReportsNewer(t *testing.T) {
 // A package-managed install: --check names the package manager's command,
 // and update refuses to replace the binary.
 func TestUpdate_managedInstall(t *testing.T) {
-	t.Setenv("HOMEBREW_PREFIX", filepath.Dir(testExeDir(t)))
+	t.Setenv("HOMEBREW_CELLAR", filepath.Dir(testExeDir(t)))
 	out, err := updateWith(t, "v0.1.0", "v0.2.0", "--check")
 	if err != nil || !strings.Contains(out, "brew upgrade treemand") {
 		t.Errorf("--check: out %q, err %v", out, err)

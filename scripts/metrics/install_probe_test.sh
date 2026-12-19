@@ -38,9 +38,14 @@ make_release() {
 case "\$1" in
   version) echo "treemand $3 (fake)" ;;
   --depth=1) [ "$4" = 1 ] && printf '{\n  "name": "ls",\n  "discovered": true\n}\n' ;;
+  --help)
+    echo 'Available Commands:'
+    echo '  version     Print version information'
+    [ "${5:-1}" = 1 ] && echo '  update      Update treemand to the latest release' ;;
   update)
-    [ "${5:-1}" = 1 ] || { echo "unknown command update" >&2; exit 1; }
-    [ "\${2:-}" = --help ] && exit 0
+    # Like a real treemand before update existed: "update" is a CLI name,
+    # and --help still succeeds.
+    [ "${5:-1}" = 1 ] || { [ "\${2:-}" = --help ] && exit 0; echo 'Error: update not found' >&2; exit 1; }
     tag="\$(curl -fsS "\$TREEMAND_BASE_URL/latest.txt")" || exit 1
     curl -fsS "\$TREEMAND_BASE_URL/\$tag/treemand_${os}_${arch}.tar.gz" | tar -xzOf - "treemand_${os}_${arch}" >"\$0.new" &&
       chmod +x "\$0.new" && mv "\$0.new" "\$0" ;;

@@ -25,7 +25,9 @@ func TestNewer(t *testing.T) {
 		{"v1.0.0", "v0.99.99", true, true},
 		{"v0.10.0", "v0.9.0", true, true},
 		{"v0.1.1", "v0.1.0", true, true},
-		{"v0.2.0", "v0.2.0-rc.1", false, true},
+		{"v0.2.0", "v0.2.0-rc.1", false, false},
+		{"v0.2.0", "v0.0.0-20261201120000-abcdef123456", false, false},
+		{"v0.2.0", "v0.1.0+dirty", false, false},
 		{"v0.2.0", "dev", false, false},
 		{"0.2.0", "v0.1.0", false, false},
 		{"v0.2", "v0.1.0", false, false},
@@ -45,9 +47,10 @@ func TestManaged(t *testing.T) {
 		exe, prefix, want string
 	}{
 		{"/opt/homebrew/Cellar/treemand/0.1.0/bin/treemand", "", "brew upgrade treemand"},
-		{"/home/linuxbrew/.linuxbrew/bin/treemand", "/home/linuxbrew/.linuxbrew", "brew upgrade treemand"},
+		{"/srv/brew/kegs/treemand/0.1.0/bin/treemand", "/srv/brew/kegs", "brew upgrade treemand"},
+		{"/usr/local/bin/treemand", "/usr/local/Cellar", ""},
 		{"/usr/bin/treemand", "", "package manager"},
-		{"/home/me/.local/bin/treemand", "/home/linuxbrew/.linuxbrew", ""},
+		{"/home/me/.local/bin/treemand", "/home/linuxbrew/.linuxbrew/Cellar", ""},
 		{"/usr/local/bin/treemand", "", ""},
 	}
 	for _, c := range cases {
@@ -128,7 +131,7 @@ func TestReplaceAndCheckWritable(t *testing.T) {
 	if err := CheckWritable(exe); err != nil {
 		t.Fatalf("CheckWritable: %v", err)
 	}
-	if err := Replace(exe, []byte("new")); err != nil {
+	if err := Replace(exe, []byte("new"), 0o755); err != nil {
 		t.Fatalf("Replace: %v", err)
 	}
 	got, _ := os.ReadFile(exe)
@@ -140,7 +143,7 @@ func TestReplaceAndCheckWritable(t *testing.T) {
 	if err := CheckWritable(missing); err == nil || !strings.Contains(err.Error(), "is not writable") {
 		t.Errorf("CheckWritable(missing dir) = %v", err)
 	}
-	if err := Replace(missing, []byte("x")); err == nil || !strings.Contains(err.Error(), "nothing was installed") {
+	if err := Replace(missing, []byte("x"), 0o755); err == nil || !strings.Contains(err.Error(), "nothing was installed") {
 		t.Errorf("Replace(missing dir) = %v", err)
 	}
 	// A directory in exe's place cannot be renamed over.
@@ -148,7 +151,7 @@ func TestReplaceAndCheckWritable(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(asDir, "child"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := Replace(asDir, []byte("x")); err == nil {
+	if err := Replace(asDir, []byte("x"), 0o755); err == nil {
 		t.Error("Replace over a non-empty directory succeeded")
 	}
 	strays, _ := filepath.Glob(filepath.Join(dir, ".treemand*"))
@@ -299,6 +302,57 @@ func TestInstallSignature(t *testing.T) {
 			}
 			if c.want == "NEW" && !strings.Contains(log.String(), "signature OK") {
 				t.Errorf("log = %q", log.String())
+			}
+		})
+	}
+}
+
+// The installed man page is refreshed from the release; a missing one is left
+// missing, and a failure only warns, since the binary is already updated.
+func TestInstallRefreshesManPage(t *testing.T) {
+	archive := tarGz(t, map[string]string{"treemand_linux_amd64": "NEW", "treemand.1": "PAGE"})
+	noPage := tarGz(t, map[string]string{"treemand_linux_amd64": "NEW"})
+	for _, c := range []struct {
+		name    string
+		archive []byte
+		exists  bool
+		want    string
+		warn    string
+	}{
+		{"refreshed", archive, true, "PAGE", ""},
+		{"not installed", archive, false, "", ""},
+		{"not in the release", noPage, true, "OLD", "could not update the man page"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			exe, man := filepath.Join(dir, "treemand"), filepath.Join(dir, "treemand.1")
+			if err := os.WriteFile(exe, []byte("OLD"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if c.exists {
+				if err := os.WriteFile(man, []byte("OLD"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			files := map[string][]byte{
+				"v0.2.0/treemand_linux_amd64.tar.gz": c.archive,
+				"v0.2.0/checksums.txt":               []byte(sha256hex(c.archive) + "  treemand_linux_amd64.tar.gz\n"),
+			}
+			var warn bytes.Buffer
+			in := Install{Source: release(t, files), Version: "v0.2.0", OS: "linux", Arch: "amd64",
+				Cosign: "treemand-test-no-such-cosign", ManPage: man, Log: io.Discard, Warn: &warn}
+			if err := in.Run(context.Background(), exe); err != nil {
+				t.Fatal(err)
+			}
+			page, _ := os.ReadFile(man)
+			if string(page) != c.want {
+				t.Errorf("man page = %q, want %q", page, c.want)
+			}
+			if c.warn != "" && !strings.Contains(warn.String(), c.warn) {
+				t.Errorf("warning = %q, want %q", warn.String(), c.warn)
+			}
+			if info, err := os.Stat(man); err == nil && c.want == "PAGE" && info.Mode().Perm() != 0o644 {
+				t.Errorf("man page mode = %v", info.Mode())
 			}
 		})
 	}

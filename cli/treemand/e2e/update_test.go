@@ -211,9 +211,21 @@ func TestUpdateVerifiesAndReplaces(t *testing.T) {
 	if err := os.WriteFile(cosign, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	r := runExe(t, exe, []string{"TREEMAND_BASE_URL=" + rel.serve(t), "TREEMAND_COSIGN=" + cosign}, "update")
+	// install.sh put a man page under XDG_DATA_HOME; update refreshes it.
+	man := filepath.Join(dir, "share", "man", "man1", "treemand.1")
+	if err := os.MkdirAll(filepath.Dir(man), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(man, []byte("old page"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := runExe(t, exe, []string{"TREEMAND_BASE_URL=" + rel.serve(t), "TREEMAND_COSIGN=" + cosign,
+		"XDG_DATA_HOME=" + filepath.Join(dir, "share")}, "update")
 	if r.exit != 0 {
 		t.Fatalf("exit %d, stdout: %s\nstderr: %s", r.exit, r.stdout, r.stderr)
+	}
+	if page, _ := os.ReadFile(man); string(page) != ".TH TREEMAND 1\n" {
+		t.Errorf("man page not refreshed: %q", page)
 	}
 	mustContain(t, "stdout", r.stdout, "current  "+installedVersion, "latest   "+newerVersion,
 		"signature OK", "checksum OK", "updated "+exe+" to "+newerVersion)

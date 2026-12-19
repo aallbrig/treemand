@@ -134,7 +134,9 @@ path_update() {
     want="$previous"; emit update fail "$rc" "--version $previous installed ${ver:-nothing}: $(tail -1 "$log")"
     return 0
   fi
-  if ! HOME="$d/home" "$d/bin/treemand" update --help >/dev/null 2>&1; then
+  # Not `update --help`: an older treemand takes "update" as a CLI name and
+  # still prints help, so look for the command in the root help's list.
+  if ! HOME="$d/home" "$d/bin/treemand" --help 2>/dev/null | grep -q '^  update '; then
     skip update "$previous has no update command"; return 0
   fi
   log="$d/log2"

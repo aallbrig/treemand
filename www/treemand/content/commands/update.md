@@ -29,7 +29,9 @@ The release is checked exactly as [install.sh](/installation/) checks it: the ar
 SHA-256 in `checksums.txt`, and when [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
 is on your `PATH`, `checksums.txt` must carry a Sigstore signature from treemand's release workflow at
 that tag. Nothing changes unless every check passes, and the new binary replaces the old one in a
-single rename, so a failed or interrupted update leaves the old treemand working.
+single rename, so a failed or interrupted update leaves the old treemand working. The man page `install.sh`
+installed (`~/.local/share/man/man1/treemand.1`, or `/usr/local/share/man/man1` for `--system`) is
+refreshed too.
 
 ## Package-managed installs
 
@@ -41,8 +43,9 @@ manager. `treemand update` leaves it alone and prints the command to use instead
 
 - **The directory is not writable**: update stops before downloading and names the directory. Run it
   as a user who can write there, or reinstall with `install.sh --dir`.
-- **A development build** (`treemand version` says `dev`) has no release version to compare, so
-  update refuses; install a release with the one-line installer.
+- **A development build** (`treemand version` says `dev`, or a pre-release or Go pseudo-version from
+  `go install` at a commit) is not a release, so update refuses rather than overwrite it; install a
+  release with the one-line installer.
 - **Windows** is not supported yet: download the latest release from the
   [releases page](https://github.com/aallbrig/treemand/releases).
 
