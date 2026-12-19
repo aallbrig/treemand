@@ -12,6 +12,7 @@ github.com/aallbrig/treemand/cli/treemand/palette	86
 github.com/aallbrig/treemand/cli/treemand/presets	100
 github.com/aallbrig/treemand/cli/treemand/render	95
 github.com/aallbrig/treemand/cli/treemand/savedpresets	92
+github.com/aallbrig/treemand/cli/treemand/selfupdate	92
 github.com/aallbrig/treemand/cli/treemand/tools/keymapprobe	90
 github.com/aallbrig/treemand/cli/treemand/tools/tuicontrast	44
 github.com/aallbrig/treemand/cli/treemand/treeload	85
