@@ -47,14 +47,16 @@ treemand --tree-style=graph git    # classic ├──/└── connectors
 
 ## Output Formats
 
-treemand supports four output formats: a human-readable tree, JSON and YAML
-for scripting and tooling integration, and a self-contained HTML page to share:
+treemand supports five output formats: a human-readable tree, JSON and YAML
+for scripting and tooling integration, a self-contained HTML page to share, and
+Markdown for a README or wiki:
 
 ```bash
 treemand git                       # default colored tree
 treemand --output=json git         # JSON — pipe to jq, store, diff
 treemand --output=yaml git         # YAML — same structure, friendlier to read
 treemand --output=html git > git.html  # one page: collapsible tree, search, no network
+treemand --output=markdown gh > GH.md  # Markdown: command outline and flag tables
 ```
 
 JSON/YAML output includes the full tree: subcommand names, descriptions, flags

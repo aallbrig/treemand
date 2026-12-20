@@ -96,7 +96,7 @@ func presetHint(cliName string, list []savedpresets.Preset) string {
 }
 
 func runPresets(cmd *cobra.Command, args []string) error {
-	if err := checkOutputFormat(cfgOutput); err != nil {
+	if err := checkReportFormat("presets", cfgOutput); err != nil {
 		return err
 	}
 	store, err := savedPresetsStore(args[0])

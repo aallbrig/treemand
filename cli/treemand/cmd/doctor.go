@@ -87,7 +87,7 @@ type doctorProbe struct {
 func runDoctor(cmd *cobra.Command, args []string) error {
 	setupLogging()
 	cliName := args[0]
-	if err := checkOutputFormat(cfgOutput); err != nil {
+	if err := checkReportFormat("doctor", cfgOutput); err != nil {
 		return err
 	}
 	if err := checkTimeout(cfgTimeout); err != nil {

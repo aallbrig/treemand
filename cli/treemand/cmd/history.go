@@ -39,7 +39,7 @@ func historyStore(cfg *config.Config, cliName string) *history.Store {
 }
 
 func runHistory(cmd *cobra.Command, args []string) error {
-	if err := checkOutputFormat(cfgOutput); err != nil {
+	if err := checkReportFormat("history", cfgOutput); err != nil {
 		return err
 	}
 	cfg := configFromFlags()

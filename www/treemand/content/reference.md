@@ -28,7 +28,7 @@ treemand cache [clear|list]
 | `--exclude` | | | Exclude nodes whose name matches pattern |
 | `--commands-only` | | false | Hide flags and positional arguments |
 | `--full-path` | | false | Show full command paths in tree |
-| `--output` | | `text` | Output format: `text`, `json`, `yaml`, or `html` (a self-contained page) |
+| `--output` | | `text` | Output format: `text`, `json`, `yaml`, `html` (a self-contained page) or `markdown` (a README-ready document) |
 | `--tree-style` | | `default` | Tree presentation: `default`, `columns`, `compact`, `graph` |
 | `--icons` | | `unicode` | Icon preset: `unicode`, `ascii`, `nerd` |
 | `--line-length` | | `80` | Max description chars before truncation |

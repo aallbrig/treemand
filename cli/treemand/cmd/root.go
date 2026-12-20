@@ -83,6 +83,8 @@ Output formats (--output):
                 (treemand schema prints the JSON Schema both follow)
   html          one self-contained page: collapsible tree, search box,
                 no network (share it in a wiki or PR)
+  markdown      headings, a nested command list and a flag table per
+                command (paste it into a README or wiki)
 
 Examples:
   treemand git                        # full git tree
@@ -91,6 +93,7 @@ Examples:
   treemand --commands-only docker     # subcommands only, no flags
   treemand --output=json gh | jq .    # pipe JSON to jq
   treemand --output=html git > git.html  # shareable tree page
+  treemand --output=markdown gh > GH.md  # tree as a Markdown document
   treemand --filter=remote git        # only show nodes matching "remote"
   docker --help | treemand --stdin docker  # parse a help text, run nothing
   treemand treemand                   # introspect treemand itself
@@ -136,7 +139,7 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().StringVar(&cfgExclude, "exclude", "", "Exclude nodes matching pattern")
 	c.PersistentFlags().BoolVar(&cfgCommandsOnly, "commands-only", false, "Hide flags and positionals")
 	c.PersistentFlags().BoolVar(&cfgFullPath, "full-path", false, "Show full command paths")
-	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html")
+	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html, markdown")
 	c.PersistentFlags().BoolVar(&cfgNoColor, "no-color", false, "Disable color output")
 	c.PersistentFlags().BoolVar(&cfgNoCache, "no-cache", false, "Disable caching")
 	c.Flags().BoolVar(&cfgRefresh, "refresh", false, "Re-discover the CLI even if it is cached, and update the cache")

@@ -1,13 +1,14 @@
 ---
-title: "Output Formats: JSON, YAML and HTML"
-description: "treemand output formats: text, JSON, YAML and a shareable HTML page, with examples for scripts and jq."
+title: "Output Formats: JSON, YAML, HTML and Markdown"
+description: "treemand output formats: text, JSON, YAML, a shareable HTML page and Markdown for READMEs, with examples for scripts and jq."
 weight: 2
 ---
 
-# Output Formats: JSON, YAML and HTML
+# Output Formats: JSON, YAML, HTML and Markdown
 
 treemand can emit the discovered tree as JSON or YAML for scripting, diffing,
-and integration with other tools, or as one HTML page to share.
+and integration with other tools, as one HTML page to share, or as Markdown for a
+README or wiki.
 
 {{< demo src="demos/cmd_output.gif" alt="treemand JSON/YAML output demo" width="900" height="420" >}}
 
@@ -18,6 +19,7 @@ treemand --output=json git          # full tree as JSON
 treemand --output=yaml git          # full tree as YAML
 treemand --output=text git          # default colored text tree
 treemand --output=html git > git.html  # self-contained HTML page
+treemand --output=markdown gh > GH.md  # Markdown document
 ```
 
 ## HTML page
@@ -38,6 +40,28 @@ they shape the text tree:
 ```bash
 treemand --output=html --depth=2 kubectl > kubectl.html
 treemand --output=html --commands-only --filter=remote git > git-remote.html
+```
+
+## Markdown
+
+`--output=markdown` writes the tree as a Markdown document that renders on
+GitHub, GitLab and any CommonMark renderer with tables:
+
+- the CLI as a level-1 heading, with its description, usage and flags
+- a **Commands** outline: every command as a nested list item with its
+  description; commands treemand did not discover are marked
+- a section per command, its heading level following its depth (`##` for a
+  top-level subcommand, `###` below it), with its usage and its own flags as
+  a `Flag | Value | Description` table
+
+Help text is escaped, so a `|`, `<file>` or `*` in a description stays text
+instead of breaking a table or becoming markup. `--depth`, `--filter`,
+`--exclude` and `--commands-only` shape it as they shape the text tree;
+`--commands-only` keeps only the outline:
+
+```bash
+treemand --output=markdown --depth=2 kubectl > docs/kubectl.md
+treemand --output=markdown --commands-only git   # just the command outline
 ```
 
 ## JSON schema
