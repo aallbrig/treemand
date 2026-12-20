@@ -64,9 +64,10 @@ var genDocsCmd = &cobra.Command{
 // It mirrors Execute() but omits gendocs itself to avoid circular reference.
 func buildDocRoot() *cobra.Command {
 	root := &cobra.Command{
-		Use:   rootCmd.Use,
-		Short: rootCmd.Short,
-		Long:  rootCmd.Long,
+		Use:     rootCmd.Use,
+		Short:   rootCmd.Short,
+		Long:    rootCmd.Long,
+		Example: rootCmd.Example,
 		// DisableAutoGenTag avoids embedding a generation timestamp that
 		// would make docs differ between builds on the same commit.
 		DisableAutoGenTag: true,
