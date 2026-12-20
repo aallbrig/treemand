@@ -574,7 +574,7 @@ async function tryScenarios() {
     if (r.overflow || r.screenRight > r.boxRight) fail("the TUI is drawn past the terminal's right edge");
     if (vp.name === "desktop") {
       const i = r.texts.findIndex((x) => x.includes("Help: git"));
-      const first = i < 0 ? "" : r.texts[i + 1].replace(/[│\s]+/g, " ");
+      const first = (r.texts[i + 1] || "").replace(/[│\s]+/g, " ");
       if (i < 0) fail("no help pane for git on load");
       // git's own summary line ("git - the stupid content tracker"); a stale
       // snapshot opened on a stray synopsis line instead.
