@@ -2,8 +2,10 @@ package e2e
 
 import (
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -19,32 +21,16 @@ var rootHelpGolden = filepath.Join("testdata", "root-help.txt")
 // the whole layout; -update-help rewrites it.
 func TestRootHelp_usageFirstAndFlagsGrouped(t *testing.T) {
 	help := treemandHelp(t)
-	lines := strings.Split(help, "\n")
-
-	if i := lineIndex(lines, "Usage:"); i < 0 || i > 3 {
-		t.Errorf("Usage: is on line %d, want within the first 4 lines", i+1)
+	if err := inOrder(help, "Usage:", "Examples:", "Output formats (--output):",
+		"Interactive TUI controls (press ? inside TUI for full help):", "Available Commands:",
+		"Output Flags:", "Discovery Flags:", "Tuning Flags:", "Config Flags:"); err != nil {
+		t.Error(err)
 	}
-	if i := lineIndex(lines, "Examples:"); i < 0 || i >= 24 {
-		t.Errorf("Examples: is on line %d, want within the first screen", i+1)
+	if lines := strings.Split(help, "\n"); len(lines) < 24 || !slices.Contains(lines[:24], "Examples:") {
+		t.Error("Examples: is not on the first 80x24 screen")
 	}
-	if lineIndex(lines, "Flags:") >= 0 {
+	if strings.Contains(help, "\nFlags:\n") {
 		t.Error("flags are one ungrouped list (Flags:), want groups")
-	}
-	last := -1
-	for _, h := range []string{"Examples:", "Output Flags:", "Discovery Flags:", "Tuning Flags:", "Config Flags:"} {
-		i := lineIndex(lines, h)
-		if i <= last {
-			t.Errorf("%q is on line %d, want it after line %d", h, i+1, last+1)
-		}
-		last = i
-	}
-	if keys, out := lineIndex(lines, "Interactive TUI controls (press ? inside TUI for full help):"), lineIndex(lines, "Output Flags:"); keys < 0 || keys < lineIndex(lines, "Output formats (--output):") {
-		t.Errorf("TUI key table on line %d, want after the strategies and formats (flags start on line %d)", keys+1, out+1)
-	}
-	for _, f := range []string{"--output", "--strategy", "--jobs", "--config", "--help"} {
-		if n := strings.Count(help, f+" "); n == 0 {
-			t.Errorf("flag %s is missing from help", f)
-		}
 	}
 
 	if *updateHelp {
@@ -60,12 +46,16 @@ func TestRootHelp_usageFirstAndFlagsGrouped(t *testing.T) {
 	}
 }
 
-// lineIndex is the index of the first line equal to s, or -1.
-func lineIndex(lines []string, s string) int {
-	for i, l := range lines {
-		if l == s {
-			return i
+// inOrder reports the first of headers that is not a line of text after the
+// one before it.
+func inOrder(text string, headers ...string) error {
+	rest := text
+	for _, h := range headers {
+		_, after, found := strings.Cut(rest, "\n"+h+"\n")
+		if !found {
+			return fmt.Errorf("no line %q after the previous header in:\n%s", h, text)
 		}
+		rest = after
 	}
-	return -1
+	return nil
 }

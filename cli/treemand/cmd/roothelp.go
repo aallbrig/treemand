@@ -3,15 +3,12 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
-
-// flagGroupKey is the flag annotation naming the group a root flag is listed
-// under in `treemand --help`.
-const flagGroupKey = "treemand_group"
 
 // rootFlagGroups lists the root help's flag groups in display order, with
 // the flags each holds. A flag in no group (cobra's own --help and
@@ -26,26 +23,10 @@ var rootFlagGroups = []struct {
 	{"Config", []string{"config", "debug"}},
 }
 
-// groupRootFlags annotates c's root flags with their help group.
-func groupRootFlags(c *cobra.Command) {
-	for _, g := range rootFlagGroups {
-		for _, name := range g.flags {
-			set := c.PersistentFlags()
-			if set.Lookup(name) == nil {
-				set = c.Flags()
-			}
-			if err := set.SetAnnotation(name, flagGroupKey, []string{g.name}); err != nil {
-				panic("root help groups an unknown flag: " + err.Error())
-			}
-		}
-	}
-}
-
 // installRootHelp gives root its own help layout: usage and examples first,
 // then the description, commands and flags in groups. Subcommands keep
 // cobra's layout.
 func installRootHelp(root *cobra.Command) {
-	groupRootFlags(root)
 	cobraHelp := root.HelpFunc()
 	root.SetHelpFunc(func(c *cobra.Command, args []string) {
 		if c != root {
@@ -61,30 +42,17 @@ func installRootHelp(root *cobra.Command) {
 func writeRootHelp(w io.Writer, c *cobra.Command) {
 	headline, body, _ := strings.Cut(c.Long, "\n\n")
 	var b strings.Builder
-	b.WriteString(headline + "\n\nUsage:\n  " + c.UseLine() + "\n")
-	if c.HasAvailableSubCommands() {
-		b.WriteString("  " + c.CommandPath() + " [command]\n")
-	}
-	if c.Example != "" {
-		b.WriteString("\nExamples:\n" + c.Example + "\n")
-	}
-	if body != "" {
-		b.WriteString("\n" + strings.TrimRight(body, "\n") + "\n")
-	}
-	if c.HasAvailableSubCommands() {
-		b.WriteString("\nAvailable Commands:\n")
-		for _, sub := range c.Commands() {
-			if sub.IsAvailableCommand() || sub.Name() == "help" {
-				fmt.Fprintf(&b, "  %-*s %s\n", sub.NamePadding(), sub.Name(), sub.Short)
-			}
+	fmt.Fprintf(&b, "%s\n\nUsage:\n  %s\n  %s [command]\n", headline, c.UseLine(), c.CommandPath())
+	fmt.Fprintf(&b, "\nExamples:\n%s\n\n%s\n\nAvailable Commands:\n", c.Example, strings.TrimRight(body, "\n"))
+	for _, sub := range c.Commands() {
+		if sub.IsAvailableCommand() || sub.Name() == "help" {
+			fmt.Fprintf(&b, "  %-*s %s\n", sub.NamePadding(), sub.Name(), sub.Short)
 		}
 	}
 	for _, g := range groupFlags(c.LocalFlags()) {
-		b.WriteString("\n" + g.name + " Flags:\n" + g.set.FlagUsages())
+		fmt.Fprintf(&b, "\n%s Flags:\n%s", g.name, g.set.FlagUsages())
 	}
-	if c.HasAvailableSubCommands() {
-		fmt.Fprintf(&b, "\nUse \"%s [command] --help\" for more information about a command.\n", c.CommandPath())
-	}
+	fmt.Fprintf(&b, "\nUse \"%s [command] --help\" for more information about a command.\n", c.CommandPath())
 	_, _ = io.WriteString(w, b.String())
 }
 
@@ -93,27 +61,25 @@ type flagGroup struct {
 	set  *pflag.FlagSet
 }
 
-// groupFlags splits flags into rootFlagGroups' order, leaving out empty
-// groups; an unannotated flag joins the last group.
+// groupFlags splits flags into rootFlagGroups, in their order.
 func groupFlags(flags *pflag.FlagSet) []flagGroup {
 	groups := make([]flagGroup, len(rootFlagGroups))
-	index := map[string]int{}
 	for i, g := range rootFlagGroups {
 		groups[i] = flagGroup{g.name, pflag.NewFlagSet(g.name, pflag.ContinueOnError)}
-		index[g.name] = i
 	}
 	flags.VisitAll(func(f *pflag.Flag) {
-		i := len(groups) - 1
-		if names := f.Annotations[flagGroupKey]; len(names) == 1 {
-			i = index[names[0]]
-		}
-		groups[i].set.AddFlag(f)
+		groups[rootFlagGroup(f.Name)].set.AddFlag(f)
 	})
-	var out []flagGroup
-	for _, g := range groups {
-		if g.set.HasFlags() {
-			out = append(out, g)
+	return groups
+}
+
+// rootFlagGroup is the index in rootFlagGroups of the group listing the
+// flag name; the last group takes any flag no group names.
+func rootFlagGroup(name string) int {
+	for i, g := range rootFlagGroups {
+		if slices.Contains(g.flags, name) {
+			return i
 		}
 	}
-	return out
+	return len(rootFlagGroups) - 1
 }
