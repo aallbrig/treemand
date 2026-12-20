@@ -50,6 +50,9 @@ func writeRootHelp(w io.Writer, c *cobra.Command) {
 		}
 	}
 	for _, g := range groupFlags(c.LocalFlags()) {
+		if g.usages == "" {
+			continue
+		}
 		fmt.Fprintf(&b, "\n%s Flags:\n%s", g.name, g.usages)
 	}
 	fmt.Fprintf(&b, "\nUse \"%s [command] --help\" for more information about a command.\n", c.CommandPath())
@@ -61,13 +64,18 @@ type flagGroup struct {
 }
 
 // groupFlags splits flags into rootFlagGroups, in their order, sorted by
-// name within a group. All groups share one description column.
+// name within a group, leaving hidden flags out. All groups share one
+// description column.
 func groupFlags(flags *pflag.FlagSet) []flagGroup {
 	sets := make([]*pflag.FlagSet, len(rootFlagGroups))
 	for i, g := range rootFlagGroups {
 		sets[i] = pflag.NewFlagSet(g.name, pflag.ContinueOnError)
 	}
-	flags.VisitAll(func(f *pflag.Flag) { sets[rootFlagGroup(f.Name)].AddFlag(f) })
+	flags.VisitAll(func(f *pflag.Flag) {
+		if !f.Hidden { // FlagUsages leaves hidden and deprecated flags out
+			sets[rootFlagGroup(f.Name)].AddFlag(f)
+		}
+	})
 	all := pflag.NewFlagSet("all", pflag.ContinueOnError)
 	all.SortFlags = false
 	counts := make([]int, len(sets))
