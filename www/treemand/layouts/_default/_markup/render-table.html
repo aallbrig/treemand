@@ -1,4 +1,6 @@
-{{- /* Tables scroll sideways on narrow screens (main.css), so each is a keyboard stop: a keyboard user can focus it and scroll with the arrow keys. */ -}}
+{{- /* On narrow screens each row stacks as a card (main.css): every cell carries its column header as data-label, which the card shows above the value. The table is still a keyboard stop, because on mid-width screens it scrolls sideways when it must. */ -}}
+{{- $heads := slice }}
+{{- with .THead }}{{ range index . 0 }}{{ $heads = $heads | append (.Text | plainify | htmlUnescape) }}{{ end }}{{ end }}
 <table tabindex="0"
   {{- range $k, $v := .Attributes }}
     {{- if $v }}{{ printf " %s=%q" $k $v | safeHTMLAttr }}{{ end }}
@@ -15,8 +17,8 @@
   <tbody>
     {{- range .TBody }}
     <tr>
-      {{- range . }}
-      <td{{ with .Alignment }}{{ printf " style=%q" (printf "text-align: %s" .) | safeHTMLAttr }}{{ end }}>{{ .Text }}</td>
+      {{- range $i, $cell := . }}
+      <td{{ if lt $i (len $heads) }}{{ with index $heads $i }} data-label="{{ . }}"{{ end }}{{ end }}{{ with $cell.Alignment }}{{ printf " style=%q" (printf "text-align: %s" .) | safeHTMLAttr }}{{ end }}>{{ $cell.Text }}</td>
       {{- end }}
     </tr>
     {{- end }}
