@@ -3,6 +3,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -78,12 +79,49 @@ func rootArgs(_ *cobra.Command, args []string) error {
 // unknown long flag it suggests the closest flag the command accepts.
 func flagError(c *cobra.Command, err error) error {
 	hint := "Run 'treemand --help' for all flags."
+	var bad *pflag.InvalidValueError
+	if errors.As(err, &bad) {
+		return newUsageError(hint, "%s", invalidValueMessage(bad))
+	}
 	if name, ok := strings.CutPrefix(err.Error(), "unknown flag: --"); ok {
 		if s := suggestFlag(c, name); s != "" {
 			hint = "Did you mean --" + s + "?\n" + hint
 		}
 	}
 	return newUsageError(hint, "%s", err.Error())
+}
+
+// invalidValueMessage says in plain words what a flag expects, as in
+// `--depth must be a whole number (got "abc")`, instead of pflag's message,
+// which ends in the strconv error.
+func invalidValueMessage(e *pflag.InvalidValueError) string {
+	f := e.GetFlag()
+	name := "--" + f.Name
+	if f.Shorthand != "" && f.ShorthandDeprecated == "" {
+		name = "-" + f.Shorthand + ", " + name
+	}
+	got := fmt.Sprintf("(got %q)", e.GetValue())
+	if errors.Is(e, strconv.ErrRange) {
+		return name + " is out of range " + got
+	}
+	return name + " must be " + flagTypeWords(f.Value.Type()) + " " + got
+}
+
+// flagTypeWords names a pflag value type for a person reading an error.
+func flagTypeWords(typ string) string {
+	switch {
+	case typ == "bool":
+		return "true or false"
+	case typ == "duration":
+		return "a duration such as 30s or 2m"
+	case strings.HasPrefix(typ, "uint"):
+		return "a whole number of 0 or more"
+	case strings.HasPrefix(typ, "int"):
+		return "a whole number"
+	case strings.HasPrefix(typ, "float"):
+		return "a number"
+	}
+	return "a valid " + typ
 }
 
 // suggestFlag returns the flag of c (local or inherited) nearest to typed:
