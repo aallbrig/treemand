@@ -1,0 +1,4 @@
+{{- /* Every treemand command with its usage line, generated from the binary's own help: assets/reference/command-syntax.txt is written and checked by TestSiteCommandSyntax (cli/treemand/e2e). Regenerate with task site:examples. */ -}}
+{{- $syntax := resources.Get "reference/command-syntax.txt" -}}
+{{- if not $syntax }}{{ errorf "assets/reference/command-syntax.txt is missing: run task site:examples (%s)" .Position }}{{ end -}}
+{{ highlight (chomp $syntax.Content) "bash" "" }}
