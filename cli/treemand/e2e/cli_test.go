@@ -185,6 +185,42 @@ func TestOutputFlags(t *testing.T) {
 	})
 }
 
+// A filter that matches no command says so on stderr, keeps stdout empty and
+// exits 0: an empty result is not a failure. Formats that ignore --filter
+// (json, yaml, usage) print the whole tree and no hint.
+func TestFilterMatchingNothingSaysSo(t *testing.T) {
+	const hint = `no commands match "zzz"`
+	t.Run("text", func(t *testing.T) {
+		r := run(t, limit, nil, "--no-cache", "--no-color", "--filter=zzz", "fakecobra")
+		if r.exit != 0 {
+			t.Errorf("exit = %d, want 0; stderr:\n%s", r.exit, r.stderr)
+		}
+		if r.stdout != "" {
+			t.Errorf("stdout should be empty, got:\n%s", r.stdout)
+		}
+		mustContain(t, "stderr", r.stderr, hint, "shorter pattern")
+		if strings.Contains(r.stderr, "undiscovered") {
+			t.Errorf("stub note under an empty tree:\n%s", r.stderr)
+		}
+	})
+	t.Run("markdown", func(t *testing.T) {
+		r := run(t, limit, nil, "--no-cache", "--output=markdown", "--filter=zzz", "fakecobra")
+		mustContain(t, "stderr", r.stderr, hint)
+	})
+	t.Run("json ignores the filter", func(t *testing.T) {
+		r := run(t, limit, nil, "--no-cache", "--output=json", "--filter=zzz", "fakecobra")
+		if strings.Contains(r.stderr, hint) {
+			t.Errorf("json prints the whole tree, so no hint:\n%s", r.stderr)
+		}
+	})
+	t.Run("a match prints no hint", func(t *testing.T) {
+		r := run(t, limit, nil, "--no-cache", "--no-color", "--filter=deploy", "fakecobra")
+		if strings.Contains(r.stderr, "no commands match") {
+			t.Errorf("hint despite a match:\n%s", r.stderr)
+		}
+	})
+}
+
 func TestNonTTYOutputHasNoEscapeCodes(t *testing.T) {
 	// stdout is a pipe here, as when treemand feeds another program.
 	for name, extra := range map[string][]string{
