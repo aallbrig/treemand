@@ -15,9 +15,9 @@
       <a class="btn btn-secondary" href="{{ "getting-started/" | relURL }}">Get started</a>
     </div>
     <div class="quick-install" data-tabs>
-      <div class="qi-tabs" role="group" aria-label="Install command for">
+      <div class="qi-tabs os-tabs" role="group" aria-label="Install command for">
         {{- range $install.os }}
-        <button type="button" class="qi-tab" data-tab="{{ .id }}" aria-pressed="false">{{ .name }}</button>
+        <button type="button" class="qi-tab os-tab" data-tab="{{ .id }}" aria-pressed="false">{{ .name }}</button>
         {{- end }}
       </div>
       {{- range $install.os }}

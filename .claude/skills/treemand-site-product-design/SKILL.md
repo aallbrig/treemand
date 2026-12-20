@@ -46,4 +46,14 @@ Output is a **ranked list of gaps** for the maintainer to triage, never issues a
 | Credibility signals | Honest signals scaled to the project: GitHub link, license, signed and checksummed releases, CLIs it is tested on, a real footer. No empty star counters or invented adopters. |
 | Speed | Pages other than `/try/` load in under a second with small transfers (`manifest.json`); `/try/` shows progress while its wasm loads. |
 
+## House style
+
+Score the Consistency item against these conventions; a page that breaks one fails it. `task site:audit` checks the first four on every rendered page (rules `brand-name`, `heading-case`, `heading-font`, `os-picker`).
+
+- **The name** is always lowercase `treemand`, also at the start of a sentence, in page titles (`hugo.toml` `title`) and in headings. No emoji next to it.
+- **Headings, page titles and sidebar labels** use sentence case: "Tree output", "Getting started", "Discovery strategies". Proper nouns and acronyms keep their case (JSON, TUI, GitHub, PowerShell). Command names are written as typed (`cache`, `treemand config`).
+- **One heading font**: an `h1` is plain text in the sans heading font. A command page's `h1` reads "treemand cache", not a code span. Code spans are fine in lower headings.
+- **Sidebar labels are short**: a long page title gets a `linkTitle` ("Output formats") so the label does not wrap.
+- **One OS picker**: choosing macOS, Linux or Windows is the `.os-tabs` / `.os-tab` tab component wherever it appears (home quick install, Installation).
+
 The peer list lives in `scripts/site/design_peers.tsv`: home and install pages only, loaded once each per run. Change the peers there, not in this skill.

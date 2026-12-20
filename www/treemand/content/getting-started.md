@@ -1,11 +1,11 @@
 ---
-title: "Getting Started"
+title: "Getting started"
 description: "Run treemand on git, kubectl or any CLI: print a command tree, explore it interactively, pipe JSON, and build a command."
 ---
 
-# Getting Started
+# Getting started
 
-## Explore Any CLI
+## Explore any CLI
 
 Point treemand at a CLI tool and it maps out the full command hierarchy:
 
@@ -23,7 +23,7 @@ treemand aws
 treemand treemand
 ```
 
-## Output Formats
+## Output formats
 
 treemand produces three output formats — a human-readable tree for your
 terminal, plus JSON and YAML for piping into scripts and tools:
@@ -47,7 +47,7 @@ with types, and positional arguments. Pipe JSON to `jq`:
 treemand --output=json git | jq '.children[].name'
 ```
 
-## Tree Display Styles
+## Tree display styles
 
 treemand offers four visual styles. Use `--tree-style` or press **T** inside
 the interactive TUI to cycle through them:
@@ -66,7 +66,7 @@ treemand --tree-style=compact git
 treemand --tree-style=graph git
 ```
 
-## Useful Flags
+## Useful flags
 
 ```bash
 # limit tree depth (default: 3; -1 = unlimited)
@@ -94,7 +94,7 @@ treemand --icons=nerd git
 treemand --no-cache git
 ```
 
-## Stub Nodes
+## Stub nodes
 
 Large CLIs (aws: 400+ services, gcloud: 300+ groups) would take minutes to
 fully explore. treemand creates **stub nodes** `(…)` for commands with many
@@ -121,7 +121,7 @@ The TUI gives you a live explorer with three panes:
 - **Help pane** (right, toggle with `H`) — shows `--help` output for the
   selected node
 
-### Tutorial: Build `git commit --message="fix bug" --all`
+### Tutorial: build `git commit --message="fix bug" --all`
 
 Here's a step-by-step walkthrough of assembling a command interactively:
 
@@ -167,7 +167,7 @@ Press `Ctrl+E`. A confirmation modal appears:
 
 Press `c` to copy or `r` to run.
 
-### Keyboard Reference
+### Keyboard reference
 
 | Key | Action |
 |-----|--------|
@@ -239,7 +239,7 @@ treemand cache list
 treemand cache clear git
 ```
 
-## Discovery Strategies
+## Discovery strategies
 
 ```bash
 # default: --help recursion

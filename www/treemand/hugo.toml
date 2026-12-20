@@ -1,6 +1,6 @@
 baseURL = "https://treemand.dev/"
 languageCode = "en-us"
-title = "Treemand"
+title = "treemand"
 theme = "minimal"
 
 # Tag and category pages are never used and have no h1 or content.

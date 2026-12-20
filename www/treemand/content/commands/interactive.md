@@ -4,9 +4,9 @@ description: "The interactive treemand TUI: navigate a command tree, filter and 
 weight: 3
 ---
 
-# Interactive TUI (`-i`)
+# Interactive TUI
 
-The interactive mode launches a full-screen terminal explorer with three panes:
+The interactive mode (`-i`) launches a full-screen terminal explorer with three panes:
 a live **preview bar**, a navigable **tree pane**, and a **help pane** that shows
 `--help` output for the currently selected node.
 

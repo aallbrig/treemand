@@ -194,6 +194,31 @@ const pageChecks = () => {
     const px = Number(img.dataset.textPx) * img.getBoundingClientRect().width / Number(img.getAttribute("width"));
     if (px < 12) bad("demo-text-size", `${img.getAttribute("src")} text renders at ${px.toFixed(1)}px`);
   }
+  // House style (the site-product-design skill): the name is always lowercase
+  // "treemand", headings and nav labels are sentence case, every h1 is set in
+  // one font, and every OS picker is the same tab component.
+  const brandText = `${document.title} ${document.body.textContent}`;
+  if (/\bTreemand\b/.test(brandText)) bad("brand-name", `"Treemand" appears; the name is always "treemand"`);
+  const proper = new Set(("AI AWS Alpine Apple Bash CLI CLIs Chocolatey Debian Docker Fedora Fish GitHub Go Homebrew HTML " +
+    "JSON Linux MCP Markdown Mermaid Nerd Font PowerShell RHEL Scoop TUI Ubuntu WinGet Windows YAML Zsh I").split(" "));
+  const prose = (el) => {
+    const c = el.cloneNode(true);
+    for (const x of c.querySelectorAll("code,.tag")) x.remove();
+    return c.textContent;
+  };
+  const headed = [...document.querySelectorAll("main h1, main h2, main h3, main h4, .docs-nav-wide a, .docs-nav-wide .docs-nav-group")];
+  for (const el of headed) {
+    const words = prose(el).split(/(?<=[:—–(?!.])\s*|\s+/).filter(Boolean);
+    const caps = words.slice(1).filter((w, i) => /^[A-Z][a-z]/.test(w) && !proper.has(w.replace(/[^\w]/g, "")) && !/[:—–?!.]$/.test(words[i]));
+    if (caps.length) bad("heading-case", `not sentence case (${caps.join(", ")}): "${el.textContent.trim().slice(0, 50)}"`);
+  }
+  for (const h1 of document.querySelectorAll("h1")) {
+    const font = getComputedStyle(h1).fontFamily;
+    const odd = [...h1.querySelectorAll("*")].find((x) => getComputedStyle(x).fontFamily !== font);
+    if (odd) bad("heading-font", `h1 mixes fonts: "${h1.textContent.trim().slice(0, 40)}"`);
+  }
+  for (const b of document.querySelectorAll("button[data-os], button[data-tab]"))
+    if (!b.classList.contains("os-tab")) bad("os-picker", `OS button "${b.textContent.trim()}" is not the shared .os-tab component`);
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
