@@ -1,0 +1,2 @@
+go test fuzz v1
+string("COMMANDS\n  o a\n  o a\n  o a")

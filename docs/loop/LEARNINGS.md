@@ -48,13 +48,12 @@ into the `## Summary` section by the loop.
 - Cycle 93 (#316, v0.23.4): dim TUI text is a same-hue colour mixed toward the background until just above 4.5:1, not faint; the selected row strips inner escapes (`ansi.Strip`) before styling. `task ci` can outlast the 600s Bash limit, so run it in the background and wait on its log.
 - Cycle 94 (#317, v0.23.5): for NO_COLOR, strip colour SGR parameters from each frame (`palette.StripColour`), not lipgloss's Ascii profile, which also drops bold and reverse; without colour the selection is reverse video. A runner network outage clears with `gh run rerun --failed`; never `pkill -f "task ci"`, which matches other sessions' runs.
 - Cycles 95-96 (#319 v0.23.6, #324 v0.23.7): strip help-text noise (mandoc's compatibility warning) in `SanitizeHelp`, which every help probe passes through; a `go test -run` pattern is case-sensitive, so check `-v` lists the test before trusting a red run. The site audit's `button-name` check skips text under `display: none` or `aria-hidden`; keep accessible names with a clip-style visually-hidden rule.
+- Cycle 97 (#325, v0.23.8): the Try picker restarts one terminal, so it is a `role="group"` of buttons with `aria-pressed`, not a tablist; `site:audit` fails a composite role with none of its required children.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 97 - 2026-11-29 - released - #325 v0.23.8
-axe_critical try desktop 1 to 0 and mobile 1 to 0, production and local; Lighthouse accessibility on Try 92/87 to 100/100. The picker restarts one terminal, so it is a `role="group"` of buttons with `aria-pressed`, not a tablist. `site:audit` now fails a composite role (tablist, radiogroup, menu, listbox) with none of its required children; it went red on Try before the fix. The production `site:quality` row was not recorded: it carries the Try and installation page-weight regressions already on main.
 ### Cycle 98 - 2026-11-29 - idle - #326 none
 Already fixed: #316 (PR #558) draws the selected row from plain text, and the Try wasm renders the same TUI styles, so axe_serious on Try went 1 to 0 and Lighthouse accessibility 92/87 to 100 on production and local with no site change. Before claiming a measure finding, re-run its probe on production: fixes in shared code (TUI styles to the wasm) close findings filed against another surface. Closed with before and after quoted; not recorded, because the run carries the Try page-weight regressions already on main.
 ### Cycle 99 - 2026-11-29 - released - #327 v0.23.9
@@ -119,3 +118,5 @@ The Reference page's Command syntax is generated too: `TestSiteCommandSyntax` bu
 The hover-only Copy rule was already gone (#379), so the cycle shipped the guard: the site audit's `copy-visible` rule fails a copyable block whose Copy button, or any ancestor, is hidden, transparent or zero-size at rest. Prove a CSS guard red by appending the old rule to `main.css` for one `task site:audit` run, then restoring it. The guard hook blocks Write to the session scratchpad, so PR bodies go under `.loop/`.
 ### Cycle 126 - 2026-12-20 - released - #383 v0.27.13
 Hugo marks highlighted code with `data-lang`, so shell-only token rules go in `chroma.css` as `:root .chroma code:is([data-lang=...]) ...`; the `:root` lifts them above the themed rules. The site audit's `code-plain-words` rule guards keyword colour and token weight in all four viewports. Never run `task visual:check` while `task ci` runs: it rewrites tracked `.loop/shots`, and `shell:check` then reads half-written files.
+### Cycle 127 - 2026-12-20 - merged, no release - #417
+The fuzz crasher was already fixed by b1ecc30, which committed a near-identical seed; the cycle committed the issue's exact input and confirmed `task fuzz:smoke` at crashers 0. Before fixing a `measure:finding`, re-run its named reproduction on `origin/main`: findings go stale between filing and pickup.
