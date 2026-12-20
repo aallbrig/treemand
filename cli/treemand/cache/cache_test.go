@@ -174,8 +174,11 @@ func TestCacheClearCLI(t *testing.T) {
 	kGo := cache.Key("go", "1.22", []string{"help"})
 	_ = c.Put(kGo, "go", "1.22", "help", &models.Node{Name: "go"})
 
-	if err := c.ClearCLI("git"); err != nil {
-		t.Fatalf("ClearCLI() error: %v", err)
+	if n, err := c.ClearCLI("git"); err != nil || n != 2 {
+		t.Fatalf("ClearCLI() = %d, %v; want 2 entries removed", n, err)
+	}
+	if n, err := c.ClearCLI("git"); err != nil || n != 0 {
+		t.Errorf("second ClearCLI() = %d, %v; want 0 entries removed", n, err)
 	}
 
 	// git entries should be gone.

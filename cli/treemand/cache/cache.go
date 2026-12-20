@@ -147,10 +147,14 @@ func (c *Cache) Clear() error {
 	return err
 }
 
-// ClearCLI removes all cached entries for a specific CLI name.
-func (c *Cache) ClearCLI(cli string) error {
-	_, err := c.db.Exec(`DELETE FROM trees WHERE cli = ?`, cli)
-	return err
+// ClearCLI removes all cached entries for a specific CLI name and reports
+// how many it removed.
+func (c *Cache) ClearCLI(cli string) (int64, error) {
+	res, err := c.db.Exec(`DELETE FROM trees WHERE cli = ?`, cli)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
 
 // ListCLIs returns the names of all CLIs currently in the cache.
