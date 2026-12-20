@@ -1,4 +1,4 @@
-{{- /* Docs chrome around a page: sidebar, content, on-page outline, edit link, prev/next. */ -}}
+{{- /* Docs chrome around a page: sidebar, content, on-page outline (an aside on wide screens, a menu under the title below that), edit link, prev/next. */ -}}
 {{- $page := . -}}
 {{- $pages := partial "docs-pages.html" . -}}
 {{- $cmds := site.GetPage "/commands" -}}
@@ -40,8 +40,18 @@
     </details>
   </nav>
 
+  {{- /* The page outline, built once: the wide-screen aside and the phone menu
+         (under the title) carry the same entries, and CSS shows one of them. */}}
+  {{- $toc := $page.TableOfContents -}}
+  {{- if $page.HasShortcode "install" }}{{ $toc = replace $toc "<ul>" (printf "<ul>%s" (partial "install-outline.html" .)) 1 | safeHTML }}{{ end -}}
+  {{- $hasToc := and (gt (len $page.Fragments.Headings) 0) (findRE "<li>" $toc) -}}
+  {{- $content := $page.Content -}}
+  {{- if $hasToc }}
+  {{- $menu := printf `<details class="docs-toc-menu" data-pagefind-ignore><summary>On this page</summary>%s</details>` (replace $toc ` id="TableOfContents"` ` aria-label="On this page"`) -}}
+  {{- $content = cond (strings.Contains $content "</h1>") (replace $content "</h1>" (print "</h1>" $menu) 1) (print $menu $content) | safeHTML -}}
+  {{- end }}
   <article class="docs-body" data-pagefind-body>
-    {{ $page.Content }}
+    {{ $content }}
     {{- with $page.File }}
     <p class="edit-link" data-pagefind-ignore><a href="https://github.com/aallbrig/treemand/edit/main/www/treemand/content/{{ .Path }}">Edit this page on GitHub</a></p>
     {{- end }}
@@ -57,12 +67,13 @@
     {{- end }}
   </article>
 
-  {{- $toc := $page.TableOfContents -}}
-  {{- if $page.HasShortcode "install" }}{{ $toc = replace $toc "<ul>" (printf "<ul>%s" (partial "install-outline.html" .)) 1 | safeHTML }}{{ end -}}
-  {{- if and (gt (len $page.Fragments.Headings) 0) (findRE "<li>" $toc) }}
+  {{- if $hasToc }}
   <aside class="docs-toc" aria-labelledby="toc-title">
     <p id="toc-title" class="docs-toc-title">On this page</p>
     {{ $toc }}
   </aside>
+  {{- with partial "asset" "toc.js" }}
+  <script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+  {{- end }}
   {{- end }}
 </div>
