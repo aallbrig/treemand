@@ -638,3 +638,12 @@ date	version	host	cli	cold_s	warm_s	rss_mb	nodes	no_desc	no_flags	rc
 2026-12-19	v0.23.12	Macbook-Unicorn-14.local	helm	1.07	0.01	44	58	0	0	0
 2026-12-19	v0.23.12	Macbook-Unicorn-14.local	tar	0.23	0.01	16	1	0	0	0
 2026-12-19	v0.23.12	Macbook-Unicorn-14.local	aws	0.37	0.01	61	471	470	470	0
+2026-12-20	v0.24.0	Mac	git	2.92	0.02	32	26	0	1	0
+2026-12-20	v0.24.0	Mac	docker	0.32	0.01	29	132	0	34	0
+2026-12-20	v0.24.0	Mac	kubectl	0.86	0.01	43	109	0	22	0
+2026-12-20	v0.24.0	Mac	gh	1.21	0.04	43	250	0	55	0
+2026-12-20	v0.24.0	Mac	npm	0.42	0.01	66	73	72	73	0
+2026-12-20	v0.24.0	Mac	go	0.44	0.01	24	33	0	10	0
+2026-12-20	v0.24.0	Mac	helm	0.29	0.02	44	58	0	0	0
+2026-12-20	v0.24.0	Mac	tar	0.24	0.01	17	1	0	0	0
+2026-12-20	v0.24.0	Mac	aws	0.35	0.01	58	471	470	470	0
