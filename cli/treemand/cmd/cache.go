@@ -47,8 +47,13 @@ Examples:
 		}
 
 		cli := args[0]
-		if err := c.ClearCLI(cli); err != nil {
+		removed, err := c.ClearCLI(cli)
+		if err != nil {
 			return fmt.Errorf("clear cache for %q: %w", cli, err)
+		}
+		if removed == 0 {
+			fmt.Fprintf(cmd.OutOrStdout(), "nothing cached for %q\n", cli)
+			return nil
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "Cache cleared for %q.\n", cli)
 		return nil

@@ -147,3 +147,21 @@ func TestCache_commandsExpandedInTheTUIAreRemembered(t *testing.T) {
 }
 
 func jsonUnmarshal(s string, v any) error { return json.Unmarshal([]byte(s), v) }
+
+func TestCacheClear_reportsWhetherAnythingWasRemoved(t *testing.T) {
+	envs, _, _ := cacheEnv(t)
+	res := run(t, 20*time.Second, envs, "cache", "clear", "nosuch")
+	if res.exit != 0 || !strings.Contains(res.stdout, `nothing cached for "nosuch"`) || strings.Contains(res.stdout, "Cache cleared") {
+		t.Fatalf("clearing an uncached name: exit %d, stdout %q", res.exit, res.stdout)
+	}
+
+	run(t, 20*time.Second, envs, "--output=json", "fakecache")
+	res = run(t, 20*time.Second, envs, "cache", "clear", "fakecache")
+	if res.exit != 0 || !strings.Contains(res.stdout, `Cache cleared for "fakecache"`) {
+		t.Fatalf("clearing a cached name: exit %d, stdout %q", res.exit, res.stdout)
+	}
+	res = run(t, 20*time.Second, envs, "cache", "clear", "fakecache")
+	if !strings.Contains(res.stdout, `nothing cached for "fakecache"`) {
+		t.Errorf("clearing a name twice: stdout %q", res.stdout)
+	}
+}
