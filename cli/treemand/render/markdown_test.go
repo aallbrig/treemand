@@ -57,6 +57,7 @@ func escapingTree() *models.Node {
 		Flags: []models.Flag{
 			{Name: "--sep", ShortName: "s", ValueType: "string", Description: "split on a|b, default '|'"},
 			{Name: "--tick`", ValueType: "bool", Description: "1. not a list _or_ [link](x)"},
+			{Name: "--path", ValueType: "string", Description: "search $GOPATH/$GOBIN"},
 		},
 		Children: []*models.Node{
 			{Name: "run", Description: "- not a list item", Positionals: []models.Positional{{Name: "file", Required: true, Variadic: true}}},
@@ -132,6 +133,10 @@ func TestMarkdownIsValidGFM(t *testing.T) {
 			}
 			if c.name == "escaping" {
 				checkLiteral(t, out)
+				// GitHub reads $…$ as math; escaped, it stays the words.
+				if !strings.Contains(src, `search \$GOPATH/\$GOBIN`) {
+					t.Errorf("dollar signs are not escaped:\n%s", src)
+				}
 			}
 			checkTableRows(t, src)
 		})
@@ -218,6 +223,7 @@ func checkLiteral(t *testing.T, html string) {
 		"1. not a list _or_ [link](x)",
 		"- not a list item",
 		"exit status 1: &lt;nope&gt;",
+		"search $GOPATH/$GOBIN",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("page lacks the literal text %q:\n%s", want, html)

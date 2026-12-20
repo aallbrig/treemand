@@ -263,6 +263,20 @@ func checkOutputFormat(format string) error {
 	return newUsageError("Choose one of: text, json, yaml, html or markdown.", "unknown output format: %s", format)
 }
 
+// checkReportFormat rejects an --output the doctor, history and presets
+// reports cannot write: they are records, not trees, so they come only as
+// text, JSON or YAML.
+func checkReportFormat(command, format string) error {
+	switch format {
+	case "", "text", "json", "yaml":
+		return nil
+	}
+	if err := checkOutputFormat(format); err != nil {
+		return err
+	}
+	return newUsageError("Choose one of: text, json or yaml.", "treemand %s cannot write %s output", command, format)
+}
+
 // checkTimeout rejects a negative --timeout. Zero is valid: it means no limit.
 func checkTimeout(seconds int) error {
 	if seconds < 0 {

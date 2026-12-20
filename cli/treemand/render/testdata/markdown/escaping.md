@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `-s`, `--sep` | `<string>` | split on a\|b, default '\|' |
 | `` --tick` `` |  | 1. not a list \_or\_ \[link\](x) |
+| `--path` | `<string>` | search \$GOPATH/\$GOBIN |
 
 ## Commands
 

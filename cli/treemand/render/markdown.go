@@ -14,7 +14,8 @@ import (
 // section per command whose heading level follows its depth (capped at 6),
 // with its description, usage and own flags as a table. Every piece of help
 // text is escaped, so it reads as the words it is on any CommonMark + GFM
-// renderer: never as emphasis, links, lists, headings or raw HTML.
+// renderer: never as emphasis, link syntax, lists, headings, math or raw
+// HTML. A bare URL may still autolink, which is what a reader wants.
 
 // mdNode is one visible command with the path that runs it.
 type mdNode struct {
@@ -171,8 +172,9 @@ func mdCode(s string, inTable bool) string {
 	return fence + s + fence
 }
 
-// mdSpecial are the characters that start Markdown or GFM inline syntax.
-const mdSpecial = "\\`*[]<>|&~"
+// mdSpecial are the characters that start Markdown or GFM inline syntax,
+// and the dollar sign GitHub reads as the start of math.
+const mdSpecial = "\\`*[]<>|&~$"
 
 // mdInline joins s onto one line and escapes its inline syntax. An
 // underscore is escaped only where it could open or close emphasis, so
