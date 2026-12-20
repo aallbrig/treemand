@@ -12,17 +12,17 @@ Check for the latest release and, when it is newer, replace this treemand with i
 
 ```bash
 treemand update --check   # only report the installed and latest versions
-# current  v0.23.12
-# latest   v0.24.0
+# current  {{< release 1 >}}
+# latest   {{< release >}}
 # a newer release is available; run treemand update to install it
 
 treemand update
-# current  v0.23.12
-# latest   v0.24.0
-# downloading treemand_linux_amd64.tar.gz (v0.24.0)
-# signature OK (signed by aallbrig/treemand release workflow, v0.24.0)
+# current  {{< release 1 >}}
+# latest   {{< release >}}
+# downloading treemand_linux_amd64.tar.gz ({{< release >}})
+# signature OK (signed by aallbrig/treemand release workflow, {{< release >}})
 # checksum OK (…)
-# updated /home/you/.local/bin/treemand to v0.24.0
+# updated /home/you/.local/bin/treemand to {{< release >}}
 ```
 
 The release is checked exactly as [install.sh](../../installation/) checks it: the archive must match its

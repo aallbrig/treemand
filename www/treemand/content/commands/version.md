@@ -14,7 +14,7 @@ Print the version, git commit, and build date of the installed binary.
 
 ```bash
 treemand version
-# treemand v0.3.0 (abc1234) built 2026-05-11
+# treemand {{< release >}} (abc1234) built {{< release 0 "date" >}}
 ```
 
 The version is embedded at build time from the git tag (`git describe --tags`).

@@ -92,7 +92,7 @@ for v in v9.9.9 9.9.9; do
 done
 
 # 3. A tampered archive must be refused and nothing installed.
-rm -rf "$work/tamper" && cp -r "$site" "$work/tamper"
+rm -rf "$work/tamper" && cp -R "$site" "$work/tamper"
 printf 'tampered' >>"$work/tamper/v1.0.0/treemand_linux_amd64.tar.gz"
 printf 'tampered' >>"$work/tamper/v1.0.0/treemand_darwin_amd64.tar.gz"
 printf 'tampered' >>"$work/tamper/v1.0.0/treemand_linux_arm64.tar.gz"
@@ -109,7 +109,7 @@ case "$out" in *"checksum mismatch"*) ok "the refusal says checksum mismatch" ;;
 check "nothing was installed after a mismatch" test ! -e "$h/.local/bin/treemand"
 
 # 4. checksums.txt without the asset's line.
-rm -rf "$work/nosum" && cp -r "$site" "$work/nosum"
+rm -rf "$work/nosum" && cp -R "$site" "$work/nosum"
 : >"$work/nosum/v1.0.0/checksums.txt"
 nport=$((port + 2))
 python3 -I -m http.server "$nport" --bind 127.0.0.1 --directory "$work/nosum" >/dev/null 2>&1 &

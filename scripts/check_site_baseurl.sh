@@ -29,6 +29,27 @@ for f in llms.txt llms-full.txt; do
   [ -s "$out/$f" ] || { echo "missing $f" >&2; exit 1; }
   if grep -q '{{<' "$out/$f"; then echo "$f contains an unrendered shortcode" >&2; exit 1; fi
 done
+# Version examples show the newest release (the newest changelog entry by
+# date), rendered at build time, never a hard-coded one (issue #372).
+releases="$(grep -l '^date:' content/changelog/v*.md |
+  while read -r f; do printf '%s %s\n' "$(sed -n 's/^date: *//p' "$f")" "$(basename "$f" .md)"; done |
+  sort | tail -n 2 | cut -d' ' -f2)"
+latest="$(echo "$releases" | tail -n 1)"
+previous="$(echo "$releases" | head -n 1)"
+for p in commands/version/index.html reference/index.html llms-full.txt; do
+  grep -q "treemand $latest " "$out/$p" ||
+    { echo "$p does not show the latest release $latest in its version example" >&2; exit 1; }
+done
+grep -q ">$latest</a>" "$out/index.html" ||
+  { echo "the footer does not show the latest release $latest" >&2; exit 1; }
+stale="$(grep -rhoE '(treemand|current|latest) +v[0-9]+\.[0-9]+\.[0-9]+' "$out/commands" "$out/reference" "$out/llms-full.txt" |
+  grep -vxF -e "treemand $latest" -e "latest $latest" -e "latest   $latest" \
+    -e "treemand               $latest" -e "current  $previous" | sort -u || true)"
+if [ -n "$stale" ]; then
+  echo "version examples not rendered from the latest release ($latest):" >&2
+  echo "$stale" >&2
+  exit 1
+fi
 grep -q '(/treemand/getting-started/)' "$out/llms.txt" ||
   { echo "llms.txt does not link the docs under the base URL" >&2; exit 1; }
 echo "site baseURL check passed"

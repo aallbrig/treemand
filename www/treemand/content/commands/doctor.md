@@ -30,7 +30,7 @@ treemand doctor git
 ```
 treemand doctor: git
 
-  treemand               v0.14.0 (darwin/arm64)
+  treemand               {{< release >}} (darwin/arm64)
   binary                 /opt/homebrew/bin/git
   strategy               help
   help form              --help

@@ -1,0 +1,5 @@
+{{- /* A release from the changelog, newest first by date: 0 is the latest
+  release, 1 the one before. Version examples render from it at build time,
+  so they never go stale (issue #372). Returns the entry's page. */ -}}
+{{- $entries := (site.GetPage "/changelog").Pages.ByDate.Reverse -}}
+{{- return index $entries (. | default 0) -}}

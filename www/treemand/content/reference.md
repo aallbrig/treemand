@@ -47,7 +47,7 @@ Print version, git commit, and build date.
 
 ```bash
 treemand version
-# treemand v0.3.0 (abc1234) built 2026-01-01
+# treemand {{< release >}} (abc1234) built {{< release 0 "date" >}}
 ```
 
 ### `schema`
