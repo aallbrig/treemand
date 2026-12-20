@@ -258,6 +258,20 @@ const pageChecks = () => {
     if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
       bad("copy-clear", `the copy button covers "${pre.textContent.trim().split("\n")[0].slice(0, 40)}"`);
   }
+  // Shell blocks are commands: a keyword or builtin (`help`, `set`, `eval`)
+  // is a word like any other, so it draws in the code's own colour; comments
+  // and every token are upright and regular in both themes.
+  const shell = ["bash", "sh", "shell", "zsh", "powershell"].map((l) => `code[data-lang="${l}"]`).join(",");
+  for (const code of document.querySelectorAll(shell)) {
+    const cs = getComputedStyle(code);
+    for (const tok of code.querySelectorAll(".k, .kc, .kd, .kn, .kp, .kr, .kt, .nb")) {
+      if (getComputedStyle(tok).color !== cs.color) bad("code-plain-words", `"${tok.textContent.trim()}" is coloured as a ${code.dataset.lang} keyword`);
+    }
+    for (const tok of code.querySelectorAll("span[class]:not(.line, .cl)")) {
+      const ts = getComputedStyle(tok);
+      if (ts.fontStyle !== "normal" || ts.fontWeight !== cs.fontWeight) bad("code-plain-words", `"${tok.textContent.trim().slice(0, 30)}" is ${ts.fontStyle} ${ts.fontWeight}`);
+    }
+  }
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
