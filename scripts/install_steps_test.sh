@@ -13,31 +13,7 @@ ok() { echo "ok    $*"; }
 bad() { echo "FAIL  $*"; fail=1; }
 
 # steps <os-id> <channel title>: that channel's commands, one per line.
-steps() {
-  python3 -I - "$data" "$1" "$2" <<'EOF'
-import re, sys
-path, want_os, want_title = sys.argv[1:]
-os_id = title = None
-in_cmds = False
-for line in open(path, encoding="utf-8"):
-    m = re.match(r"\s*- id:\s*(\S+)", line)
-    if m:
-        os_id, title, in_cmds = m.group(1), None, False
-        continue
-    m = re.match(r"\s*- title:\s*(.+?)\s*$", line)
-    if m:
-        title, in_cmds = m.group(1), False
-        continue
-    if re.match(r"\s*commands:\s*$", line):
-        in_cmds = True
-        continue
-    m = re.match(r"\s*- (.+?)\s*$", line)
-    if in_cmds and m and (os_id, title) == (want_os, want_title):
-        print(m.group(1))
-    elif not m:
-        in_cmds = False
-EOF
-}
+steps() { python3 -I scripts/install_steps.py "$data" "$1" "$2"; }
 
 # A fixture release: one archive per platform and a checksums.txt for them.
 rel="$work/release"
