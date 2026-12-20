@@ -19,6 +19,28 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  const termEl = $('try-term');
+
+  // Size the terminal to the viewport below it, so the whole TUI, hint bar
+  // included, is on screen when the page opens. Measured from the top of the
+  // document, so scrolling does not change it.
+  const MIN_H = 320;
+  const MAX_H = 900;
+  const GAP = 16;
+  let sizedFor = null;
+  function sizeStage() {
+    const top = termEl.getBoundingClientRect().top + window.scrollY;
+    const h = Math.round(Math.min(MAX_H, Math.max(MIN_H, window.innerHeight - top - GAP)));
+    termEl.style.height = `${h}px`;
+    sizedFor = { w: window.innerWidth, h: window.innerHeight };
+  }
+  // A phone's address bar showing or hiding changes the height by under ~120px:
+  // keep the terminal steady then, rather than redrawing the TUI mid-scroll.
+  function viewportChanged() {
+    return !sizedFor || sizedFor.w !== window.innerWidth || Math.abs(sizedFor.h - window.innerHeight) > 120;
+  }
+  sizeStage();
+
   const statusEl = $('try-status');
   const endedEl = $('try-ended');
   const picker = $('try-picker');
@@ -38,7 +60,7 @@
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
-  term.open($('try-term'));
+  term.open(termEl);
 
   // FitAddon over-counts by a few pixels; keep one row spare so the TUI's
   // bottom status line is never clipped.
@@ -135,6 +157,7 @@
   window.addEventListener('resize', () => {
     clearTimeout(t);
     t = setTimeout(() => {
+      if (viewportChanged()) sizeStage();
       fitTerm();
       if (wasmReady && started) treemandResize(term.cols, term.rows);
     }, 120);
