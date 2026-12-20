@@ -19,7 +19,7 @@ on:
       - "scripts/gen-web-trees.sh"
       - ".github/workflows/site.yml"
   workflow_run:
-    workflows: ["Demo Video"]
+    workflows: ["Demos"]
     types: [completed]
     branches: [main]
   workflow_dispatch:

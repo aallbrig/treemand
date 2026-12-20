@@ -1,4 +1,4 @@
-name: Demo Video
+name: Demos
 
 on:
   push:
@@ -6,10 +6,8 @@ on:
     paths:
       - 'cli/**'
       - 'demos/**'
-      - 'scripts/record-demo.sh'
-      - 'scripts/record-subcmd-gifs.sh'
+      - 'scripts/demos/**'
       - 'scripts/push_rebase.sh'
-      - 'Makefile'
       - 'Taskfile.yml'
   workflow_dispatch:
 
@@ -29,6 +27,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the demos show the newest release tag as the version
 
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
@@ -36,34 +36,24 @@ jobs:
           go-version-file: cli/treemand/go.mod
           cache-dependency-path: cli/treemand/go.sum
 
-      - name: Build and install treemand
-        run: make install
-
       - name: Install demo dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get update && sudo apt-get install -y ffmpeg zsh jq
           curl -fsSL https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.x86_64 -o /tmp/ttyd
           sudo install /tmp/ttyd /usr/local/bin/ttyd
-          go install github.com/charmbracelet/vhs@latest
+          go install github.com/charmbracelet/vhs/v2@v2.0.1
 
-      - name: Record full demo video
-        run: sh scripts/record-demo.sh
+      # The same program as task demos: builds treemand at the newest tag,
+      # records every site demo with an empty HOME and checks each one.
+      # Nothing is written when a check fails.
+      - name: Record and check the demos
+        run: sh scripts/demos/record.sh
 
-      - name: Record per-subcommand GIFs
-        run: sh scripts/record-subcmd-gifs.sh
-
-      - name: Upload demo video
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: demo-video
-          path: dist/demo.mp4
-          retention-days: 90
-
-      - name: Commit subcmd GIFs to repo
+      - name: Commit the demos to the repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add www/treemand/static/demos/
-          git diff --staged --quiet || git commit -m "chore: update subcmd demo GIFs"
+          git add www/treemand/static/demos/ www/treemand/static/demo.gif
+          git diff --staged --quiet || git commit -m "chore: update demo GIFs"
           # Merges keep landing while the demos record: rebase and retry.
           sh scripts/push_rebase.sh origin main
