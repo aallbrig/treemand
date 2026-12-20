@@ -219,6 +219,19 @@ const pageChecks = () => {
   }
   for (const b of document.querySelectorAll("button[data-os], button[data-tab]"))
     if (!b.classList.contains("os-tab")) bad("os-picker", `OS button "${b.textContent.trim()}" is not the shared .os-tab component`);
+  // The footer: Docs / Project / Community columns, the version, releases and the security policy,
+  // laid out without sideways scroll at every width (issue #377).
+  const foot = document.querySelector("body > footer");
+  if (!foot) bad("footer", "no site footer");
+  else {
+    const cols = [...foot.querySelectorAll(".footer-col h2")].map((h) => h.textContent.trim());
+    if (cols.join("/") !== "Docs/Project/Community") bad("footer", `columns are "${cols.join("/")}", want Docs/Project/Community`);
+    const hrefs = [...foot.querySelectorAll("a")].map((a) => a.href);
+    if (!/^v\d+\.\d+\.\d+$/.test(foot.querySelector(".footer-version")?.textContent.trim() || "")) bad("footer", "no version");
+    if (!hrefs.some((h) => h.endsWith("/releases"))) bad("footer", "no link to the releases");
+    if (!hrefs.some((h) => /SECURITY\.md$/.test(h))) bad("footer", "no link to SECURITY.md");
+    if (foot.scrollWidth > foot.clientWidth + 1) bad("footer", `scrolls sideways (${foot.scrollWidth}px in ${foot.clientWidth}px)`);
+  }
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
