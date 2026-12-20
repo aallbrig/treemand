@@ -370,13 +370,19 @@ func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func
 		DescLineLength: cfg.DescLineLength,
 	}
 	r := render.New(opts)
+	noMatch := r.FilterMatchesNothing(node)
+	if noMatch {
+		// stderr, so stdout stays clean for pipes; exit 0, as an empty
+		// result is not a failure.
+		fmt.Fprintf(cmd.ErrOrStderr(), "no commands match %q: --filter keeps commands whose name contains it (case-sensitive). Try a shorter pattern.\n", cfgFilter)
+	}
 	if cfgOutput == "mermaid" {
 		return renderMermaid(cmd, r, node)
 	}
 	if err := r.Render(cmd.OutOrStdout(), node); err != nil {
 		return err
 	}
-	if cfgOutput == "" || cfgOutput == "text" {
+	if !noMatch && (cfgOutput == "" || cfgOutput == "text") {
 		if n := countStubs(node); n > 0 {
 			// stderr, so stdout stays clean for pipes.
 			fmt.Fprint(cmd.ErrOrStderr(), stubNote(n))

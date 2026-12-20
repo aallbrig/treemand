@@ -281,6 +281,18 @@ func (r *Renderer) suffix(node *models.Node) string {
 	}
 }
 
+// FilterMatchesNothing reports whether the filter hides the whole tree: it
+// is set, the output format applies it, and no command's name contains it.
+// JSON, YAML and the usage spec ignore the filter and print every command.
+func (r *Renderer) FilterMatchesNothing(root *models.Node) bool {
+	switch r.opts.Output {
+	case "json", "yaml", "usage":
+		return false
+	}
+	f := r.opts.Filter
+	return f != "" && !strings.Contains(root.Name, f) && !r.hasMatchingDescendant(root, f)
+}
+
 func (r *Renderer) hasMatchingDescendant(node *models.Node, filter string) bool {
 	for _, child := range node.Children {
 		if strings.Contains(child.Name, filter) {
