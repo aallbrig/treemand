@@ -534,6 +534,46 @@ async function searchScenarios() {
 }
 await searchScenarios();
 
+// ── Try page: on load the whole TUI fits the viewport (its hint bar is on
+// screen, nothing clipped at the right) and the help pane starts at the top.
+async function tryScenarios() {
+  const url = new URL("try/", BASE).href;
+  const git = JSON.parse(await (await fetch(new URL("try/trees/git.json", BASE))).text());
+  for (const vp of [VIEWPORTS[0], VIEWPORTS[1]]) {
+    const fail = (detail) => add(url, vp.name, "try", detail);
+    const p = await newPage();
+    await p.send("Page.enable");
+    await p.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: vp.mobile ? 2 : 1, mobile: vp.mobile });
+    await p.send("Page.navigate", { url });
+    const ev = (expression) => p.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }).then((r) => r.result.value);
+    const r = await ev(`(async () => {
+      const t = document.getElementById("try-term");
+      const rows = () => [...t.querySelectorAll(".xterm-rows > div")];
+      for (let i = 0; i < 100 && !rows().some((d) => d.textContent.includes("q:quit") || d.textContent.includes("/:filter")); i++) {
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      const screen = t.querySelector(".xterm-screen")?.getBoundingClientRect();
+      const box = t.getBoundingClientRect();
+      const texts = rows().map((d) => d.textContent);
+      const overflow = rows().flatMap((d) => [...d.querySelectorAll("span")].filter((s) => s.textContent.trim()))
+        .some((s) => s.getBoundingClientRect().right > Math.min(screen.right, box.right) + 0.5);
+      return { vh: innerHeight, bottom: box.bottom, texts, overflow, screenRight: screen?.right, boxRight: box.right };
+    })()`);
+    p.close();
+    const last = r.texts[r.texts.length - 1] || "";
+    if (r.bottom > r.vh) fail(`the terminal ends at ${Math.round(r.bottom)}px, below the ${r.vh}px viewport`);
+    if (!last.trim()) fail("the TUI's last row (its key hints) is blank");
+    if (r.overflow || r.screenRight > r.boxRight) fail("the TUI is drawn past the terminal's right edge");
+    if (vp.name === "desktop") {
+      const i = r.texts.findIndex((x) => x.includes("Help: git"));
+      const first = i < 0 ? "" : r.texts[i + 1].replace(/[│\s]+/g, " ");
+      if (i < 0) fail("no help pane for git on load");
+      else if (!first.includes(git.description.slice(0, 20))) fail(`the help pane does not start with git's description; first line: "${first.trim()}"`);
+    }
+  }
+}
+await tryScenarios();
+
 const titles = new Map();
 let audited = 0;
 for (const vp of VIEWPORTS) {
