@@ -68,25 +68,25 @@ Available Commands:
   version     Print version information
 
 Output Flags:
-      --commands-only       Hide flags and positionals
-      --depth int           Max tree depth (-1 = unlimited) (default 3)
-      --exclude string      Exclude nodes matching pattern
-      --filter string       Only show nodes matching pattern
-      --full-path           Show full command paths
-      --icons string        Icon preset: unicode (default), ascii, nerd
-  -i, --interactive         Launch interactive TUI
-      --line-length int     Max description chars before truncation (default 80)
-      --no-color            Disable color output
-      --output string       Output format: text, json, yaml, html, markdown, mermaid, usage (default "text")
-      --preset string       Open the TUI with this saved preset loaded (see treemand presets)
-      --tree-style string   TUI tree presentation style: default, columns, compact, graph (default "default")
+      --commands-only        Hide flags and positionals
+      --depth int            Max tree depth (-1 = unlimited) (default 3)
+      --exclude string       Exclude nodes matching pattern
+      --filter string        Only show nodes matching pattern
+      --full-path            Show full command paths
+      --icons string         Icon preset: unicode (default), ascii, nerd
+  -i, --interactive          Launch interactive TUI
+      --line-length int      Max description chars before truncation (default 80)
+      --no-color             Disable color output
+      --output string        Output format: text, json, yaml, html, markdown, mermaid, usage (default "text")
+      --preset string        Open the TUI with this saved preset loaded (see treemand presets)
+      --tree-style string    TUI tree presentation style: default, columns, compact, graph (default "default")
 
 Discovery Flags:
-      --expand-stubs int   Expand undiscovered (stub, marked (…)) nodes N levels deep before output: gets their descriptions and children (slow on huge CLIs; disables cache)
-      --no-cache           Disable caching
-      --refresh            Re-discover the CLI even if it is cached, and update the cache
-      --stdin              Read the CLI's help text from stdin instead of running it (subcommands stay undiscovered)
-  -s, --strategy string    Discovery strategies (comma-separated: help,completions,man,scripts) (default "help")
+      --expand-stubs int     Expand undiscovered (stub, marked (…)) nodes N levels deep before output: gets their descriptions and children (slow on huge CLIs; disables cache)
+      --no-cache             Disable caching
+      --refresh              Re-discover the CLI even if it is cached, and update the cache
+      --stdin                Read the CLI's help text from stdin instead of running it (subcommands stay undiscovered)
+  -s, --strategy string      Discovery strategies (comma-separated: help,completions,man,scripts) (default "help")
 
 Tuning Flags:
       --jobs int             Max concurrent help processes during discovery (0 = auto: 2 x CPUs, between 4 and 16)
@@ -94,9 +94,9 @@ Tuning Flags:
       --timeout int          Discovery timeout in seconds (0 = no limit; each help command still has its own limit) (default 30)
 
 Config Flags:
-      --config string   Config file (default: ~/.config/treemand/config.yaml)
-      --debug           Enable debug logging
-  -h, --help            help for treemand
-  -v, --version         version for treemand
+      --config string        Config file (default: ~/.config/treemand/config.yaml)
+      --debug                Enable debug logging
+  -h, --help                 help for treemand
+  -v, --version              version for treemand
 
 Use "treemand [command] --help" for more information about a command.
