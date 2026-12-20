@@ -1,6 +1,6 @@
 {{- /* A command and the output it really prints: {{< example "id" >}} reads the command from data/examples.yaml and its output from assets/examples/<id>.txt, which TestSiteExamples (cli/treemand/e2e) generates and keeps current. The command gets a copy button; the output does not (.no-copy). */ -}}
 {{- $id := .Get 0 -}}
-{{- $ex := index site.Data.examples $id -}}
+{{- $ex := index hugo.Data.examples $id -}}
 {{- if not $ex }}{{ errorf "example %q is not in data/examples.yaml (%s)" $id .Position }}{{ end -}}
 {{- $out := resources.Get (printf "examples/%s.txt" $id) -}}
 {{- if not $out }}{{ errorf "assets/examples/%s.txt is missing: run task site:examples (%s)" $id .Position }}{{ end -}}
