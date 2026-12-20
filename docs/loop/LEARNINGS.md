@@ -50,13 +50,12 @@ into the `## Summary` section by the loop.
 - Cycles 95-96 (#319 v0.23.6, #324 v0.23.7): strip help-text noise (mandoc's compatibility warning) in `SanitizeHelp`, which every help probe passes through; a `go test -run` pattern is case-sensitive, so check `-v` lists the test before trusting a red run. The site audit's `button-name` check skips text under `display: none` or `aria-hidden`; keep accessible names with a clip-style visually-hidden rule.
 - Cycle 97 (#325, v0.23.8): the Try picker restarts one terminal, so it is a `role="group"` of buttons with `aria-pressed`, not a tablist; `site:audit` fails a composite role with none of its required children.
 - Cycles 98-99 (#326, #327 v0.23.9): fixes in shared code (TUI styles reach the Try wasm) can close findings filed against another surface, so re-run a finding's probe on production before claiming it. Every sideways-scrolling region (install `<pre>`, Markdown tables via `render-table.html`) is a tab stop. Commit `visual:check` evidence with `git add -u`, and bring a branch up to date with `git merge origin/main`, never a rebase.
+- Cycle 100 (#330, v0.23.10): a timeout's deadline also covers setup before the probe's clock starts, so assert a lower bound well under a timeout, never the timeout itself. A push runs the race suite in its pre-push hook for minutes: wait on it in the foreground.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 100 - 2026-11-29 - released - #330 v0.23.10
-go_toolchain_behind 1 to 0 (Go 1.26.10 to 1.26.11 in `go.mod` and `go.work`). macOS CI then failed a timing lower bound: a probe killed at its 50ms timeout measured 47ms, because the deadline also covers setup before the probe's clock starts. Assert a lower bound well under a timeout, never the timeout itself. A push runs the race suite in its pre-push hook for minutes: wait on it in the foreground, not a background task the turn can end over.
 ### Cycle 101 - 2026-11-29 - merged, no release - #333
 Demo Video failed 6 of its last 6 runs on main: its closing push lost the race with merges landing while it recorded. `scripts/push_rebase.sh` rebases onto the moved branch and retries, and a `concurrency` group cancels an older recording; the first run after the merge succeeded. A git test that commits must set its own identity and `GIT_CONFIG_GLOBAL=/dev/null`, because the runner has no global identity and the host's config hides that. The guard reads `push ... main` inside any Bash text, even a heredoc that writes a file, so make such edits with Edit.
 ### Cycle 102 - 2026-11-30 - released - #334 v0.23.11
@@ -123,3 +122,5 @@ A second copy of Hugo's `TableOfContents` must drop `id="TableOfContents"` (dupl
 YAML and JSON already shared field tags since 8829417, and `TestSchema_outputValidatesForCorpusAndFakes` already compared the decoded data of both formats for every corpus CLI and fake. Before claiming a triage issue, grep for its fields on `origin/main` and run the test its "Done when" describes: work filed from older reviews (#262) can be finished by a neighbouring change.
 ### Cycle 130 - 2026-12-20 - released - #386 v0.27.15
 `--filter` applies only to text, html, markdown and mermaid (`visible` and `mdTree`); json, yaml and usage ignore it, so a no-match hint must be gated on the format (`Renderer.FilterMatchesNothing`). CI's `site:audit` failed once on Try mobile ("last row blank") with no site change; main was green, local `site:audit` passed and `gh run rerun --failed` passed, so it is a timing flake. Rerun once before diagnosing.
+### Cycle 131 - 2026-12-20 - released - #387 v0.27.16
+The TUI check needs stdout to be a terminal and keys from stdin or the controlling terminal (bubbletea opens `/dev/tty` itself), and must use `isatty`: `/dev/null` is a character device, so a mode-bit check calls it a terminal. e2e runs never count toward `cmd` coverage, so a new `cmd` guard needs an internal unit test (swap `os.Stdout` for a pipe) or `coverage:check` fails at 84.9%.
