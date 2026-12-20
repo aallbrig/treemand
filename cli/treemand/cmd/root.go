@@ -5,8 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -85,6 +87,8 @@ Output formats (--output):
                 no network (share it in a wiki or PR)
   markdown      headings, a nested command list and a flag table per
                 command (paste it into a README or wiki)
+  mermaid       a fenced Mermaid flowchart of the commands (renders on
+                GitHub; use --depth to keep a large CLI readable)
 
 Examples:
   treemand git                        # full git tree
@@ -94,6 +98,7 @@ Examples:
   treemand --output=json gh | jq .    # pipe JSON to jq
   treemand --output=html git > git.html  # shareable tree page
   treemand --output=markdown gh > GH.md  # tree as a Markdown document
+  treemand --output=mermaid --depth=1 kubectl  # command diagram
   treemand --filter=remote git        # only show nodes matching "remote"
   docker --help | treemand --stdin docker  # parse a help text, run nothing
   treemand treemand                   # introspect treemand itself
@@ -139,7 +144,7 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().StringVar(&cfgExclude, "exclude", "", "Exclude nodes matching pattern")
 	c.PersistentFlags().BoolVar(&cfgCommandsOnly, "commands-only", false, "Hide flags and positionals")
 	c.PersistentFlags().BoolVar(&cfgFullPath, "full-path", false, "Show full command paths")
-	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html, markdown")
+	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html, markdown, mermaid")
 	c.PersistentFlags().BoolVar(&cfgNoColor, "no-color", false, "Disable color output")
 	c.PersistentFlags().BoolVar(&cfgNoCache, "no-cache", false, "Disable caching")
 	c.Flags().BoolVar(&cfgRefresh, "refresh", false, "Re-discover the CLI even if it is cached, and update the cache")
@@ -362,6 +367,9 @@ func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func
 		DescLineLength: cfg.DescLineLength,
 	}
 	r := render.New(opts)
+	if cfgOutput == "mermaid" {
+		return renderMermaid(cmd, r, node)
+	}
 	if err := r.Render(cmd.OutOrStdout(), node); err != nil {
 		return err
 	}
@@ -370,6 +378,22 @@ func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func
 			// stderr, so stdout stays clean for pipes.
 			fmt.Fprint(cmd.ErrOrStderr(), stubNote(n))
 		}
+	}
+	return nil
+}
+
+// renderMermaid writes the diagram and, on stderr so stdout stays clean for
+// pipes, says when it is too large for Mermaid's default limits.
+func renderMermaid(cmd *cobra.Command, r *render.Renderer, node *models.Node) error {
+	var buf strings.Builder
+	if err := r.Render(&buf, node); err != nil {
+		return err
+	}
+	if _, err := io.WriteString(cmd.OutOrStdout(), buf.String()); err != nil {
+		return err
+	}
+	if w := render.MermaidWarning(buf.String()); w != "" {
+		fmt.Fprint(cmd.ErrOrStderr(), w)
 	}
 	return nil
 }

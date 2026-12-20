@@ -98,6 +98,11 @@ tasks:
     cmds:
       - sh scripts/dev/js_lint.sh {{.CLI_ARGS}}
 
+  mermaid:check:
+    desc: "Render every --output=mermaid golden file with the Mermaid CLI (pinned, via npx): task mermaid:check [-- FILE...]"
+    cmds:
+      - sh scripts/dev/mermaid_check.sh {{.CLI_ARGS}}
+
   py:types:
     desc: Type-check the repo's Python with mypy --strict (file list in pyproject.toml)
     cmds:
@@ -640,6 +645,7 @@ tasks:
       - task: py:lint
       - task: py:types
       - task: js:lint
+      - task: mermaid:check
       - task: gates:test
       - task: gates:baselines:test
       - task: gates:baselines
