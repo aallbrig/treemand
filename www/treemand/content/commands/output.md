@@ -16,13 +16,26 @@ that generates completions, docs and man pages.
 ## Usage
 
 ```bash
-treemand --output=json git          # full tree as JSON
-treemand --output=yaml git          # full tree as YAML
-treemand --output=text git          # default colored text tree
-treemand --output=html git > git.html  # self-contained HTML page
-treemand --output=markdown gh > GH.md  # Markdown document
-treemand --output=mermaid --depth=1 gh  # Mermaid diagram
-treemand --output=usage gh > gh.usage.kdl  # usage spec
+# full tree as JSON
+treemand --output=json git
+
+# full tree as YAML
+treemand --output=yaml git
+
+# default colored text tree
+treemand --output=text git
+
+# self-contained HTML page
+treemand --output=html git > git.html
+
+# Markdown document
+treemand --output=markdown gh > GH.md
+
+# Mermaid diagram
+treemand --output=mermaid --depth=1 gh
+
+# usage spec
+treemand --output=usage gh > gh.usage.kdl
 ```
 
 ## HTML page
@@ -64,7 +77,9 @@ instead of breaking a table or becoming markup. `--depth`, `--filter`,
 
 ```bash
 treemand --output=markdown --depth=2 kubectl > docs/kubectl.md
-treemand --output=markdown --commands-only git   # just the command outline
+
+# just the command outline
+treemand --output=markdown --commands-only git
 ```
 
 ## Mermaid

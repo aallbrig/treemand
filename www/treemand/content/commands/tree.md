@@ -15,11 +15,20 @@ own tools.
 ## Basic usage
 
 ```bash
-treemand git                        # full tree at default depth (3)
-treemand --depth=2 kubectl          # limit recursion depth
-treemand --filter=remote git        # only show nodes matching pattern
-treemand --exclude=help git         # hide nodes matching pattern
-treemand --commands-only kubectl    # subcommands only — no flags or positionals
+# full tree at default depth (3)
+treemand git
+
+# limit recursion depth
+treemand --depth=2 kubectl
+
+# only show nodes matching pattern
+treemand --filter=remote git
+
+# hide nodes matching pattern
+treemand --exclude=help git
+
+# subcommands only — no flags or positionals
+treemand --commands-only kubectl
 ```
 
 ## Display styles
@@ -27,18 +36,30 @@ treemand --commands-only kubectl    # subcommands only — no flags or positiona
 Four styles, switchable with `--tree-style` or **T** inside the TUI:
 
 ```bash
-treemand --tree-style=default git   # ▼/▶/• icons with inline flag pills
-treemand --tree-style=columns git   # name · description alignment
-treemand --tree-style=compact git   # maximum density — names only
-treemand --tree-style=graph git     # ├──/└── connectors like the `tree` command
+# ▼/▶/• icons with inline flag pills
+treemand --tree-style=default git
+
+# name · description alignment
+treemand --tree-style=columns git
+
+# maximum density — names only
+treemand --tree-style=compact git
+
+# ├──/└── connectors like the `tree` command
+treemand --tree-style=graph git
 ```
 
 ## Icon presets
 
 ```bash
-treemand --icons=unicode git        # default (▼ ▶ •)
-treemand --icons=ascii git          # safe for all terminals (v > -)
-treemand --icons=nerd git           # Nerd Font glyphs (requires patched font)
+# default (▼ ▶ •)
+treemand --icons=unicode git
+
+# safe for all terminals (v > -)
+treemand --icons=ascii git
+
+# Nerd Font glyphs (requires patched font)
+treemand --icons=nerd git
 ```
 
 ## Useful flags

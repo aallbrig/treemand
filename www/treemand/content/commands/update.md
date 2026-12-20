@@ -11,7 +11,8 @@ Check for the latest release and, when it is newer, replace this treemand with i
 ## Usage
 
 ```bash
-treemand update --check   # only report the installed and latest versions
+# only report the installed and latest versions
+treemand update --check
 # current  {{< release 1 >}}
 # latest   {{< release >}}
 # a newer release is available; run treemand update to install it

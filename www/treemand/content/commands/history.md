@@ -18,7 +18,9 @@ ways:
 
 ```sh
 treemand history git
-treemand history kubectl --output json   # with use counts and timestamps
+
+# with use counts and timestamps
+treemand history kubectl --output json
 ```
 
 ## Where it lives

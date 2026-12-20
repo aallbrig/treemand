@@ -13,15 +13,32 @@ Manage treemand's optional YAML configuration file without opening it manually.
 ## Commands
 
 ```bash
-treemand config view               # show merged config + file path
-treemand config validate           # check for errors or unknown keys
-treemand config validate --strict  # treat warnings as errors
-treemand config get <key>          # print a key's effective value
-treemand config set <key> <value>  # write a value, keeping the file's comments
-treemand config init               # create a commented default config
-treemand config init --force       # overwrite an existing config
-treemand config path               # print the config file path
-treemand config edit               # open config in $EDITOR
+# show merged config + file path
+treemand config view
+
+# check for errors or unknown keys
+treemand config validate
+
+# treat warnings as errors
+treemand config validate --strict
+
+# print a key's effective value
+treemand config get <key>
+
+# write a value, keeping the file's comments
+treemand config set <key> <value>
+
+# create a commented default config
+treemand config init
+
+# overwrite an existing config
+treemand config init --force
+
+# print the config file path
+treemand config path
+
+# open config in $EDITOR
+treemand config edit
 ```
 
 In the TUI, `,` opens the same settings: every key with its value and

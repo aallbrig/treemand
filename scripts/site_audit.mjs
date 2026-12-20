@@ -179,6 +179,13 @@ const pageChecks = () => {
       if (squeezed) bad("narrow-table", `cell ${squeezed.clientWidth}px wide: "${squeezed.textContent.trim().slice(0, 30)}" in ${label}`);
     }
   }
+  // A comment trailing a command in a code block clips on desktop and wraps
+  // into the command on a phone; it goes on its own line above instead.
+  for (const code of document.querySelectorAll("pre code, pre")) {
+    if (code.tagName === "PRE" && code.querySelector("code")) continue;
+    for (const line of code.textContent.split("\n"))
+      if (/^\s*[^#\s].*\s#\s/.test(line)) bad("code-comment", `trailing comment: "${line.trim().slice(0, 60)}"`);
+  }
   // A terminal recording must stay readable once scaled to the column: its text
   // (data-text-px at the GIF's own width) renders at 12px or more, the floor
   // scripts/demos/check.sh holds the desktop column to.
