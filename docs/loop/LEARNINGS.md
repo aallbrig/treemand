@@ -45,13 +45,11 @@ into the `## Summary` section by the loop.
 - Cycles 87-90 (#288, #290, #297, #298): make a timing test deterministic with an unexported override (`HelpDiscoverer.hedge`) and prove it with a mutant; commit before mutating. Supervisor panes read per-host settings themselves (one `sed` of `.loop/config.env`, never sourcing it), and a session counts as up only once it writes `.loop/heartbeat` or `.loop/context`. Wide mechanical migrations split across subagents by file group; `set -euo pipefail` becomes `set -eu` only where `-e` was meant.
 - Cycle 91 (#313, v0.23.2): e2e `screen()` is the raw output buffer, so send keys one at a time (a burst arrives as one multi-rune key) and wait for a repaint after `Esc`, which otherwise reads as Alt+key. Run `task ci` before the first push so pre-push reuses its proof stamp.
 - Cycle 92 (#315, v0.23.3): TUI colours live in one `palette` package of `lipgloss.AdaptiveColor`s; faint (SGR 2) fails contrast on white, so light terminals get an explicit grey, and a contrast probe renders once per terminal background with `SetHasDarkBackground`.
+- Cycle 93 (#316, v0.23.4): dim TUI text is a same-hue colour mixed toward the background until just above 4.5:1, not faint; the selected row strips inner escapes (`ansi.Strip`) before styling. `task ci` can outlast the 600s Bash limit, so run it in the background and wait on its log.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
-
-### Cycle 93 - 2026-11-29 - released - #316 v0.23.4
-tui-contrast dark pairs 5+3 to 0 by having `palette.Faded` draw a same-hue dim variant (mixed toward #1E1E1E until just above 4.5:1), not faint. The selected row now strips the line's inner escapes (`ansi.Strip`) before it applies the selection style. The e2e check for a whole selected row is a regex with no escape between the selection background and the row name. Three goldens regenerate with their `-update-*` flags, and the diff shows only colour changes. `task ci` can outlast the 600s Bash limit; run it in the background and wait on its log.
 
 ### Cycle 94 - 2026-11-29 - released - #317 v0.23.5
 no_color_flag_coloured_states 14 to 0 by stripping colour SGR parameters from each frame (`palette.StripColour`), not by switching to lipgloss's Ascii profile: Ascii also drops bold and reverse, so the selected row, marked only by a background colour, vanished (and did under `NO_COLOR` too). Without colour the selection is now drawn in reverse video. The ubuntu:24.04 install-script job failed for about 40 minutes because GitHub runners could not reach archive.ubuntu.com; `gh run rerun --failed` every 4 minutes got it green with no change. Never `pkill -f "task ci"`: it matches other sessions' runs.
