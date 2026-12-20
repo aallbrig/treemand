@@ -1,14 +1,14 @@
 ---
-title: "Output Formats: JSON, YAML, HTML and Markdown"
-description: "treemand output formats: text, JSON, YAML, a shareable HTML page and Markdown for READMEs, with examples for scripts and jq."
+title: "Output Formats: JSON, YAML, HTML, Markdown and Mermaid"
+description: "treemand output formats: text, JSON, YAML, a shareable HTML page, Markdown for READMEs and a Mermaid diagram, with examples for scripts and jq."
 weight: 2
 ---
 
-# Output Formats: JSON, YAML, HTML and Markdown
+# Output Formats: JSON, YAML, HTML, Markdown and Mermaid
 
 treemand can emit the discovered tree as JSON or YAML for scripting, diffing,
-and integration with other tools, as one HTML page to share, or as Markdown for a
-README or wiki.
+and integration with other tools, as one HTML page to share, as Markdown for a
+README or wiki, or as a Mermaid diagram of its commands.
 
 {{< demo src="demos/cmd_output.gif" alt="treemand JSON/YAML output demo" width="900" height="420" >}}
 
@@ -20,6 +20,7 @@ treemand --output=yaml git          # full tree as YAML
 treemand --output=text git          # default colored text tree
 treemand --output=html git > git.html  # self-contained HTML page
 treemand --output=markdown gh > GH.md  # Markdown document
+treemand --output=mermaid --depth=1 gh  # Mermaid diagram
 ```
 
 ## HTML page
@@ -62,6 +63,29 @@ instead of breaking a table or becoming markup. `--depth`, `--filter`,
 ```bash
 treemand --output=markdown --depth=2 kubectl > docs/kubectl.md
 treemand --output=markdown --commands-only git   # just the command outline
+```
+
+## Mermaid
+
+`--output=mermaid` writes the command tree as a fenced `mermaid` code block
+holding a left-to-right flowchart. Paste it into a GitHub or GitLab issue, pull
+request or README and it renders as a diagram:
+
+- every command is a box, linked to its parent; flags stay out of the diagram
+- groups that are not commands themselves are rounded
+- commands treemand did not discover are dashed, and commands whose discovery
+  failed are dotted
+
+Names are written so Mermaid reads them as text: a quote, `#`, `<`, `>`, `&` or
+backtick becomes a Mermaid entity such as `#34;`. `--depth`, `--filter` and
+`--exclude` shape the diagram as they shape the text tree. Mermaid renderers,
+GitHub's included, refuse a diagram over 500 links or 50,000 characters by
+default; past that treemand says so on stderr, so trim a large CLI with
+`--depth`:
+
+```bash
+treemand --output=mermaid --depth=1 kubectl > kubectl.md
+treemand --output=mermaid --filter=remote git
 ```
 
 ## JSON schema

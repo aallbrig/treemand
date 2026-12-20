@@ -41,6 +41,7 @@ done
 # The escaping golden's names, as the drawn diagram must spell them.
 esc="$out/escaping-1.svg"
 if [ -f "$esc" ]; then
+  # shellcheck disable=SC2016 # the backticks are a literal label
   for want in 'say"hi"' '&lt;script&gt;&amp;amp;' '#35;hash' '`tick`' 'a--&gt;b' 'x[y]{z}(w)|v;'; do
     if ! grep -qF -- "$want" "$esc"; then
       echo "FAIL escaping: the diagram lacks the literal label $want" >&2
