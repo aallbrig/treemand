@@ -8,14 +8,10 @@ weight: 4
 
 ## Command syntax
 
-```
-treemand <cli> [flags]
-treemand version
-treemand schema
-treemand doctor <cli>
-treemand mcp
-treemand cache [clear|list]
-```
+Every command `treemand --help` lists, generated from the binary's own help.
+`treemand <command> --help` shows a command's flags.
+
+{{< command-syntax >}}
 
 ## Global flags
 

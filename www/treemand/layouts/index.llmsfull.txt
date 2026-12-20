@@ -12,7 +12,8 @@ This file joins the Markdown source of every treemand docs page. Map: {{ "llms.t
 {{- range $id, $ex := hugo.Data.examples -}}
 {{- $out := (resources.Get (printf "examples/%s.txt" $id)).Content -}}
 {{- $md = replace $md (printf "{{< example %q >}}" $id) (printf "```bash\ntreemand %s\n```\n\nOutput:\n\n```text\n%s```" (delimit $ex.args " ") $out) -}}
-{{- end }}
+{{- end -}}
+{{- $md = replace $md "{{< command-syntax >}}" (printf "```bash\n%s\n```" (chomp (resources.Get "reference/command-syntax.txt").Content)) }}
 ---
 
 # {{ .Title }}

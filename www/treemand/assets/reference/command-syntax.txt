@@ -1,0 +1,32 @@
+# treemand discovers and visualizes any CLI tool as a command tree.
+treemand <cli> [flags]
+
+# Manage the treemand discovery cache
+treemand cache [clear|list]
+
+# Generate shell completion scripts
+treemand completion [bash|zsh|fish|powershell]
+
+# Manage treemand configuration
+treemand config [edit|get|init|path|set|validate|view]
+
+# Show how a CLI was parsed and how complete the result is
+treemand doctor <cli> [flags]
+
+# List commands you copied or ran from the TUI for a CLI
+treemand history <cli> [flags]
+
+# Run an MCP server on stdio that gives AI agents CLI discovery as tools
+treemand mcp [flags]
+
+# List the commands you saved under a name in the TUI for a CLI
+treemand presets <cli> [flags]
+
+# Print the JSON Schema of the JSON and YAML output
+treemand schema [flags]
+
+# Update treemand to the latest release
+treemand update [flags]
+
+# Print version information
+treemand version [flags]
