@@ -172,7 +172,7 @@ docker --help | treemand --stdin docker              # parse a help text, run no
 |------|---------|----------|
 | `0` | Success | the tree was printed; also when `--filter` matches no command, which prints nothing on stdout and says so on stderr |
 | `1` | Runtime failure | the CLI is not on `PATH` or is on the never-run list; discovery could not run; the CLI's own help timed out, even after one retry |
-| `2` | Usage error | no CLI name, more than one, an unknown flag, a bad flag value, an unknown `--output` format or shell |
+| `2` | Usage error | no CLI name, more than one, an unknown flag, a bad flag value, an unknown `--output` format or shell, `-i` without a terminal |
 
 A usage error prints what was wrong plus a hint, for example `treemand` alone prints
 `Error: missing CLI name` and shows `treemand git` as an example.
