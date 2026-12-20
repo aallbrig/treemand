@@ -205,7 +205,9 @@ if [ $rc -ne 0 ] && has "$out" "does not name a release"; then ok "a malformed l
 echo "documentation"
 gomod="$(awk '$1 == "go" { split($2, v, "."); print v[1] "." v[2]; exit }' cli/treemand/go.mod)"
 page="www/treemand/content/installation.md"
-if grep -q "Requires Go $gomod+" "$page"; then ok "the Installation page states Go $gomod (go.mod)"; else bad "the Installation page states Go $gomod (go.mod)"; fi
+if grep -q "Go $gomod or newer" "$page" && ! grep -n "Go [0-9.]* or newer" "$page" www/treemand/data/install.yaml | grep -v "Go $gomod or newer" | grep -q .; then
+  ok "the Installation page states Go $gomod (go.mod)"
+else bad "the Installation page states Go $gomod (go.mod)"; fi
 if grep -rq "https://treemand.dev/install.sh" "$page" www/treemand/data 2>/dev/null; then ok "the Installation page documents the published install.sh URL"; else bad "the Installation page documents the published install.sh URL"; fi
 if grep -q "install.sh" README.md; then ok "the README documents install.sh"; else bad "the README documents install.sh"; fi
 
