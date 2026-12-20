@@ -186,6 +186,11 @@ func runRoot(cmd *cobra.Command, args []string) error {
 	if cfgStdin {
 		return runFromStdin(cmd, cliName)
 	}
+	if cfgInteractive {
+		if err := checkInteractiveTerminal(); err != nil {
+			return err
+		}
+	}
 	configureDiscovery()
 
 	// Fail early with a clear message if the binary cannot be found.
