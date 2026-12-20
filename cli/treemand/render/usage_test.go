@@ -43,7 +43,7 @@ func usageEscapingTree() *models.Node {
 			{Name: "--sep", Description: "again"},
 			{Name: "-v", ShortName: "v"},
 		},
-		Positionals: []models.Positional{{Name: "files...", Required: true}, {Name: "<odd name>"}},
+		Positionals: []models.Positional{{Name: "files...", Required: true}, {Name: "<odd name>"}, {Name: "[more...]"}},
 		Children: []*models.Node{
 			{Name: `run "it"`, Description: "// not a comment"},
 			{Name: `run "it"`, Description: "a repeat"},
@@ -120,6 +120,7 @@ func TestUsageSpecFlags(t *testing.T) {
 		`flag "-v"` + "\n",
 		`arg "<files>..."`,
 		`arg "[oddname]"`,
+		`arg "[more]..."`,
 		`cmd "run \"it\"" help="// not a comment"` + "\n",
 		`cmd "lifted" // not discovered`,
 	} {

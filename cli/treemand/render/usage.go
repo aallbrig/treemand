@@ -181,9 +181,8 @@ func usageValue(valueType string) string {
 // usageArg is a positional as the spec writes it: <required> or [optional],
 // with ... when it repeats.
 func usageArg(p models.Positional) string {
-	name := strings.TrimSuffix(p.Name, "...")
-	variadic := p.Variadic || name != p.Name
-	name = usageWord.ReplaceAllString(name, "")
+	variadic := p.Variadic || strings.Contains(p.Name, "...") || strings.Contains(p.Name, "…")
+	name := usageWord.ReplaceAllString(p.Name, "")
 	if name == "" {
 		name = "arg"
 	}

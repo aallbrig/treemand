@@ -10,5 +10,6 @@ flag "--projects <VALUE>"
 flag "-v"
 arg "<files>..."
 arg "[oddname]"
+arg "[more]..."
 cmd "run \"it\"" help="// not a comment"
 cmd "lifted" // not discovered
