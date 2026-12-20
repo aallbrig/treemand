@@ -1,0 +1,29 @@
+// A usage spec (https://usage.jdx.dev) for tool, written by treemand from its help text.
+name "tool"
+bin "tool"
+about "the root"
+flag "--help" global=#true
+cmd "build" help="a long description a long description a long description a long description a long description a long description" {
+    flag "--force"
+    flag "--name <string>"
+    flag "--jobs <int>"
+    flag "--wait <duration>"
+    flag "--dry-run"
+    arg "<target>"
+    arg "[extra]"
+    cmd "image" {
+        flag "--opt0 <string>"
+        flag "--opt1 <string>"
+        flag "--opt2 <string>"
+        flag "--opt3 <string>"
+        flag "--opt4 <string>"
+        flag "--opt5 <string>"
+        flag "--opt6 <string>"
+    }
+    cmd "cache" // not discovered
+}
+cmd "broken" help="fails" // discovery failed
+cmd "deep" {
+    cmd "deeper-image"
+}
+cmd "version"

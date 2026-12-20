@@ -1,0 +1,14 @@
+// A usage spec (https://usage.jdx.dev) for tool, written by treemand from its help text.
+name "tool"
+bin "tool"
+about "say \"hi\" \\ back slash\u{202e}"
+flag "-s --sep <file>" help="a \"quoted\" {brace} /* not a comment */"
+// left out -help: a usage spec has no flag spelled this way
+// left out -pl: a usage spec has no flag spelled this way
+flag "--projects <VALUE>"
+// left out --sep: an earlier flag of this command has it
+flag "-v"
+arg "<files>..."
+arg "[oddname]"
+cmd "run \"it\"" help="// not a comment"
+cmd "lifted" // not discovered

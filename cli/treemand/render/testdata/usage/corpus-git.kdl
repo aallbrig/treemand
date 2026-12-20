@@ -1,0 +1,42 @@
+// A usage spec (https://usage.jdx.dev) for git, written by treemand from its help text.
+name "git"
+bin "git"
+flag "-C <path>"
+flag "-v"
+flag "--version"
+flag "-h"
+flag "--help"
+flag "--html-path"
+flag "--man-path"
+flag "--info-path"
+flag "--no-replace-objects"
+flag "--bare"
+flag "-p"
+flag "--paginate"
+flag "-P"
+flag "--no-pager"
+flag "--git-dir <path>"
+flag "--work-tree <path>"
+flag "--namespace <name>"
+cmd "clone" // not discovered
+cmd "init" // not discovered
+cmd "add" // not discovered
+cmd "mv" // not discovered
+cmd "restore" // not discovered
+cmd "rm" // not discovered
+cmd "bisect" // not discovered
+cmd "diff" // not discovered
+cmd "grep" // not discovered
+cmd "log" // not discovered
+cmd "show" // not discovered
+cmd "status" // not discovered
+cmd "branch" // not discovered
+cmd "commit" // not discovered
+cmd "merge" // not discovered
+cmd "rebase" // not discovered
+cmd "reset" // not discovered
+cmd "switch" // not discovered
+cmd "tag" // not discovered
+cmd "fetch" // not discovered
+cmd "pull" // not discovered
+cmd "push" // not discovered

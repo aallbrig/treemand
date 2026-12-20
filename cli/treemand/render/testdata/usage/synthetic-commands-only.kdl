@@ -1,0 +1,13 @@
+// A usage spec (https://usage.jdx.dev) for tool, written by treemand from its help text.
+name "tool"
+bin "tool"
+about "the root"
+cmd "build" help="a long description a long description a long description a long description a long description a long description" {
+    cmd "image"
+    cmd "cache" // not discovered
+}
+cmd "broken" help="fails" // discovery failed
+cmd "deep" {
+    cmd "deeper-image"
+}
+cmd "version"
