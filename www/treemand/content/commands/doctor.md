@@ -4,7 +4,7 @@ description: "treemand doctor: see how treemand parsed a CLI, what the tree is m
 weight: 9
 ---
 
-# `treemand doctor`
+# treemand doctor
 
 When a tree looks wrong or a run is slow, `treemand doctor <cli>` shows what
 happened. It discovers the CLI afresh (the cache is neither read nor written)

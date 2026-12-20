@@ -4,7 +4,7 @@ description: "treemand update: replace treemand with the latest release, verifie
 weight: 12
 ---
 
-# `treemand update`
+# treemand update
 
 Check for the latest release and, when it is newer, replace this treemand with it in place.
 

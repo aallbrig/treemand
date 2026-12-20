@@ -4,7 +4,7 @@ description: "treemand history: list the commands you copied or ran from the int
 weight: 10
 ---
 
-# `treemand history`
+# treemand history
 
 treemand remembers the commands you copy or run from the
 [interactive TUI](../interactive/) (`Ctrl+E`), one list per CLI. Use them two

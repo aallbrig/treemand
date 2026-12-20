@@ -189,10 +189,14 @@ kbd { background: var(--code-bg); border: 1px solid var(--border); border-bottom
 /* ── Installation page ──────────────────────────────────────────────────── */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .install-picker { margin: 1.5rem 0 2rem; }
-.os-switch { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
-.os-btn { background: var(--code-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: .5rem 1rem; min-height: 40px; font: inherit; cursor: pointer; }
-.os-btn:hover { border-color: var(--accent); }
-.os-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+/* The OS picker, here and on the home page: one tab component (.os-tabs and
+   .os-tab), so the same choice looks the same everywhere. */
+.os-tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--border); }
+.os-tab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 600; padding: .5rem .6rem; min-height: 44px; cursor: pointer; }
+.os-tab:hover { color: var(--fg); }
+.os-tab[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.os-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.os-switch { margin-bottom: .75rem; }
 .os-detected { color: var(--muted); font-size: .95rem; margin-bottom: 1rem; }
 /* With JS, the head script has already chosen the OS: show only its panel and
    keep the switch and the detection note's line in place from first paint. */
@@ -213,7 +217,7 @@ html.js .os-detected[hidden] { display: block; visibility: hidden; }
 .copy-btn { position: absolute; top: .5rem; right: .5rem; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: .3rem .7rem; min-height: 32px; font: inherit; font-size: .85rem; cursor: pointer; }
 .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
 .copy-btn.done { border-color: var(--ok); color: var(--ok); }
-.os-btn:focus-visible, .copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Narrow screens: wrap long commands instead of hiding them under the Copy
    button, and put the button below the text. Copying uses the real text. */
@@ -235,7 +239,7 @@ main:has(> .home) { max-width: 1200px; margin-top: 0; }
 .hero2 .lead { font-size: 1.2rem; color: var(--muted); max-width: 34em; margin-bottom: 1.75rem; }
 .hero2-ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.75rem; }
 .quick-install { max-width: 34em; }
-.qi-tabs { display: none; gap: .25rem; margin-bottom: .4rem; }
+.qi-tabs { display: none; margin-bottom: .4rem; }
 /* The head script sets "js" and the reader's OS before first paint, so the
    tabs and the right panel are laid out from the start: nothing shifts. */
 .js .qi-tabs { display: flex; }
@@ -243,9 +247,6 @@ html.js[data-os="macos"] .qi-panel:not([data-tab="macos"]),
 html.js[data-os="linux"] .qi-panel:not([data-tab="linux"]),
 html.js[data-os="windows"] .qi-panel:not([data-tab="windows"]) { display: none; }
 .js .qi-label { display: none; }
-.qi-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 600; padding: .5rem .6rem; min-height: 44px; cursor: pointer; }
-.qi-tab:hover { color: var(--fg); }
-.qi-tab[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--accent); }
 .qi-panel { margin-bottom: .75rem; }
 .qi-panel pre { margin: .25rem 0 0; }
 .qi-label { color: var(--muted); font-size: .85rem; }

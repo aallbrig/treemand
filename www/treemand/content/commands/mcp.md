@@ -4,7 +4,7 @@ description: "treemand mcp: an MCP server that lets AI agents discover, search a
 weight: 8
 ---
 
-# `treemand mcp`
+# treemand mcp
 
 Run a [Model Context Protocol](https://modelcontextprotocol.io) server on stdin
 and stdout. An AI agent connected to it can map any command-line tool on your

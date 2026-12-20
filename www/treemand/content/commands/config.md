@@ -4,7 +4,7 @@ description: "treemand config: view and edit the config file, icons, colors, str
 weight: 5
 ---
 
-# `treemand config`
+# treemand config
 
 Manage treemand's optional YAML configuration file without opening it manually.
 

@@ -6,7 +6,7 @@ weight: 4
 
 # Reference
 
-## Command Syntax
+## Command syntax
 
 ```
 treemand <cli> [flags]
@@ -17,7 +17,7 @@ treemand mcp
 treemand cache [clear|list]
 ```
 
-## Global Flags
+## Global flags
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
@@ -53,7 +53,7 @@ treemand version
 ### `schema`
 
 Print the JSON Schema that `--output=json` and `--output=yaml` follow (see
-[JSON / YAML Schema](#json--yaml-schema)).
+[JSON and YAML schema](#json-and-yaml-schema)).
 
 ```bash
 treemand schema | jq '.["$defs"] | keys'
@@ -88,7 +88,7 @@ treemand cache clear <cli>
 treemand cache clear
 ```
 
-## Output Formats
+## Output formats
 
 treemand supports three output modes. The default is a colored tree for
 terminals; JSON and YAML are intended for scripting, diffing, and tool
@@ -108,7 +108,7 @@ treemand --output=yaml git
 treemand --output=html git > git.html
 ```
 
-### JSON / YAML Schema
+### JSON and YAML schema
 
 JSON and YAML output share one structure, described by a versioned
 [JSON Schema](https://treemand.dev/schema/tree.v1.json) (draft 2020-12). Print it with:
@@ -171,7 +171,7 @@ treemand --output=json git | jq '.children[].name'
 treemand --output=json git | jq '.children[] | select(.name == "commit") | .flags[].name'
 ```
 
-## Tree Display Styles
+## Tree display styles
 
 treemand supports four presentation styles. In the TUI, press **T** to cycle
 through them; from the command line, use `--tree-style`:
@@ -220,7 +220,7 @@ through them; from the command line, use `--tree-style`:
     └── status
 ```
 
-## Non-Interactive Output
+## Non-interactive output
 
 The default output is a Unicode tree with icons:
 
@@ -239,7 +239,7 @@ Nerd Font glyphs.
 treemand -i git
 ```
 
-### What the TUI Does
+### What the TUI does
 
 The TUI lets you **explore a CLI's command tree and assemble a specific
 command** interactively. The workflow:
@@ -269,7 +269,7 @@ The **preview bar** at the top updates live as you build the command.
   git remote add  [arrows]  ←:collapse  →:expand  H:help  q:quit
 ```
 
-### Keyboard Controls
+### Keyboard controls
 
 #### Navigation
 
@@ -293,7 +293,7 @@ These keys work in every scheme:
 | `Space` | Toggle expand / collapse of the selected node |
 | `Ctrl+S` | Cycle navigation scheme (arrows → vim → WASD) |
 
-#### Tree Operations
+#### Tree operations
 
 | Key | Action |
 |-----|--------|
@@ -309,7 +309,7 @@ These keys work in every scheme:
 | `S` | Toggle section headers (Sub commands, Flags, Inherited flags) |
 | `t` / `T` | Cycle display style (default → columns → compact → graph) |
 
-#### Building Commands
+#### Building commands
 
 | Key | Action |
 |-----|--------|
@@ -322,7 +322,7 @@ These keys work in every scheme:
 | `Ctrl+O` | Saved presets for this CLI: `Enter` loads one into the preview, `a` saves the assembled command under a name, `x` or `Delete` deletes one (see [`treemand presets`](../commands/presets/)) |
 | `q` / `Esc` / `Ctrl+C` | Quit (`Esc` goes back one level first: it closes a dialog or leaves a pane, and quits at the tree) |
 
-#### View Controls
+#### View controls
 
 | Key | Action |
 |-----|--------|
@@ -340,7 +340,7 @@ These keys work in every scheme:
 | Click `▶`/`▼` | Toggle expand/collapse |
 | Scroll | Scroll the focused pane |
 
-### Flags Modal (`f`)
+### Flags modal (`f`)
 
 Press `f` on any command node to open an interactive flag selector:
 
@@ -383,7 +383,7 @@ treemand cache list
 treemand cache clear git
 ```
 
-## Discovery Strategies
+## Discovery strategies
 
 ### `help` (default)
 
@@ -458,7 +458,7 @@ or flags, with no new release. See
 [overrides](../commands/config/#overrides-for-clis-treemand-misreads) for the
 format.
 
-### Color Scheme
+### Color scheme
 
 | Element | Default |
 |---------|---------|
@@ -473,7 +473,7 @@ format.
 | Selected bg | cyan `#00BFFF` |
 | Selected text | black `#000000` |
 
-## Self-Dogfooding
+## Self-dogfooding
 
 ```bash
 # explore treemand's own command tree

@@ -4,7 +4,7 @@ description: "treemand version: print the version, commit and build date of your
 weight: 6
 ---
 
-# `treemand version`
+# treemand version
 
 Print the version, git commit, and build date of the installed binary.
 

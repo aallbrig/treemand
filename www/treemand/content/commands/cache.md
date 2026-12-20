@@ -4,7 +4,7 @@ description: "treemand cache: list, clear and understand the discovery cache tha
 weight: 4
 ---
 
-# `treemand cache`
+# treemand cache
 
 treemand caches discovered CLI trees in an SQLite database so repeat lookups are
 instant. The `cache` subcommand lets you inspect and manage those entries.

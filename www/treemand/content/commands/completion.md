@@ -4,7 +4,7 @@ description: "treemand completion: install shell completion for bash, zsh, fish 
 weight: 7
 ---
 
-# `treemand completion`
+# treemand completion
 
 Generate shell completion scripts for bash, zsh, fish, or PowerShell. Once set
 up, pressing `Tab` after `treemand` suggests CLIs you've already explored from

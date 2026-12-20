@@ -4,7 +4,7 @@ description: "treemand presets: save assembled commands under a name in the inte
 weight: 11
 ---
 
-# `treemand presets`
+# treemand presets
 
 A saved preset is a command you built in the [interactive TUI](../interactive/)
 and saved under a short name, so you can come back to it. Each CLI has its own

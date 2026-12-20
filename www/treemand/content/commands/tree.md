@@ -1,10 +1,10 @@
 ---
-title: "Tree Output"
+title: "Tree output"
 description: "treemand tree output: how a CLI's subcommands and flags are printed as a command tree, with depth, filter and display options."
 weight: 1
 ---
 
-# Tree Output
+# Tree output
 
 `treemand <cli>` discovers any CLI's full command hierarchy and renders it as a
 color-coded tree. Point it at anything: `git`, `kubectl`, `docker`, `aws`, your

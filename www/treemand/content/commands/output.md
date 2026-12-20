@@ -1,10 +1,11 @@
 ---
-title: "Output Formats: JSON, YAML, HTML, Markdown, Mermaid and usage"
+title: "Output formats: JSON, YAML, HTML, Markdown, Mermaid and usage"
+linkTitle: "Output formats"
 description: "treemand output formats: text, JSON, YAML, a shareable HTML page, Markdown for READMEs, a Mermaid diagram and a usage spec, with examples for scripts and jq."
 weight: 2
 ---
 
-# Output Formats: JSON, YAML, HTML, Markdown, Mermaid and usage
+# Output formats: JSON, YAML, HTML, Markdown, Mermaid and usage
 
 treemand can emit the discovered tree as JSON or YAML for scripting, diffing,
 and integration with other tools, as one HTML page to share, as Markdown for a
@@ -134,7 +135,7 @@ usage generate markdown -f gh.usage.kdl --out-file GH.md
 The output follows a versioned JSON Schema, published at
 [treemand.dev/schema/tree.v1.json](https://treemand.dev/schema/tree.v1.json) and printed by `treemand schema`.
 The root carries `"schema_version": 1`; within a version the output only gains
-optional properties. See the [reference](../../reference/#json--yaml-schema) for an
+optional properties. See the [reference](../../reference/#json-and-yaml-schema) for an
 example and the full compatibility promise.
 
 ```bash
