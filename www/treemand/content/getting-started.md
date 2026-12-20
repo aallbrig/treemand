@@ -5,7 +5,7 @@ description: "Run treemand on git, kubectl or any CLI: print a command tree, exp
 
 # Getting started
 
-**Install first:** follow [Installation](/installation/) for your system, then
+**Install first:** follow [Installation](../installation/) for your system, then
 check it works with `treemand version`.
 
 ## Explore any CLI
