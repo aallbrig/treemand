@@ -10,7 +10,7 @@ Generate shell completion scripts for bash, zsh, fish, or PowerShell. Once set
 up, pressing `Tab` after `treemand` suggests CLIs you've already explored from
 the cache.
 
-{{< demo src="demos/cmd_completion.gif" alt="treemand completion demo" width="900" height="420" >}}
+{{< demo src="demos/cmd_completion.gif" alt="treemand completion demo" width="900" height="510" >}}
 
 ## Setup
 

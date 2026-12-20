@@ -176,6 +176,12 @@ kbd { background: var(--code-bg); border: 1px solid var(--border); border-bottom
 
 /* Demo GIFs: width and height attributes reserve the space; scale to the column. */
 .demo-img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 6px; }
+/* A command demo keeps its text at 12px (the shortcode's min-width) and scrolls
+   sideways in a column narrower than that, as on a phone. */
+.demo-frame { overflow-x: auto; border-radius: 6px; margin: 1rem 0 .25rem; }
+.demo-frame .demo-img { max-width: none; }
+.demo-hint { display: none; margin: 0 0 1rem; font-size: .85rem; }
+@media (max-width: 700px) { .demo-hint { display: block; } }
 
 /* Badge images: the height attribute plus auto width keep their space reserved. */
 .badges img { height: 20px; width: auto; }

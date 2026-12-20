@@ -11,7 +11,7 @@ and integration with other tools, as one HTML page to share, as Markdown for a
 README or wiki, as a Mermaid diagram of its commands, or as a usage spec
 that generates completions, docs and man pages.
 
-{{< demo src="demos/cmd_output.gif" alt="treemand JSON/YAML output demo" width="900" height="420" >}}
+{{< demo src="demos/cmd_output.gif" alt="treemand JSON/YAML output demo" width="900" height="510" >}}
 
 ## Usage
 

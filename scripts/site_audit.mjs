@@ -179,6 +179,14 @@ const pageChecks = () => {
       if (squeezed) bad("narrow-table", `cell ${squeezed.clientWidth}px wide: "${squeezed.textContent.trim().slice(0, 30)}" in ${label}`);
     }
   }
+  // A terminal recording must stay readable once scaled to the column: its text
+  // (data-text-px at the GIF's own width) renders at 12px or more, the floor
+  // scripts/demos/check.sh holds the desktop column to.
+  for (const img of document.querySelectorAll("img[data-text-px]")) {
+    if (!vis(img)) continue;
+    const px = Number(img.dataset.textPx) * img.getBoundingClientRect().width / Number(img.getAttribute("width"));
+    if (px < 12) bad("demo-text-size", `${img.getAttribute("src")} text renders at ${px.toFixed(1)}px`);
+  }
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
