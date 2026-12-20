@@ -6,7 +6,7 @@ LDFLAGS := -X '$(MODULE).Version=$(VERSION)' \
            -X '$(MODULE).Commit=$(COMMIT)' \
            -X '$(MODULE).BuildDate=$(DATE)'
 
-.PHONY: build install test lint clean
+.PHONY: build install test lint clean demos
 
 ## dev: run tests and install locally (fast dev loop)
 dev: test install
@@ -26,13 +26,9 @@ test:
 lint:
 	golangci-lint run ./cli/treemand/...
 
-## demo: record all VHS tapes and produce dist/demo.mp4
-demo:
-	sh scripts/record-demo.sh
-
-## demo-clean: remove recorded segments and final video
-demo-clean:
-	rm -rf demos/segments dist/demo.mp4
+## demos: record and check every site demo (see task demos)
+demos:
+	sh scripts/demos/record.sh
 
 ## clean: remove built binary
 clean:

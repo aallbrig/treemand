@@ -61,7 +61,7 @@ func runConfigView(cmd *cobra.Command, args []string) error {
 
 	out := cmd.OutOrStdout()
 	if cfgPath != "" {
-		fmt.Fprintf(out, "# Config file: %s\n\n", cfgPath)
+		fmt.Fprintf(out, "# Config file: %s\n\n", homeRelative(cfgPath))
 	} else {
 		fmt.Fprintln(out, "# No config file found (using defaults)")
 	}
@@ -96,7 +96,7 @@ func runConfigValidate(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	fmt.Fprintf(out, "Config file: %s\n", cfgPath)
+	fmt.Fprintf(out, "Config file: %s\n", homeRelative(cfgPath))
 
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {
@@ -164,7 +164,7 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 	if err := settings.Set(key, value); err != nil {
 		return configKeyError(err, "Run 'treemand config set --help' for the accepted values.")
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Set %s = %s in %s\n", key, value, settings.Path)
+	fmt.Fprintf(cmd.OutOrStdout(), "Set %s = %s in %s\n", key, value, homeRelative(settings.Path))
 	return nil
 }
 

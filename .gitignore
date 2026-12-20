@@ -39,8 +39,7 @@ www/treemand/public/
 www/treemand/.hugo_build.lock
 
 # Demo video artifacts
-demos/segments/
-dist/demo.mp4
+dist/demos/
 
 # Dev loop runtime state, worktrees and screenshots
 /.loop/

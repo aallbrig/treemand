@@ -1,5 +1,5 @@
 {{- /* Install channels per OS from data/install.yaml. Every panel is plain HTML, so the page works without JavaScript; install.js adds OS detection, the manual switch and copy buttons. */ -}}
-{{- $data := .Site.Data.install -}}
+{{- $data := hugo.Data.install -}}
 <div class="install-picker" id="install-picker">
   <div class="os-switch" id="os-switch" role="group" aria-label="Show install steps for" hidden>
     {{- range $data.os }}

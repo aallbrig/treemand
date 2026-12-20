@@ -660,6 +660,7 @@ tasks:
       - task: measure:gate:test
       - task: fuzz:test
       - task: channels:test
+      - task: demos:test
       - task: fuzz:smoke
       - task: dev:check
       - task: dev:test
@@ -796,26 +797,15 @@ tasks:
 
   # ── demo ─────────────────────────────────────────────────────────────────
 
-  demo:
-    desc: Record all VHS tapes and produce dist/demo.mp4
+  demos:
+    desc: "Record and check every site demo (home and per-command GIFs) from a tagged build with an empty HOME: task demos [-- home cmd_tree ...]"
     cmds:
-      - sh scripts/record-demo.sh
+      - sh scripts/demos/record.sh {{.CLI_ARGS}}
 
-  demo-subcmds:
-    desc: Record per-subcommand VHS tapes into www/treemand/static/demos/
+  demos:test:
+    desc: Test the demo checks (empty first frame, leaked path, untagged version, readable size) on fixture frames
     cmds:
-      - sh scripts/record-subcmd-gifs.sh
-
-  demo-all:
-    desc: Record full demo video and all per-subcommand GIFs
-    cmds:
-      - task: demo
-      - task: demo-subcmds
-
-  demo-clean:
-    desc: Remove recorded demo segments, final video, and subcmd GIFs
-    cmds:
-      - rm -rf demos/segments dist/demo.mp4 www/treemand/static/demos/*.gif
+      - dash scripts/demos/check_test.sh
 
   # ── website ──────────────────────────────────────────────────────────────
 

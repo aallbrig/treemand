@@ -1,31 +1,25 @@
-# Demo: treemand cache — list and clear the discovery cache
+# Demo: treemand cache - list and clear cached discovery results
 Require treemand
 
 Source demos/subcmds/_settings.tape
-Output www/treemand/static/demos/cmd_cache.gif
 
 Hide
 Type "clear"
 Enter
-# Populate the cache with a quick discovery
-Type "treemand --depth=1 git > /dev/null 2>&1"
+Type "treemand --depth=1 git > /dev/null && treemand --depth=1 go > /dev/null"
+Enter
+Sleep 4s
+Type "clear"
+Enter
+Type "treemand cache list"
+Enter
+Sleep 1s
+Show
+Sleep 2s
+
+Type "treemand cache clear go"
 Enter
 Sleep 2s
-Show
-
-# Show cached entries
 Type "treemand cache list"
 Enter
 Sleep 3s
-
-# Clear a specific entry
-Type "treemand cache clear git"
-Enter
-Sleep 2s
-
-# Verify it is gone
-Type "treemand cache list"
-Enter
-Sleep 2s
-
-Sleep 500ms

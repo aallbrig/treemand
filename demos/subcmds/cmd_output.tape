@@ -1,27 +1,20 @@
-# Demo: treemand --output=json/yaml — machine-readable output
+# Demo: --output - JSON and YAML for scripts and agents
 Require treemand
 
 Source demos/subcmds/_settings.tape
-Output www/treemand/static/demos/cmd_output.gif
 
 Hide
 Type "clear"
 Enter
+Type "treemand --output=json --depth=1 git | head -14"
+Enter
+Sleep 3s
 Show
-
-# JSON output (truncated for readability)
-Type "treemand --output=json --depth=1 git | head -30"
-Enter
-Sleep 4s
-
-# Extract subcommand names with jq
-Type "treemand --output=json --depth=1 git | jq '[.children[].name]'"
-Enter
 Sleep 3s
 
-# YAML output
-Type "treemand --output=yaml --depth=1 git | head -20"
+Type "treemand --output=json --depth=1 git | jq -c '[.children[].name][:8]'"
 Enter
 Sleep 3s
-
-Sleep 500ms
+Type "treemand --output=yaml --depth=1 git | head -8"
+Enter
+Sleep 3s

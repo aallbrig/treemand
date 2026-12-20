@@ -71,64 +71,31 @@ task fix          # auto-fix formatting and lint issues
 
 Makefile targets mirror the Taskfile and remain available (`make dev`, `make test`, etc.).
 
-## Recording Demo Videos
+## Recording Demos
 
-The project uses [VHS](https://github.com/charmbracelet/vhs) to produce demo GIFs.
-Tape files live in `demos/`; the CI workflow re-records when relevant source files change.
-
-### Prerequisites
-
-- [VHS](https://github.com/charmbracelet/vhs) (`go install github.com/charmbracelet/vhs@latest`)
-- `ffmpeg` (bundled with most VHS installs, or install separately)
-- `treemand` on `$PATH` (run `task install` first)
-- `git` on `$PATH` (used as the target CLI in most demos)
-
-### Recording All Features
+The site's demo GIFs are recorded with [VHS](https://github.com/charmbracelet/vhs)
+from the tapes in `demos/` (`home.tape` for the home page, `subcmds/cmd_*.tape`
+for the command pages). One program records them all:
 
 ```bash
-task install         # ensure treemand is up to date
-task demo            # records all segments and produces dist/demo.mp4
-task demo-subcmds    # records per-subcommand GIFs → www/treemand/static/demos/
-task demo-all        # records both the full video and all subcmd GIFs
+task demos                    # every demo
+task demos -- home cmd_tree   # just these
 ```
 
-The full video is written to `dist/demo.mp4`. Per-subcommand GIFs land in
-`www/treemand/static/demos/` and are served by the Hugo documentation site.
-
-### Re-recording a Single Segment
-
-```bash
-vhs demos/03_filter_exclude.tape
-```
-
-This writes the segment to `demos/segments/03_filter_exclude.mp4`. Re-run `task demo` to rebuild the full video.
-
-### Adding a New Feature Demo
-
-1. Create `demos/NN_<name>.tape` following the numbering and pattern of
-   existing tapes (source `_settings.tape`, print an ANSI banner label, run demo commands)
-2. Add the feature to `docs/FEATURES.md`
-3. Run `task demo` to verify the segment records correctly
-
-### Cleaning Up
-
-```bash
-task demo-clean    # removes demos/segments/, dist/demo.mp4, and subcmd GIFs
-```
-
-### CI
-
-The demo GitHub Actions workflow (`.github/workflows/demo.yml`) triggers on
-pushes that touch `cli/**`, `demos/**`, `scripts/record-demo.sh`, `Makefile`,
-or `Taskfile.yml`. It can also be triggered manually via `workflow_dispatch`.
+It builds treemand at the newest release tag, records with an empty `HOME`,
+config and cache, then checks each recording (no empty first frame, no local
+path, no untagged version, text readable at the page width) before copying it
+into `www/treemand/static/`. Frames and GIFs stay in `dist/demos/` for review.
+It needs `go`, `git` and VHS v2 (`go install github.com/charmbracelet/vhs/v2@latest`).
+The `.github/workflows/demo.yml` workflow runs the same program on pushes to
+`main` and commits the result. The `treemand-demos` skill covers when to
+re-record and how to review the frames.
 
 ## Project Structure
 
 ```
 cli/treemand/       Go source (commands, TUI, rendering, config, cache)
-demos/              VHS tape files for demo video
-  _settings.tape    Shared VHS settings
-  01_*.tape         Feature segment tapes (numbered for ordering)
+demos/              VHS tapes for the site's demo GIFs (task demos)
 docs/               Feature docs and design documents
 scripts/            Utility scripts (hooks, demo recording)
 www/treemand/       Hugo documentation site
