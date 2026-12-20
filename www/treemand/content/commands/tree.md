@@ -10,7 +10,7 @@ weight: 1
 color-coded tree. Point it at anything: `git`, `kubectl`, `docker`, `aws`, your
 own tools.
 
-{{< demo src="demos/cmd_tree.gif" alt="treemand tree demo" width="900" height="420" >}}
+{{< demo src="demos/cmd_tree.gif" alt="treemand tree demo" width="900" height="510" >}}
 
 ## Basic usage
 

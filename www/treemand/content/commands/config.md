@@ -8,7 +8,7 @@ weight: 5
 
 Manage treemand's optional YAML configuration file without opening it manually.
 
-{{< demo src="demos/cmd_config.gif" alt="treemand config demo" width="900" height="420" >}}
+{{< demo src="demos/cmd_config.gif" alt="treemand config demo" width="900" height="510" >}}
 
 ## Commands
 

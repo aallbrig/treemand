@@ -1,2 +1,7 @@
-{{- /* Image from static/, resolved against baseURL. Pass width and height (the file's pixel size) so the browser reserves space before it loads. */ -}}
-<img class="demo-img" src="{{ .Get "src" | relURL }}" alt="{{ .Get "alt" }}" width="{{ .Get "width" }}" height="{{ .Get "height" }}" loading="lazy" decoding="async">
+{{- /* A command page's terminal recording from static/, resolved against baseURL. Pass width and height (the file's pixel size) so the browser reserves space before it loads. text-px is the recording's FontSize (demos/subcmds/_settings.tape): the frame keeps the GIF wide enough for that text to render at 12px (the audit's demo-text-size rule) and scrolls sideways in a narrower column. */ -}}
+{{- $w := .Get "width" | int -}}
+{{- $px := .Get "text-px" | default 17 | int -}}
+<div class="demo-frame" tabindex="0" role="region" aria-label="{{ .Get "alt" }} (scrolls sideways on narrow screens)">
+<img class="demo-img" src="{{ .Get "src" | relURL }}" alt="{{ .Get "alt" }}" width="{{ $w }}" height="{{ .Get "height" }}" data-text-px="{{ $px }}" style="min-width: {{ math.Ceil (div (mul $w 12.0) $px) }}px" loading="lazy" decoding="async">
+</div>
+<p class="demo-hint muted">Scroll sideways to see the whole recording.</p>

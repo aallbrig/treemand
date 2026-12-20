@@ -12,7 +12,8 @@
 #   - a frame shows a home, runner or temporary path, or $DEMO_CHECK_HOME;
 #   - a frame shows an untagged version (git describe suffix, dirty, dev);
 #   - its text is too small or too narrow: the font must render at 12px or
-#     more at the page's 796px column, with 80 columns or more.
+#     more in the column the page shows it in (796px on the home page, 662px
+#     on a command page, under demos/subcmds/), with 80 columns or more.
 # Exit 0 when the demo passes, 1 when it fails (each reason on stderr),
 # 2 on a usage error.
 set -eu
@@ -63,11 +64,18 @@ settings() {
 }
 # shellcheck disable=SC2046 # three numbers, split on purpose
 set -- $(settings)
-size=$(awk -v f="$1" -v w="$2" -v p="$3" 'BEGIN {
+# The width the page draws the GIF at on a 1280px desktop: main's 796px
+# column, or a command page's docs column between its sidebar and outline.
+# The site audit's demo-text-size rule measures the real pages.
+case $tape in
+  */subcmds/*) column=662 ;;
+  *) column=796 ;;
+esac
+size=$(awk -v f="$1" -v w="$2" -v p="$3" -v c="$column" 'BEGIN {
   if (f <= 0 || w <= 0) { print "unset"; exit }
-  shown = f * (w > 796 ? 796 / w : 1)
+  shown = f * (w > c ? c / w : 1)
   cols = int((w - 2 * p) / (f * 0.6))
-  if (shown < 12) printf "font renders at %.1fpx in the 796px column (FontSize %d, Width %d); needs 12px\n", shown, f, w
+  if (shown < 12) printf "font renders at %.1fpx in the %dpx column (FontSize %d, Width %d); needs 12px\n", shown, c, f, w
   else if (cols < 80) printf "%d columns (FontSize %d, Width %d); needs 80\n", cols, f, w
 }')
 case $size in

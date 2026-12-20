@@ -29,7 +29,7 @@ The site shows VHS recordings of real treemand sessions: `www/treemand/static/de
 | first frame empty (fewer than 2 lines besides a bare prompt) | a GIF that has not looped yet shows its first frame: an empty box reads as broken | type the first command and wait for its output between `Hide` and `Show` |
 | a local path (`/Users/`, `/home/`, `/tmp/`, `/var/folders/`, the recorder's `$HOME` ...) | leaks who recorded it and looks unpolished | avoid commands that print absolute paths (`config path`); treemand shows home paths as `~/...` |
 | an untagged version (`-g<hash>`, `-dirty`, `dev`) | the page promises released behaviour | record through `task demos`, never with a dev build on `PATH` |
-| text too small or too narrow (under 12px at the page's 796px column, or under 80 columns) | unreadable on the page; output wraps mid-word | keep `FontSize`/`Width` in `demos/subcmds/_settings.tape` (14/900) or `home.tape` (16/1000) |
+| text too small or too narrow (under 12px in the column the page shows it in: 796px home, 662px command page; or under 80 columns) | unreadable on the page; output wraps mid-word | keep `FontSize`/`Width` in `demos/subcmds/_settings.tape` (17/900, for the 662px docs column) or `home.tape` (16/1000); the page `height` attributes match the tape |
 
 ## Review the frames
 
