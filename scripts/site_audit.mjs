@@ -422,7 +422,8 @@ async function siteScenarios() {
   const r = await evalv(p, `(async () => {
     window.__copied = null;
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } });
-    const pres = [...document.querySelectorAll("main pre")];
+    // An example's output (.no-copy) is shown, not copied.
+    const pres = [...document.querySelectorAll("main pre")].filter((pre) => !pre.closest(".no-copy"));
     const btn = document.querySelector("main .copy-btn");
     if (!btn) return { pres: pres.length, buttons: 0 };
     btn.click();

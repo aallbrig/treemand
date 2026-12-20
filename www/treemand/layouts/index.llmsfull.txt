@@ -8,11 +8,16 @@
 
 This file joins the Markdown source of every treemand docs page. Map: {{ "llms.txt" | absURL }}
 {{ range $pages }}
+{{- $md := .RawContent -}}
+{{- range $id, $ex := hugo.Data.examples -}}
+{{- $out := (resources.Get (printf "examples/%s.txt" $id)).Content -}}
+{{- $md = replace $md (printf "{{< example %q >}}" $id) (printf "```bash\ntreemand %s\n```\n\nOutput:\n\n```text\n%s```" (delimit $ex.args " ") $out) -}}
+{{- end }}
 ---
 
 # {{ .Title }}
 
 Source: {{ .Permalink }}
 
-{{ .RawContent | replaceRE `\{\{<\s*release 0 "date"\s*>\}\}` ($latest.Date.Format "2006-01-02") | replaceRE `\{\{<\s*release 1\s*>\}\}` $previous.Title | replaceRE `\{\{<\s*release\s*>\}\}` $latest.Title | replaceRE `\{\{<\s*install\s*>\}\}` "(The install channels per OS are listed at https://treemand.dev/installation/.)" | replaceRE `\{\{<\s*demo [^>]*alt="([^"]*)"[^>]*>\}\}` "(Animated demo: $1.)" }}
+{{ $md | replaceRE `\{\{<\s*release 0 "date"\s*>\}\}` ($latest.Date.Format "2006-01-02") | replaceRE `\{\{<\s*release 1\s*>\}\}` $previous.Title | replaceRE `\{\{<\s*release\s*>\}\}` $latest.Title | replaceRE `\{\{<\s*install\s*>\}\}` "(The install channels per OS are listed at https://treemand.dev/installation/.)" | replaceRE `\{\{<\s*demo [^>]*alt="([^"]*)"[^>]*>\}\}` "(Animated demo: $1.)" }}
 {{ end }}

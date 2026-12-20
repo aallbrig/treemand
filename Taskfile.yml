@@ -718,6 +718,12 @@ tasks:
       - sh scripts/check_task_refs.sh
       - sh scripts/community_check.sh
 
+  site:examples:
+    desc: Regenerate the real output the docs show under each example (www/treemand/data/examples.yaml -> www/treemand/assets/examples/) from a fresh build
+    dir: cli/treemand
+    cmds:
+      - go test ./e2e -run TestSiteExamples -count=1 -update-examples
+
   site:audit:
     desc: Build and serve the site, then check every page at desktop and mobile sizes (SEO tags, accessibility, contrast, layout shift, console errors); needs hugo, node and Chrome
     cmds:

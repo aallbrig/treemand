@@ -1,0 +1,7 @@
+# Commands the docs show together with their real output ({{< example "id" >}}).
+# Each runs as `treemand <args>` against treemand itself, so the output does not
+# depend on which other CLIs a machine has. The output is generated, never typed:
+# assets/examples/<id>.txt is written and checked by TestSiteExamples in
+# cli/treemand/e2e. Regenerate with `task site:examples`.
+tree:
+  args: [--depth=1, treemand]
