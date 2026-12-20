@@ -537,6 +537,68 @@ async function docsScenarios() {
 }
 await docsScenarios();
 
+// ── Page outline: on wide screens it marks the section in view as the reader
+// scrolls (#384); below the outline's breakpoint a collapsed "On this page"
+// menu holds the same entries and closes when one is picked.
+async function outlineScenarios() {
+  const url = new URL("reference/", BASE).href;
+  const fail = (detail) => add(url, "-", "docs-outline", detail);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const p = await newPage();
+  const ev = async (expression) => (await p.send("Runtime.evaluate", { returnByValue: true, awaitPromise: true, expression })).result.value;
+  await p.send("Page.enable");
+  await p.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await p.send("Page.navigate", { url });
+  await wait(900);
+  const current = `[...document.querySelectorAll(".docs-toc a[aria-current]")].map((a) => a.getAttribute("href"))`;
+  const target = await ev(`(() => {
+    const links = [...document.querySelectorAll(".docs-toc a")];
+    const a = links[Math.min(4, links.length - 1)];
+    const h = a && document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!h) return null;
+    h.scrollIntoView({ block: "start" });
+    return a.getAttribute("href");
+  })()`);
+  await wait(400);
+  if (!target) fail("the outline has too few entries to test scrolling");
+  else {
+    const got = await ev(current);
+    if (got.length !== 1 || got[0] !== target) fail(`after scrolling to ${target} the outline marks ${got.join(" ") || "nothing"}`);
+  }
+  await ev(`window.scrollTo(0, document.documentElement.scrollHeight)`);
+  await wait(400);
+  const last = await ev(`(() => { const v = [...document.querySelectorAll(".docs-toc a")].filter((a) => a.offsetParent); return v[v.length - 1]?.getAttribute("href"); })()`);
+  const atEnd = await ev(current);
+  if (atEnd.length !== 1 || atEnd[0] !== last) fail(`at the end of the page the outline marks ${atEnd.join(" ") || "nothing"}, want ${last}`);
+
+  for (const width of [390, 900]) {
+    await p.send("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: width < 600 });
+    await p.send("Page.navigate", { url });
+    await wait(900);
+    const m = await ev(`(async () => {
+      const menu = document.querySelector("details.docs-toc-menu");
+      if (!menu || !menu.offsetHeight) return { missing: true };
+      const label = menu.querySelector("summary")?.textContent.trim();
+      const wasOpen = menu.open;
+      menu.querySelector("summary").click();
+      const links = [...menu.querySelectorAll("a")];
+      const a = links[Math.min(3, links.length - 1)];
+      const shown = !!a?.offsetHeight;
+      a?.click();
+      await new Promise((r) => setTimeout(r, 300));
+      return { label, wasOpen, shown, count: links.length, closed: !menu.open, hash: location.hash, href: a?.getAttribute("href") };
+    })()`);
+    if (m.missing) { fail(`no visible "On this page" menu at ${width}px`); continue; }
+    if (m.label !== "On this page") fail(`menu at ${width}px is labelled "${m.label}"`);
+    if (m.wasOpen) fail(`"On this page" starts open at ${width}px`);
+    if (!m.shown || m.count < 2) fail(`"On this page" at ${width}px shows ${m.count} entries after opening`);
+    if (m.hash !== m.href) fail(`picking ${m.href} at ${width}px went to "${m.hash}"`);
+    if (!m.closed) fail(`"On this page" stays open after picking an entry at ${width}px`);
+  }
+  p.close();
+}
+await outlineScenarios();
+
 // ── Search: Ctrl+K opens the dialog, and a query finds the page about it in the top 3
 async function searchScenarios() {
   const url = new URL("getting-started/", BASE).href;
