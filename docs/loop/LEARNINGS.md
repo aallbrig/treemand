@@ -115,3 +115,6 @@ The 400ms wall-clock assert #346 reported was removed by 28dde88 (the call log i
 
 ### Cycle 113 - 2026-12-20 - released - #370 v0.27.1
 `task demos` (#598) records every site demo from a tagged build with an empty HOME, and `scripts/demos/check.sh` gates them on the VHS text output (`Output x.txt`): frames are separated by exactly 80 `─`, and a TUI's own rules span the terminal, so compare whole lines. macOS awk compares strings by collation, so `─` lines of any length looked equal until `LC_ALL=C`. VHS v2 needs no ttyd, but its module is `charm.land/vhs/v2`. The GitHub path failed the post-merge Demos run (fixed in #599). A workflow-only change misses the path filter, so prove it with `gh workflow run`. Homebrew Hugo 0.172 removed `.Site.Data`, so use `hugo.Data`.
+
+### Cycle 114 - 2026-12-20 - idle - #371
+The blocking issue (#370) had already met every done-when of #371: the home tape, its caption and a 319 KB GIF. Check the done-when against `main` before planning, and when a blocker has already delivered the work, close the dependent issue with evidence instead of shipping an empty change.
