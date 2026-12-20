@@ -83,7 +83,40 @@
     <div class="search-head"><div id="search" data-base="{{ "pagefind/" | relURL }}"></div><button type="button" class="search-close" id="search-close">Esc</button></div>
   </dialog>
   <main id="main">{{ block "main" . }}{{ end }}</main>
-  <footer><p>MIT License · <a href="https://github.com/aallbrig/treemand">GitHub</a> · {{ with partial "release" 0 }}Latest release <a href="{{ "changelog/" | relURL }}#{{ .File.ContentBaseName | replaceRE `\.` "-" }}">{{ .Title }}</a> · {{ end }}<a href="{{ "changelog/" | relURL }}">Changelog</a></p></footer>
+  {{- $repo := "https://github.com/aallbrig/treemand" }}
+  <footer>
+    <nav class="footer-cols" aria-label="Footer">
+      <div class="footer-col">
+        <h2>Docs</h2>
+        <ul>
+          <li><a href="{{ "getting-started/" | relURL }}">Getting started</a></li>
+          <li><a href="{{ "installation/" | relURL }}">Installation</a></li>
+          <li><a href="{{ "reference/" | relURL }}">Reference</a></li>
+          <li><a href="{{ "commands/" | relURL }}">Commands</a></li>
+          <li><a href="{{ "try/" | relURL }}">Try it</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Project</h2>
+        <ul>
+          <li><a href="{{ "changelog/" | relURL }}">Changelog</a></li>
+          <li><a href="{{ $repo }}/releases">Releases</a></li>
+          <li><a href="{{ $repo }}/blob/main/SECURITY.md">Security policy</a></li>
+          <li><a href="{{ $repo }}/blob/main/LICENSE">MIT License</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Community</h2>
+        <ul>
+          <li><a href="{{ $repo }}">GitHub</a></li>
+          <li><a href="{{ $repo }}/issues">Issues</a></li>
+          <li><a href="{{ $repo }}/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="{{ $repo }}/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a></li>
+        </ul>
+      </div>
+    </nav>
+    <p class="footer-meta">treemand{{ with partial "release" 0 }} <a class="footer-version" href="{{ "changelog/" | relURL }}#{{ .File.ContentBaseName | replaceRE `\.` "-" }}">{{ .Title }}</a>{{ end }}</p>
+  </footer>
   {{- with partial "asset" "site.js" }}
   <script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
   {{- end }}
