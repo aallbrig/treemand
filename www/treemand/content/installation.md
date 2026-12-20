@@ -70,12 +70,18 @@ sha256sum --check --ignore-missing checksums.txt
 
 ## Build from source
 
-Requires Go 1.26+. To install the latest release without a checkout, run `go install github.com/aallbrig/treemand/cli/treemand@latest`. To build the current source:
+Both ways need Go 1.26 or newer and put `treemand` in `$GOPATH/bin` (usually `~/go/bin`; `%GOPATH%\bin` on Windows), so that directory needs to be on your `PATH`. The latest release, without a checkout:
+
+```bash
+go install github.com/aallbrig/treemand/cli/treemand@latest
+```
+
+Unreleased code from a checkout of `main`:
 
 ```bash
 git clone https://github.com/aallbrig/treemand.git
 cd treemand/cli/treemand
-go build -o treemand .
+go install .
 ```
 
 ## Shell completions

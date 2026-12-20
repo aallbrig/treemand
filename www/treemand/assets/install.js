@@ -8,6 +8,7 @@
 
   var panels = Array.prototype.slice.call(picker.querySelectorAll(".os-panel"));
   var buttons = Array.prototype.slice.call(picker.querySelectorAll(".os-btn"));
+  var outline = Array.prototype.slice.call(document.querySelectorAll(".docs-toc li[data-os]"));
   var detectedNote = document.getElementById("os-detected");
   var names = { macos: "macOS", linux: "Linux", windows: "Windows" };
   var KEY = "treemand.os";
@@ -33,11 +34,13 @@
     document.documentElement.dataset.os = os;
     panels.forEach((p) => { p.hidden = p.dataset.os !== os; });
     buttons.forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.os === os)); });
+    outline.forEach((li) => { li.hidden = li.dataset.os !== os; });
     if (byUser) remember(os);
   }
 
   var detected = detect();
-  var fromHash = (window.location.hash || "").replace("#", "");
+  // "#macos" or a channel link such as "#macos-homebrew" picks that system.
+  var fromHash = (window.location.hash || "").replace("#", "").split("-")[0];
   var initial = known(fromHash) ? fromHash : known(stored()) ? stored() : known(detected) ? detected : "linux";
 
   document.getElementById("os-switch").hidden = false;
@@ -105,6 +108,9 @@
       clearTimeout(timer);
       timer = setTimeout(() => { button.textContent = label; button.classList.remove("done"); }, 2000);
     });
-    box.appendChild(button);
+    var bar = document.createElement("div");
+    bar.className = "code-bar";
+    bar.appendChild(button);
+    box.prepend(bar);
   });
 })();

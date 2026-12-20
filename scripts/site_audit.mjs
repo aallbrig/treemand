@@ -232,6 +232,15 @@ const pageChecks = () => {
     if (!hrefs.some((h) => /SECURITY\.md$/.test(h))) bad("footer", "no link to SECURITY.md");
     if (foot.scrollWidth > foot.clientWidth + 1) bad("footer", `scrolls sideways (${foot.scrollWidth}px in ${foot.clientWidth}px)`);
   }
+  // A copy button never sits on the code it copies, however long the lines.
+  for (const btn of document.querySelectorAll(".copy-btn")) {
+    const pre = btn.closest(".copyable, .cmd")?.querySelector("pre");
+    if (!vis(btn) || !pre) continue;
+    const a = btn.getBoundingClientRect();
+    const b = pre.getBoundingClientRect();
+    if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+      bad("copy-clear", `the copy button covers "${pre.textContent.trim().split("\n")[0].slice(0, 40)}"`);
+  }
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
@@ -282,6 +291,8 @@ async function installPageScenarios() {
     visible: [...document.querySelectorAll(".os-panel")].filter((x) => !x.hidden).map((x) => x.dataset.os),
     pressed: [...document.querySelectorAll(".os-btn")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.os),
     switchShown: !document.getElementById("os-switch").hidden,
+    outline: [...document.querySelectorAll(".docs-toc li[data-os]")].filter((x) => !x.hidden).map((x) => x.dataset.os),
+    channels: [...document.querySelectorAll(".docs-toc li[data-os]:not([hidden]) li a")].map((a) => [a.textContent, !!document.getElementById(a.hash.slice(1))]),
     note: document.getElementById("os-detected").hidden ? "" : document.getElementById("os-detected").textContent,
   })` }).then((r) => r.result.value);
   async function open(ua, { hash = "", jsOff = false, keepStorage = false } = {}) {
@@ -308,6 +319,8 @@ async function installPageScenarios() {
     const st = await state(p);
     expect(`${name} browser shows its own panel`, st.visible, [os]);
     expect(`${name} browser marks its button pressed`, st.pressed, [os]);
+    expect(`${name} browser outlines only its own channels`, st.outline, [os]);
+    if (st.channels.length < 2 || st.channels.some(([, there]) => !there)) add(url, "-", "install-page", `${name} outline channels: ${JSON.stringify(st.channels)}`);
     if (!st.switchShown) add(url, "-", "install-page", "the OS switch is hidden although JavaScript ran");
     if (!st.note.includes(name)) add(url, "-", "install-page", `no 'we think you are on ${name}' note: "${st.note}"`);
     p.close();
@@ -333,6 +346,9 @@ async function installPageScenarios() {
   // The URL hash is shareable and beats detection.
   p = await open("linux", { hash: "#macos" });
   expect("#macos selects macOS on a Linux browser", (await state(p)).visible, ["macos"]);
+  p.close();
+  p = await open("linux", { hash: "#macos-homebrew" });
+  expect("a channel link (#macos-homebrew) selects macOS on a Linux browser", (await state(p)).visible, ["macos"]);
   p.close();
 
   // Without JavaScript every panel is visible and the switch stays hidden.
@@ -411,7 +427,7 @@ async function siteScenarios() {
     if (!btn) return { pres: pres.length, buttons: 0 };
     btn.click();
     await new Promise((res) => setTimeout(res, 100));
-    const code = btn.parentElement.querySelector("code").textContent.replace(/\\n$/, "");
+    const code = btn.closest(".copyable").querySelector("code").textContent.replace(/\\n$/, "");
     return { pres: pres.length, buttons: document.querySelectorAll("main .copy-btn").length, copied: window.__copied, code, label: btn.textContent };
   })()`);
   if (r.pres === 0) fail("no code blocks on the page used for the copy check");

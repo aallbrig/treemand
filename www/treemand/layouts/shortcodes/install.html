@@ -7,11 +7,11 @@
     {{- end }}
   </div>
   <p class="os-detected" id="os-detected" role="status" hidden></p>
-  {{- range $data.os }}
+  {{- range $data.os }}{{ $os := .id }}
   <section class="os-panel" id="install-{{ .id }}" data-os="{{ .id }}" aria-labelledby="install-{{ .id }}-title">
     <h2 id="install-{{ .id }}-title">{{ .name }}</h2>
     {{- range .channels }}
-    <article class="channel{{ if .recommended }} recommended{{ end }}">
+    <article class="channel{{ if .recommended }} recommended{{ end }}" id="{{ $os }}-{{ urlize .title }}">
       <h3>{{ .title }}{{ if .recommended }} <span class="tag">Recommended</span>{{ end }}</h3>
       {{- with .note }}<p>{{ . | markdownify }}</p>{{ end }}
       <div class="cmd"><pre tabindex="0"><code>{{ delimit .commands "\n" }}</code></pre></div>

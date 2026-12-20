@@ -265,9 +265,10 @@ tasks:
       - sh scripts/channels_check.sh
 
   channels:test:
-    desc: Test the install-channel check offline
+    desc: Test the install-channel check, and run the Installation page's release-binary steps as written, offline
     cmds:
       - dash scripts/channels_check_test.sh
+      - dash scripts/install_steps_test.sh
 
   release:test:
     desc: Test the release scripts (planner, run polling, PR release-note check, release notes and changelog entry, tagging); task shell:check lints them

@@ -1,0 +1,10 @@
+{{- /* Outline entries for the install picker (data/install.yaml): one per OS with its channels. docs-layout puts them first in the page outline; install.js hides the other systems' entries. */ -}}
+{{- range hugo.Data.install.os }}{{ $os := .id }}
+<li data-os="{{ $os }}"><a href="#install-{{ $os }}">{{ .name }}</a>
+<ul>
+{{- range .channels }}
+<li><a href="#{{ $os }}-{{ urlize .title }}">{{ .title }}</a></li>
+{{- end }}
+</ul>
+</li>
+{{- end -}}
