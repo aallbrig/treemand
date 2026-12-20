@@ -16,7 +16,7 @@ The site shows VHS recordings of real treemand sessions: `www/treemand/static/de
 ## Record
 
 - `task demos` records every demo; `task demos -- home cmd_tree` records just those (a name is a tape's base name).
-- It needs `go`, `git` (with tags: `git fetch --tags`) and VHS v2 (`go install github.com/charmbracelet/vhs/v2@latest`, or `brew install vhs`). The completion demo also needs `zsh`.
+- It needs `go`, `git` (with tags: `git fetch --tags`) and VHS v2 (`go install charm.land/vhs/v2@latest`, or `brew install vhs`). The completion demo also needs `zsh`.
 - What it does, so you need not reproduce it by hand: it builds treemand with the newest `cli/treemand/v*` tag as its version, puts it first on `PATH`, points `HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` at an empty temporary directory (reset before each tape), unsets `TREEMAND_*` and `NO_COLOR`, and writes each GIF and its text frames to `dist/demos/`.
 - Only when every recording passes its checks does it copy the GIFs into `www/treemand/static/`. A failure prints `demo-check: <name>: <reason>` and publishes nothing.
 

@@ -41,7 +41,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg zsh jq
           curl -fsSL https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.x86_64 -o /tmp/ttyd
           sudo install /tmp/ttyd /usr/local/bin/ttyd
-          go install github.com/charmbracelet/vhs/v2@v2.0.1
+          go install charm.land/vhs/v2@v2.0.1
 
       # The same program as task demos: builds treemand at the newest tag,
       # records every site demo with an empty HOME and checks each one.

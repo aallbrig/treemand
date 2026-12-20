@@ -86,7 +86,7 @@ It builds treemand at the newest release tag, records with an empty `HOME`,
 config and cache, then checks each recording (no empty first frame, no local
 path, no untagged version, text readable at the page width) before copying it
 into `www/treemand/static/`. Frames and GIFs stay in `dist/demos/` for review.
-It needs `go`, `git` and VHS v2 (`go install github.com/charmbracelet/vhs/v2@latest`).
+It needs `go`, `git` and VHS v2 (`go install charm.land/vhs/v2@latest`).
 The `.github/workflows/demo.yml` workflow runs the same program on pushes to
 `main` and commits the result. The `treemand-demos` skill covers when to
 re-record and how to review the frames.
