@@ -1,0 +1,6 @@
+{{- /* The version of a release, newest first: {{< release >}} is the latest,
+  {{< release 1 >}} the one before; {{< release 0 "date" >}} is its date. */ -}}
+{{- $n := int (.Get 0 | default 0) -}}
+{{- with partial "release" $n -}}
+{{- if eq ($.Get 1) "date" }}{{ .Date.Format "2006-01-02" }}{{ else }}{{ .Title }}{{ end -}}
+{{- end -}}

@@ -1,3 +1,5 @@
+{{- $latest := partial "release" 0 -}}
+{{- $previous := partial "release" 1 -}}
 {{- $pages := slice (site.GetPage "/getting-started") (site.GetPage "/installation") (site.GetPage "/reference") (site.GetPage "/commands") -}}
 {{- $pages = $pages | append (site.GetPage "/commands").Pages.ByWeight -}}
 # treemand
@@ -12,5 +14,5 @@ This file joins the Markdown source of every treemand docs page. Map: {{ "llms.t
 
 Source: {{ .Permalink }}
 
-{{ .RawContent | replaceRE `\{\{<\s*install\s*>\}\}` "(The install channels per OS are listed at https://treemand.dev/installation/.)" | replaceRE `\{\{<\s*demo [^>]*alt="([^"]*)"[^>]*>\}\}` "(Animated demo: $1.)" }}
+{{ .RawContent | replaceRE `\{\{<\s*release 0 "date"\s*>\}\}` ($latest.Date.Format "2006-01-02") | replaceRE `\{\{<\s*release 1\s*>\}\}` $previous.Title | replaceRE `\{\{<\s*release\s*>\}\}` $latest.Title | replaceRE `\{\{<\s*install\s*>\}\}` "(The install channels per OS are listed at https://treemand.dev/installation/.)" | replaceRE `\{\{<\s*demo [^>]*alt="([^"]*)"[^>]*>\}\}` "(Animated demo: $1.)" }}
 {{ end }}
