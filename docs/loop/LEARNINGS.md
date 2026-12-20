@@ -116,3 +116,5 @@ Site version examples come from the `release` partial and shortcode (`{{< releas
 
 ### Cycle 116 - 2026-12-20 - released - #373 v0.27.3
 Site tables stack as labelled cards below 600px: `render-table.html` puts each column header on its cells as `data-label`, and CSS shows it above the value. `task site:audit` has a `narrow-table` rule at the mobile viewports, so a test for a site layout bug belongs in `scripts/site_audit.mjs`, red on `main` first. `task pr:merge` can outrun the 600s foreground limit: wait on the PR state instead of re-running it.
+### Cycle 117 - 2026-12-20 - released - #374 v0.27.4
+A demo check is only as good as its column: command pages draw GIFs in a 662px docs column, not 796px, so a check that passed on paper rendered 10.3px text. The site audit's `demo-text-size` rule now measures the real pages (`data-text-px` on the `demo` shortcode). Command tapes are 17px at 900x510, and the frame scrolls sideways on phones. A loop PR body belongs under `.loop/`: the guard refuses writes to the scratchpad.
