@@ -96,4 +96,4 @@ treemand version
 
 ## Update or uninstall
 
-Re-run the install script (or `brew upgrade treemand`) to update. To uninstall a script install, delete `~/.local/bin/treemand` and `~/.local/share/man/man1/treemand.1`; for Homebrew, `brew uninstall treemand`.
+Run `treemand update` to replace a script install with the latest release, checked like the installer checks it (`treemand update --check` only reports; see [update](../commands/update/)). Re-running the install script works too. For Homebrew, `brew upgrade treemand`. To uninstall a script install, delete `~/.local/bin/treemand` and `~/.local/share/man/man1/treemand.1`; for Homebrew, `brew uninstall treemand`.

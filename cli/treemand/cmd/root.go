@@ -411,6 +411,7 @@ func Execute() {
 	rootCmd.AddCommand(doctorCmd)
 	rootCmd.AddCommand(historyCmd)
 	rootCmd.AddCommand(presetsCmd)
+	rootCmd.AddCommand(updateCmd)
 	rootCmd.ValidArgsFunction = completeCLIName
 	rootCmd.SetFlagErrorFunc(flagError)
 	if err := rootCmd.Execute(); err != nil {
@@ -442,6 +443,7 @@ func NewRootCmd() *cobra.Command {
 	c.AddCommand(doctorCmd)
 	c.AddCommand(historyCmd)
 	c.AddCommand(presetsCmd)
+	c.AddCommand(updateCmd)
 	c.ValidArgsFunction = completeCLIName
 	return c
 }

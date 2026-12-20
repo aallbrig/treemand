@@ -1,11 +1,12 @@
 #!/bin/sh
 # Probe (network, minutes): the documented install paths against the real
 # latest release (scripts/metrics/install_paths.sh runs each one).
-#   host:       oneliner, upgrade (previous -> latest), reinstall, uninstall,
+#   host:       oneliner, upgrade (previous -> latest), update (previous, then
+#               treemand update, #356), reinstall, uninstall,
 #               go-source (the docs' clone + go install), go-latest (remote
 #               go install, #135); brew only with PROBE_BREW=1 on macOS, since
 #               it uses the real Homebrew prefix.
-#   containers: oneliner, upgrade, reinstall in ubuntu:24.04, debian:stable-slim,
+#   containers: oneliner, upgrade, update, reinstall in ubuntu:24.04, debian:stable-slim,
 #               alpine:3 and fedora, when docker is available (on macOS Docker
 #               Desktop is started if it is not running).
 # Metrics: paths_ok, paths_failed, ok.<env>.<path> (1 or 0); details hold each
@@ -37,7 +38,7 @@ arch="$(uname -m)"
 case "$arch" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; esac
 host_env="$os-$arch"
 
-host_paths="${PROBE_PATHS:-oneliner upgrade reinstall uninstall go-source go-latest}"
+host_paths="${PROBE_PATHS:-oneliner upgrade update reinstall uninstall go-source go-latest}"
 if [ "${PROBE_BREW:-0}" = 1 ] && [ "$os" = darwin ]; then
   host_paths="$host_paths brew"
 else
@@ -47,7 +48,7 @@ sh scripts/metrics/install_paths.sh --site "$site" --env "$host_env" \
   --latest "$latest" --previous "$previous" --paths "$host_paths" >>"$rows"
 
 images="${PROBE_IMAGES:-ubuntu:24.04 debian:stable-slim alpine:3 fedora:latest}"
-container_paths="oneliner upgrade reinstall"
+container_paths="oneliner upgrade update reinstall"
 skip_images() { # skip_images REASON
   for img in $images; do
     slug="$(printf '%s' "$img" | sed 's/:latest$//; s/[^A-Za-z0-9]/-/g')"
