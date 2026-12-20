@@ -543,24 +543,31 @@ async function tryScenarios() {
     const p = await newPage();
     await p.send("Page.enable");
     await p.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: vp.mobile ? 2 : 1, mobile: vp.mobile });
+    // Evaluate only once the page has loaded: straight after navigating, the
+    // expression can run in the blank document being replaced.
+    const loaded = new Promise((res) => p.on((method) => { if (method === "Page.loadEventFired") res(); }));
     await p.send("Page.navigate", { url });
-    await new Promise((res) => setTimeout(res, 1000));
-    const ev = (expression) => p.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }).then((r) => r.result.value);
+    await Promise.race([loaded, new Promise((res) => setTimeout(res, 30000))]);
+    const ev = (expression) => p.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })
+      .then((r) => r.exceptionDetails ? { error: r.exceptionDetails.exception?.description || r.exceptionDetails.text } : r.result.value);
+    // The page loads an 11 MB wasm build: allow it 30s on a busy machine.
     const r = await ev(`(async () => {
-      const t = document.getElementById("try-term");
-      const rows = () => [...t.querySelectorAll(".xterm-rows > div")];
-      for (let i = 0; i < 100 && !rows().some((d) => d.textContent.includes("q:quit") || d.textContent.includes("/:filter")); i++) {
-        await new Promise((res) => setTimeout(res, 100));
-      }
-      const screen = t.querySelector(".xterm-screen")?.getBoundingClientRect();
-      const box = t.getBoundingClientRect();
+      const sleep = () => new Promise((res) => setTimeout(res, 100));
+      const t = () => document.getElementById("try-term");
+      const rows = () => [...(t()?.querySelectorAll(".xterm-rows > div") || [])];
+      const hinted = () => rows().some((d) => d.textContent.includes("q:quit") || d.textContent.includes("/:filter"));
+      for (let i = 0; i < 300 && !hinted(); i++) await sleep();
+      if (!hinted()) return { error: "no key-hint row after 30s; status: " + (document.getElementById("try-status")?.textContent || "none") };
+      const t0 = t();
+      const screen = t0.querySelector(".xterm-screen").getBoundingClientRect();
+      const box = t0.getBoundingClientRect();
       const texts = rows().map((d) => d.textContent);
       const overflow = rows().flatMap((d) => [...d.querySelectorAll("span")].filter((s) => s.textContent.trim()))
         .some((s) => s.getBoundingClientRect().right > Math.min(screen.right, box.right) + 0.5);
-      return { vh: innerHeight, bottom: box.bottom, texts, overflow, screenRight: screen?.right, boxRight: box.right };
+      return { vh: innerHeight, bottom: box.bottom, texts, overflow, screenRight: screen.right, boxRight: box.right };
     })()`);
     p.close();
-    if (!r?.texts?.length) { fail("the TUI did not render"); continue; }
+    if (!r?.texts?.length) { fail(`the TUI did not render: ${r?.error || "no rows"}`); continue; }
     const last = r.texts[r.texts.length - 1] || "";
     if (r.bottom > r.vh) fail(`the terminal ends at ${Math.round(r.bottom)}px, below the ${r.vh}px viewport`);
     if (!last.trim()) fail("the TUI's last row (its key hints) is blank");
