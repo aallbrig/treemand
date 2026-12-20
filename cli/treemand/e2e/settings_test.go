@@ -56,6 +56,30 @@ func TestSettings_editInTheTUIThenConfigGet(t *testing.T) {
 	mustContain(t, "config file", string(data), "# my settings", "# keep ascii", "future_key: kept", "desc_line_length: 120")
 }
 
+// The config commands name a config file under the home directory as ~/...,
+// so a pasted terminal or a recorded demo does not carry the user's name.
+func TestConfigCommands_showTheConfigPathRelativeToHome(t *testing.T) {
+	home := t.TempDir()
+	homeEnv := []string{"HOME=" + home, "XDG_CONFIG_HOME=" + filepath.Join(home, ".config")}
+	want := filepath.Join("~", ".config", "treemand", "config.yaml")
+
+	set := run(t, 10*time.Second, homeEnv, "config", "set", "icons", "unicode")
+	view := run(t, 10*time.Second, homeEnv, "config", "view")
+	validate := run(t, 10*time.Second, homeEnv, "config", "validate")
+	for name, res := range map[string]result{"set": set, "view": view, "validate": validate} {
+		if res.exit != 0 {
+			t.Fatalf("config %s: exit %d stderr %q", name, res.exit, res.stderr)
+		}
+		if !strings.Contains(res.stdout, want) || strings.Contains(res.stdout, home) {
+			t.Errorf("config %s should name %s, not %s:\n%s", name, want, home, res.stdout)
+		}
+	}
+	path := run(t, 10*time.Second, homeEnv, "config", "path")
+	if path.stdout != filepath.Join(home, ".config", "treemand", "config.yaml")+"\n" {
+		t.Errorf("config path stays absolute for $(...) use, got %q", path.stdout)
+	}
+}
+
 // `treemand config get` prints the default for a key the file does not set,
 // and refuses an unknown key.
 func TestConfigGet_defaultAndUnknown(t *testing.T) {
