@@ -8,7 +8,7 @@
 
   var panels = Array.prototype.slice.call(picker.querySelectorAll(".os-panel"));
   var buttons = Array.prototype.slice.call(picker.querySelectorAll(".os-btn"));
-  var outline = Array.prototype.slice.call(document.querySelectorAll(".docs-toc li[data-os]"));
+  var outline = Array.prototype.slice.call(document.querySelectorAll(".docs-toc li[data-os], .docs-toc-menu li[data-os]"));
   var detectedNote = document.getElementById("os-detected");
   var names = { macos: "macOS", linux: "Linux", windows: "Windows" };
   var KEY = "treemand.os";

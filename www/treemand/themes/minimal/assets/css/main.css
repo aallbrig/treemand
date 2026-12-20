@@ -336,6 +336,18 @@ main:has(> .docs) { max-width: 1280px; margin-top: 0; }
 .docs-toc code, h1 code, h2 code, h3 code { background: none; padding: 0; font-size: .92em; }
 .docs-toc a { display: block; padding: .3rem 0; color: var(--muted); text-decoration: none; line-height: 1.35; }
 .docs-toc a:hover { color: var(--accent); }
+/* toc.js marks the section being read in both outlines. */
+.docs-toc a, .docs-toc-menu a { padding-left: .65rem; border-left: 2px solid transparent; }
+.docs-toc a[aria-current], .docs-toc-menu a[aria-current] { color: var(--accent); border-left-color: var(--accent); }
+/* The same outline under the title, collapsed, where the aside does not fit. */
+.docs-toc-menu { display: none; margin: 0 0 1.5rem; border: 1px solid var(--border); border-radius: 10px; padding: 0 1rem; font-size: .93rem; }
+.docs-toc-menu > summary { min-height: 44px; padding: .65rem 0; font-weight: 600; cursor: pointer; }
+.docs-toc-menu[open] { padding-bottom: .75rem; }
+.docs-toc-menu ul { list-style: none; margin: 0; padding: 0; }
+.docs-toc-menu ul ul { padding-left: .8rem; }
+.docs-toc-menu li { margin: 0; }
+.docs-toc-menu a { display: block; padding-top: .55rem; padding-bottom: .55rem; color: var(--muted); text-decoration: none; line-height: 1.35; }
+.docs-toc-menu code { background: none; padding: 0; font-size: .92em; }
 .anchor { margin-left: .35rem; color: var(--muted); text-decoration: none; font-weight: 400; opacity: 0; }
 h2:hover > .anchor, h3:hover > .anchor, h4:hover > .anchor, .anchor:focus-visible { opacity: 1; }
 @media (hover: none) { .anchor { display: none; } }
@@ -350,6 +362,7 @@ h2[id], h3[id], h4[id] { scroll-margin-top: 4.5rem; }
 @media (max-width: 1100px) {
   .docs { grid-template-columns: 200px minmax(0, 1fr); gap: 2.5rem; }
   .docs-toc { display: none; }
+  .docs-toc-menu { display: block; }
 }
 @media (max-width: 760px) {
   main:has(> .docs) { padding: 0 1rem; }
