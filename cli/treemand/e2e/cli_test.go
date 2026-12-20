@@ -251,7 +251,12 @@ func TestFailurePaths(t *testing.T) {
 		{"extra argument", []string{"fakecobra", "build"}, 2, []string{"one CLI name", "fakecobra build"}},
 		{"unknown flag", []string{"--no-such-flag", "fakecobra"}, 2, []string{"unknown flag", "--help"}},
 		{"mistyped flag", []string{"--outptu=json", "fakecobra"}, 2, []string{"unknown flag: --outptu", "Did you mean --output?"}},
-		{"bad flag value", []string{"--depth=abc", "fakecobra"}, 2, []string{"--depth"}},
+		{"bad flag value", []string{"--depth=abc", "fakecobra"}, 2, []string{`--depth must be a whole number (got "abc")`, "--help"}},
+		{"bad int flag value", []string{"--timeout", "1.5", "fakecobra"}, 2, []string{`--timeout must be a whole number (got "1.5")`}},
+		{"int flag value out of range", []string{"--jobs=99999999999999999999", "fakecobra"}, 2, []string{`--jobs is out of range (got "99999999999999999999")`}},
+		{"bad bool flag value", []string{"--no-color=maybe", "fakecobra"}, 2, []string{`--no-color must be true or false (got "maybe")`}},
+		{"bad short bool flag value", []string{"-i=maybe", "fakecobra"}, 2, []string{`-i, --interactive must be true or false (got "maybe")`}},
+		{"bad subcommand flag value", []string{"cache", "list", "--depth=x"}, 2, []string{`--depth must be a whole number (got "x")`}},
 		{"unknown output format", []string{"--output=xml", "fakecobra"}, 2, []string{"unknown output format", "text, json, yaml, html, markdown, mermaid or usage"}},
 		{"doctor markdown output", []string{"doctor", "--output=markdown", "fakecobra"}, 2, []string{"doctor cannot write markdown", "text, json or yaml"}},
 		{"history html output", []string{"history", "--output=html", "fakecobra"}, 2, []string{"history cannot write html", "text, json or yaml"}},
@@ -282,6 +287,11 @@ func TestFailurePaths(t *testing.T) {
 				t.Errorf("exit %d, want %d (stderr: %s)", r.exit, c.wantExit, r.stderr)
 			}
 			mustContain(t, "stderr", r.stderr, c.wantStderr...)
+			for _, leak := range []string{"strconv", "invalid syntax", "invalid argument"} {
+				if strings.Contains(r.stderr, leak) {
+					t.Errorf("stderr leaks library text %q: %s", leak, r.stderr)
+				}
+			}
 			if strings.TrimSpace(r.stdout) != "" {
 				t.Errorf("errors must not write to stdout, got %q", r.stdout)
 			}
