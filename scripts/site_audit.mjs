@@ -232,6 +232,23 @@ const pageChecks = () => {
     if (!hrefs.some((h) => /SECURITY\.md$/.test(h))) bad("footer", "no link to SECURITY.md");
     if (foot.scrollWidth > foot.clientWidth + 1) bad("footer", `scrolls sideways (${foot.scrollWidth}px in ${foot.clientWidth}px)`);
   }
+  // Every copyable block shows its Copy button at rest, nothing hovered or
+  // focused, on desktop and mobile (issue #382): no transparent, hidden or
+  // zero-size button or ancestor.
+  const shown = (el) => {
+    if (!vis(el)) return false;
+    for (let p = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.visibility === "hidden" || Number(s.opacity) < 1) return false;
+    }
+    return true;
+  };
+  for (const box of document.querySelectorAll(".copyable")) {
+    const btn = box.querySelector(".copy-btn");
+    const first = (box.querySelector("pre")?.textContent || "").trim().split("\n")[0].slice(0, 40);
+    if (!btn) bad("copy-visible", `no Copy button on "${first}"`);
+    else if (vis(box) && !shown(btn)) bad("copy-visible", `the Copy button on "${first}" is hidden until hover`);
+  }
   // A copy button never sits on the code it copies, however long the lines.
   for (const btn of document.querySelectorAll(".copy-btn")) {
     const pre = btn.closest(".copyable, .cmd")?.querySelector("pre");

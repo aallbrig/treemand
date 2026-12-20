@@ -223,7 +223,8 @@ html.js .os-detected[hidden] { display: block; visibility: hidden; }
 .channel p { margin-bottom: .6rem; color: var(--muted); }
 .channel .tag { margin-left: .5rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: .75rem; font-weight: 700; vertical-align: middle; }
 .cmd pre { margin: 0; }
-.copy-btn { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: .2rem .7rem; min-height: 32px; font: inherit; font-size: .85rem; cursor: pointer; }
+/* Always shown, never hover-only (issue #382): quiet at rest, the accent on hover or focus. */
+.copy-btn { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: .2rem .7rem; min-height: 32px; font: inherit; font-size: .85rem; cursor: pointer; }
 .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
 .copy-btn.done { border-color: var(--ok); color: var(--ok); }
 .copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
