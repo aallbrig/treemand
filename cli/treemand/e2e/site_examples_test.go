@@ -17,46 +17,28 @@ var updateExamples = flag.Bool("update-examples", false, "rewrite the site's exa
 // siteDir is the website's Hugo root, relative to this package.
 const siteDir = "../../../www/treemand"
 
+// siteExample is one command the docs show with its output.
+type siteExample struct {
+	id   string
+	args []string
+}
+
 // TestSiteExamples runs every command the docs show with its output
 // (www/treemand/data/examples.yaml) and checks the page's copy of the output
 // (assets/examples/<id>.txt) is what the binary prints, so Getting started
 // never shows output a reader would not see. -update-examples rewrites them.
 func TestSiteExamples(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(siteDir, "data", "examples.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var examples map[string]struct {
-		Args []string `yaml:"args"`
-	}
-	if err := yaml.Unmarshal(raw, &examples); err != nil {
-		t.Fatalf("data/examples.yaml: %v", err)
-	}
-	if len(examples) == 0 {
-		t.Fatal("data/examples.yaml lists no examples")
-	}
 	// `treemand treemand` must find this build, not one installed on the host.
 	path := "PATH=" + filepath.Dir(binPath) + string(os.PathListSeparator) + fakeDir + string(os.PathListSeparator) + os.Getenv("PATH")
-	ids := make([]string, 0, len(examples))
-	for id := range examples {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		args := examples[id].Args
-		t.Run(id, func(t *testing.T) {
-			res := run(t, 30*time.Second, []string{path, "NO_COLOR=1"}, args...)
+	for _, ex := range loadSiteExamples(t) {
+		t.Run(ex.id, func(t *testing.T) {
+			res := run(t, 30*time.Second, []string{path, "NO_COLOR=1"}, ex.args...)
 			if res.exit != 0 {
-				t.Fatalf("treemand %s exited %d: %s", strings.Join(args, " "), res.exit, res.stderr)
+				t.Fatalf("treemand %s exited %d: %s", strings.Join(ex.args, " "), res.exit, res.stderr)
 			}
-			file := filepath.Join(siteDir, "assets", "examples", id+".txt")
+			file := filepath.Join(siteDir, "assets", "examples", ex.id+".txt")
 			if *updateExamples {
-				if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(file, []byte(res.stdout), 0o644); err != nil {
-					t.Fatal(err)
-				}
+				writeFile(t, file, res.stdout)
 				return
 			}
 			want, err := os.ReadFile(file)
@@ -67,5 +49,39 @@ func TestSiteExamples(t *testing.T) {
 				t.Errorf("%s is stale: run `task site:examples`\nbinary prints:\n%s\npage shows:\n%s", file, res.stdout, want)
 			}
 		})
+	}
+}
+
+// loadSiteExamples reads data/examples.yaml, sorted by id.
+func loadSiteExamples(t *testing.T) []siteExample {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(siteDir, "data", "examples.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var byID map[string]struct {
+		Args []string `yaml:"args"`
+	}
+	if err := yaml.Unmarshal(raw, &byID); err != nil {
+		t.Fatalf("data/examples.yaml: %v", err)
+	}
+	if len(byID) == 0 {
+		t.Fatal("data/examples.yaml lists no examples")
+	}
+	out := make([]siteExample, 0, len(byID))
+	for id, ex := range byID {
+		out = append(out, siteExample{id: id, args: ex.Args})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].id < out[j].id })
+	return out
+}
+
+func writeFile(t *testing.T, file, body string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
