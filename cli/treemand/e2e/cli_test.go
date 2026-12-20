@@ -216,7 +216,7 @@ func TestFailurePaths(t *testing.T) {
 		{"unknown flag", []string{"--no-such-flag", "fakecobra"}, 2, []string{"unknown flag", "--help"}},
 		{"mistyped flag", []string{"--outptu=json", "fakecobra"}, 2, []string{"unknown flag: --outptu", "Did you mean --output?"}},
 		{"bad flag value", []string{"--depth=abc", "fakecobra"}, 2, []string{"--depth"}},
-		{"unknown output format", []string{"--output=xml", "fakecobra"}, 2, []string{"unknown output format", "text, json, yaml, html or markdown"}},
+		{"unknown output format", []string{"--output=xml", "fakecobra"}, 2, []string{"unknown output format", "text, json, yaml, html, markdown or mermaid"}},
 		{"doctor markdown output", []string{"doctor", "--output=markdown", "fakecobra"}, 2, []string{"doctor cannot write markdown", "text, json or yaml"}},
 		{"history html output", []string{"history", "--output=html", "fakecobra"}, 2, []string{"history cannot write html", "text, json or yaml"}},
 		{"presets markdown output", []string{"presets", "--output=markdown", "fakecobra"}, 2, []string{"presets cannot write markdown", "text, json or yaml"}},
