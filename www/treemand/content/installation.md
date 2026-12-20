@@ -14,11 +14,20 @@ Pick your system and copy the commands. We guess your system from your browser; 
 The script is [`install.sh`](https://treemand.dev/install.sh): read it before you pipe it to a shell, and run it with `--help` for every option. It downloads from `https://treemand.dev/releases/`. Every release's `checksums.txt` is signed by this repository's release workflow ([Sigstore](https://www.sigstore.dev/), no private key involved). With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) installed, the script refuses anything that signature doesn't vouch for, which protects you from a tampered download or mirror. Without cosign it still checks the SHA-256 checksum, which catches a corrupted or truncated download; add `--require-signature` to refuse installing without cosign.
 
 ```bash
-curl -fsSL https://treemand.dev/install.sh | sh -s -- --require-signature # refuse to install unless cosign verifies it
-curl -fsSL https://treemand.dev/install.sh | sh -s -- --version v0.6.2   # a specific release
-curl -fsSL https://treemand.dev/install.sh | sh -s -- --dir ~/bin         # another directory
-curl -fsSL https://treemand.dev/install.sh | sh -s -- --system            # /usr/local/bin, asks for admin rights only if needed
-curl -fsSL https://treemand.dev/install.sh | sh -s -- --dry-run           # show what it would do
+# refuse to install unless cosign verifies it
+curl -fsSL https://treemand.dev/install.sh | sh -s -- --require-signature
+
+# a specific release
+curl -fsSL https://treemand.dev/install.sh | sh -s -- --version v0.6.2
+
+# another directory
+curl -fsSL https://treemand.dev/install.sh | sh -s -- --dir ~/bin
+
+# /usr/local/bin, asks for admin rights only if needed
+curl -fsSL https://treemand.dev/install.sh | sh -s -- --system
+
+# show what it would do
+curl -fsSL https://treemand.dev/install.sh | sh -s -- --dry-run
 ```
 
 ## Linux packages

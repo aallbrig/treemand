@@ -14,9 +14,14 @@ instant. The `cache` subcommand lets you inspect and manage those entries.
 ## Commands
 
 ```bash
-treemand cache list           # list all cached CLIs with age and size
-treemand cache clear git      # clear the cached entry for git
-treemand cache clear          # clear all cached entries
+# list all cached CLIs with age and size
+treemand cache list
+
+# clear the cached entry for git
+treemand cache clear git
+
+# clear all cached entries
+treemand cache clear
 ```
 
 ## Cache details
@@ -33,9 +38,14 @@ treemand cache clear          # clear all cached entries
 ## Bypassing the cache
 
 ```bash
-treemand --no-cache docker       # skip cache for this run
-treemand --refresh docker        # re-crawl now and update the entry
-TREEMAND_CACHE_DIR=/tmp treemand git   # use a custom cache directory
+# skip cache for this run
+treemand --no-cache docker
+
+# re-crawl now and update the entry
+treemand --refresh docker
+
+# use a custom cache directory
+TREEMAND_CACHE_DIR=/tmp treemand git
 ```
 
 The cache key includes the CLI's version string (from `<cli> --version`), so

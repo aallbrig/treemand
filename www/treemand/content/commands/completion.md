@@ -48,6 +48,9 @@ The completion script hooks into your shell's completion system. When you type
 CLIs you explore, the more useful tab-completion becomes.
 
 ```bash
-treemand git[Tab]        # → git
-treemand kube[Tab]       # → kubectl (if you've explored it before)
+# → git
+treemand git[Tab]
+
+# → kubectl (if you've explored it before)
+treemand kube[Tab]
 ```

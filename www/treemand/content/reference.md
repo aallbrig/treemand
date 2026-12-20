@@ -78,9 +78,14 @@ treemand doctor --output=json kubectl | jq .slowest_probes
 Manage the discovery cache (`~/.treemand/cache.db`).
 
 ```bash
-treemand cache list           # List cached entries with age and size
-treemand cache clear <cli>    # Remove one CLI's cached entry
-treemand cache clear          # Remove all cached entries
+# List cached entries with age and size
+treemand cache list
+
+# Remove one CLI's cached entry
+treemand cache clear <cli>
+
+# Remove all cached entries
+treemand cache clear
 ```
 
 ## Output Formats
@@ -90,10 +95,17 @@ terminals; JSON and YAML are intended for scripting, diffing, and tool
 integration.
 
 ```bash
-treemand git                     # colored text tree (default)
-treemand --output=json git       # full tree as JSON
-treemand --output=yaml git       # full tree as YAML (same structure)
-treemand --output=html git > git.html  # one shareable page: collapsible tree, search
+# colored text tree (default)
+treemand git
+
+# full tree as JSON
+treemand --output=json git
+
+# full tree as YAML (same structure)
+treemand --output=yaml git
+
+# one shareable page: collapsible tree, search
+treemand --output=html git > git.html
 ```
 
 ### JSON / YAML Schema
@@ -154,7 +166,8 @@ empty or false. `schema_version` appears on the root only.
 Pipe JSON to `jq` for extraction:
 
 ```bash
-treemand --output=json git | jq '.children[].name'       # list subcommands
+# list subcommands
+treemand --output=json git | jq '.children[].name'
 treemand --output=json git | jq '.children[] | select(.name == "commit") | .flags[].name'
 ```
 
@@ -357,10 +370,17 @@ Discovery results are cached in an SQLite database:
 | Schema | `v8` |
 
 ```bash
-treemand --no-cache docker           # skip the cache for this run
-treemand --refresh docker            # re-crawl now and update the entry
-treemand cache list                  # show cached CLIs
-treemand cache clear git             # clear one entry
+# skip the cache for this run
+treemand --no-cache docker
+
+# re-crawl now and update the entry
+treemand --refresh docker
+
+# show cached CLIs
+treemand cache list
+
+# clear one entry
+treemand cache clear git
 ```
 
 ## Discovery Strategies
@@ -396,10 +416,17 @@ argcomplete) hold nothing to read. Put it after `help` so help output stays
 authoritative and the script fills the gaps.
 
 ```bash
-treemand -s help git          # default
-treemand -s man git           # man page parser
-treemand -s help,man git      # combine strategies, merge results
-treemand -s help,scripts ruff  # fill gaps from the installed completion script
+# default
+treemand -s help git
+
+# man page parser
+treemand -s man git
+
+# combine strategies, merge results
+treemand -s help,man git
+
+# fill gaps from the installed completion script
+treemand -s help,scripts ruff
 ```
 
 ## Configuration
@@ -407,9 +434,14 @@ treemand -s help,scripts ruff  # fill gaps from the installed completion script
 treemand reads `~/.config/treemand/config.yaml` or `~/.treemand/config.yaml`:
 
 ```yaml
-icons: ascii          # unicode (default) | ascii | nerd
-desc_line_length: 80  # max chars before description is truncated
-stub_threshold: 150   # subcommand count before switching to stub nodes
+# unicode (default) | ascii | nerd
+icons: ascii
+
+# max chars before description is truncated
+desc_line_length: 80
+
+# subcommand count before switching to stub nodes
+stub_threshold: 150
 
 colors:
   subcmd: "#5EA4F5"
@@ -444,6 +476,9 @@ format.
 ## Self-Dogfooding
 
 ```bash
-treemand treemand          # explore treemand's own command tree
-treemand -i treemand       # interactively explore treemand itself
+# explore treemand's own command tree
+treemand treemand
+
+# interactively explore treemand itself
+treemand -i treemand
 ```
