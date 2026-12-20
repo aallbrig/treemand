@@ -82,7 +82,14 @@
   Array.prototype.forEach.call(blocks, (pre) => {
     if (pre.closest(".cmd, .try-stage, .no-copy")) return;
     var code = pre.querySelector("code") || pre;
-    var box = pre.parentElement?.classList.contains("highlight") ? pre.parentElement : pre;
+    var box = pre.parentElement;
+    if (!box?.classList.contains("highlight")) {
+      box = document.createElement("div");
+      pre.before(box);
+      box.appendChild(pre);
+      // Like a highlighted block, a long line scrolls; keep it keyboard-reachable.
+      if (!pre.hasAttribute("tabindex")) pre.tabIndex = 0;
+    }
     box.classList.add("copyable");
     var button = document.createElement("button");
     button.type = "button";
@@ -106,7 +113,10 @@
       clearTimeout(timer);
       timer = setTimeout(() => { button.textContent = "Copy"; button.classList.remove("done"); }, 2000);
     });
-    box.appendChild(button);
+    var bar = document.createElement("div");
+    bar.className = "code-bar";
+    bar.appendChild(button);
+    pre.before(bar);
   });
 })();
 

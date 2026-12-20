@@ -58,6 +58,7 @@
   </article>
 
   {{- $toc := $page.TableOfContents -}}
+  {{- if $page.HasShortcode "install" }}{{ $toc = replace $toc "<ul>" (printf "<ul>%s" (partial "install-outline.html" .)) 1 | safeHTML }}{{ end -}}
   {{- if and (gt (len $page.Fragments.Headings) 0) (findRE "<li>" $toc) }}
   <aside class="docs-toc" aria-labelledby="toc-title">
     <p id="toc-title" class="docs-toc-title">On this page</p>
