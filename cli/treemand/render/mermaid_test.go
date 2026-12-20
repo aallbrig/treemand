@@ -2,7 +2,7 @@ package render_test
 
 import (
 	"flag"
-	"os"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -45,6 +45,7 @@ func mermaidEscapingTree() *models.Node {
 			{Name: "a-->b"},
 			{Name: "two  words\n"},
 			{Name: "x[y]{z}(w)|v;"},
+			{Name: " "},
 		},
 	}
 }
@@ -64,23 +65,8 @@ func renderMermaid(t *testing.T, c markdownCase) string {
 func TestRenderMermaidGolden(t *testing.T) {
 	for _, c := range mermaidCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			got := renderMermaid(t, c)
 			path := filepath.Join("testdata", "mermaid", c.name+".md")
-			if *updateMermaidGolden {
-				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			want, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatalf("read golden (run with -update-mermaid-golden to create it): %v", err)
-			}
-			if got != string(want) {
-				t.Errorf("mermaid differs from %s; rerun with -update-mermaid-golden and review the diff\n%s", path, got)
-			}
+			checkGolden(t, path, renderMermaid(t, c), *updateMermaidGolden, "-update-mermaid-golden")
 		})
 	}
 }
@@ -92,49 +78,77 @@ var (
 	labelUnsafe = regexp.MustCompile("[\"<>&`\n]|#(?:[^0-9]|[0-9]+[^0-9;])")
 )
 
-// TestMermaidStructure checks every line of every case is one Mermaid
-// statement treemand means to write: the fence, the header, a node with a
-// quoted label holding no raw syntax characters, an edge between declared
-// nodes, or a class. Each visible command is one node with one edge in, so
-// the diagram is a tree.
+// flowchart is what parseFlowchart read from a diagram: its nodes, how many
+// edges point at each, and every line that is not a statement treemand
+// means to write.
+type flowchart struct {
+	nodes    map[string]bool
+	parents  map[string]int
+	problems []string
+}
+
+// parseFlowchart reads the fence, the header, then one statement per line:
+// a node with a quoted label holding no raw syntax characters, an edge
+// between declared nodes, or a class.
+func parseFlowchart(src string) flowchart {
+	f := flowchart{nodes: map[string]bool{}, parents: map[string]int{}}
+	lines := strings.Split(strings.TrimSuffix(src, "\n"), "\n")
+	if len(lines) < 3 || lines[0] != "```mermaid" || lines[1] != "flowchart LR" || lines[len(lines)-1] != "```" {
+		f.problems = append(f.problems, "not a fenced flowchart")
+		return f
+	}
+	for _, line := range lines[2 : len(lines)-1] {
+		if p := f.read(line); p != "" {
+			f.problems = append(f.problems, fmt.Sprintf("%s: %q", p, line))
+		}
+	}
+	// A tree: the root n0 has no parent, every other node exactly one.
+	for n := range f.nodes {
+		want := 1
+		if n == "n0" {
+			want = 0
+		}
+		if f.parents[n] != want {
+			f.problems = append(f.problems, fmt.Sprintf("%s has %d parents, want %d", n, f.parents[n], want))
+		}
+	}
+	return f
+}
+
+func (f *flowchart) read(line string) string {
+	if m := mermaidNode.FindStringSubmatch(line); m != nil {
+		f.nodes[m[1]] = true
+		if labelUnsafe.MatchString(m[2] + m[3]) {
+			return "label carries raw syntax"
+		}
+		return ""
+	}
+	if m := mermaidEdge.FindStringSubmatch(line); m != nil {
+		f.parents[m[2]]++
+		if !f.nodes[m[1]] || !f.nodes[m[2]] {
+			return "edge before its nodes"
+		}
+		return ""
+	}
+	if !mermaidCls.MatchString(line) {
+		return "unexpected line"
+	}
+	return ""
+}
+
+// TestMermaidStructure checks every line of every case is a statement
+// treemand means to write, and that each visible command is one node with
+// one edge in, so the diagram is a tree.
 func TestMermaidStructure(t *testing.T) {
 	for _, c := range mermaidCases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			src := renderMermaid(t, c)
-			lines := strings.Split(strings.TrimSuffix(src, "\n"), "\n")
-			if len(lines) < 3 || lines[0] != "```mermaid" || lines[1] != "flowchart LR" || lines[len(lines)-1] != "```" {
-				t.Fatalf("not a fenced flowchart:\n%s", src)
+			f := parseFlowchart(src)
+			for _, p := range f.problems {
+				t.Error(p)
 			}
-			nodes, parents := map[string]bool{}, map[string]int{}
-			for _, line := range lines[2 : len(lines)-1] {
-				if m := mermaidNode.FindStringSubmatch(line); m != nil {
-					if labelUnsafe.MatchString(m[2] + m[3]) {
-						t.Errorf("label carries raw syntax: %q", line)
-					}
-					nodes[m[1]] = true
-					continue
-				}
-				if m := mermaidEdge.FindStringSubmatch(line); m != nil {
-					if !nodes[m[1]] || !nodes[m[2]] {
-						t.Errorf("edge before its nodes: %q", line)
-					}
-					parents[m[2]]++
-					continue
-				}
-				if !mermaidCls.MatchString(line) {
-					t.Errorf("unexpected line %q", line)
-				}
-			}
-			if want := visibleCommands(c); len(nodes) != want {
-				t.Errorf("nodes = %d, want %d\n%s", len(nodes), want, src)
-			}
-			if len(parents) != len(nodes)-1 {
-				t.Errorf("%d nodes have a parent, want %d", len(parents), len(nodes)-1)
-			}
-			for n, k := range parents {
-				if k != 1 {
-					t.Errorf("%s has %d parents", n, k)
-				}
+			if want := visibleCommands(c); len(f.nodes) != want {
+				t.Errorf("nodes = %d, want %d\n%s", len(f.nodes), want, src)
 			}
 		})
 	}
@@ -171,6 +185,7 @@ func TestMermaidEscapesLabels(t *testing.T) {
 		`["a--#62;b"]`,
 		`["two words"]`,
 		`["x[y]{z}(w)|v;"]`,
+		`["#32;"]`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("missing label %s:\n%s", want, src)

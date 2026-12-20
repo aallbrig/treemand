@@ -30,41 +30,47 @@ func (r *Renderer) renderMermaid(w io.Writer, root *models.Node) error {
 	if tree == nil {
 		tree = &mdNode{node: &models.Node{Name: root.Name}}
 	}
-	var nodes, edges strings.Builder
-	classes := map[string][]string{}
-	next := 0
-	var walk func(n *mdNode, parent string)
-	walk = func(n *mdNode, parent string) {
-		id := fmt.Sprintf("n%d", next)
-		next++
-		open, closing := `["`, `"]`
-		if n.node.Virtual && n.depth > 0 {
-			open, closing = `("`, `")`
-		}
-		nodes.WriteString("    " + id + open + mermaidLabel(n.node.Name) + closing + "\n")
-		if parent != "" {
-			edges.WriteString("    " + parent + mermaidEdgeArrow + id + "\n")
-		}
-		if c := mermaidClass(n.node); c != "" && n.depth > 0 {
-			classes[c] = append(classes[c], id)
-		}
-		for _, c := range n.children {
-			walk(c, id)
-		}
-	}
-	walk(tree, "")
+	d := flowchart{classes: map[string][]string{}}
+	d.add(tree, "")
 	var b strings.Builder
 	b.WriteString("```mermaid\nflowchart LR\n")
-	b.WriteString(nodes.String())
-	b.WriteString(edges.String())
+	b.WriteString(d.nodes.String())
+	b.WriteString(d.edges.String())
 	for _, c := range []string{"undiscovered", "failed"} {
-		if ids := classes[c]; len(ids) > 0 {
+		if ids := d.classes[c]; len(ids) > 0 {
 			fmt.Fprintf(&b, "    classDef %s %s\n    class %s %s\n", c, mermaidClassStyle[c], strings.Join(ids, ","), c)
 		}
 	}
 	b.WriteString("```\n")
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// flowchart collects a diagram's statements as the tree is walked: nodes
+// numbered in document order, then the edges, then the classes.
+type flowchart struct {
+	nodes, edges strings.Builder
+	classes      map[string][]string
+	next         int
+}
+
+func (d *flowchart) add(n *mdNode, parent string) {
+	id := fmt.Sprintf("n%d", d.next)
+	d.next++
+	shape := `["%s"]`
+	if n.node.Virtual && n.depth > 0 {
+		shape = `("%s")`
+	}
+	fmt.Fprintf(&d.nodes, "    %s"+shape+"\n", id, mermaidLabel(n.node.Name))
+	if parent != "" {
+		d.edges.WriteString("    " + parent + mermaidEdgeArrow + id + "\n")
+		if c := mermaidClass(n.node); c != "" {
+			d.classes[c] = append(d.classes[c], id)
+		}
+	}
+	for _, c := range n.children {
+		d.add(c, id)
+	}
 }
 
 // Dash patterns, not colours, so the marks read on light and dark themes.
@@ -89,6 +95,9 @@ func mermaidClass(n *models.Node) string {
 var mermaidEntity = map[rune]int{'"': 34, '#': 35, '&': 38, '<': 60, '>': 62, '`': 96}
 
 func mermaidLabel(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "#32;" // Mermaid reads "" as no label at all
+	}
 	var b strings.Builder
 	for _, c := range strings.Join(strings.Fields(s), " ") {
 		if code, ok := mermaidEntity[c]; ok {

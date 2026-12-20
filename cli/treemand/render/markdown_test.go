@@ -81,24 +81,30 @@ func renderMarkdown(t *testing.T, c markdownCase) string {
 func TestRenderMarkdownGolden(t *testing.T) {
 	for _, c := range markdownCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			got := renderMarkdown(t, c)
 			path := filepath.Join("testdata", "markdown", c.name+".md")
-			if *updateMarkdownGolden {
-				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			want, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatalf("read golden (run with -update-markdown-golden to create it): %v", err)
-			}
-			if got != string(want) {
-				t.Errorf("markdown differs from %s; rerun with -update-markdown-golden and review the diff\n%s", path, got)
-			}
+			checkGolden(t, path, renderMarkdown(t, c), *updateMarkdownGolden, "-update-markdown-golden")
 		})
+	}
+}
+
+// checkGolden compares got with the golden file at path, rewriting it first
+// when update is set (by the flag named in the failure message).
+func checkGolden(t *testing.T, path, got string, update bool, flag string) {
+	t.Helper()
+	if update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read golden (run with %s to create it): %v", flag, err)
+	}
+	if got != string(want) {
+		t.Errorf("output differs from %s; rerun with %s and review the diff\n%s", path, flag, got)
 	}
 }
 

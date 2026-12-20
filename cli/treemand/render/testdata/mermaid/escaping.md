@@ -9,6 +9,7 @@ flowchart LR
     n6["a--#62;b"]
     n7["two words"]
     n8["x[y]{z}(w)|v;"]
+    n9["#32;"]
     n0 --> n1
     n0 --> n2
     n0 --> n3
@@ -17,4 +18,5 @@ flowchart LR
     n0 --> n6
     n0 --> n7
     n0 --> n8
+    n0 --> n9
 ```

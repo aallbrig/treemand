@@ -23,9 +23,12 @@ if [ "$#" -eq 0 ]; then
   set -- cli/treemand/render/testdata/mermaid/*.md
 fi
 out="$(mktemp -d)" || exit 1
-trap 'rm -rf "$out"' EXIT INT TERM
+trap 'rm -rf "$out"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 fail=0
+checked_escaping=0
 for f in "$@"; do
   name="$(basename "$f" .md)"
   if ! npx --yes "@mermaid-js/mermaid-cli@$MERMAID_CLI_VERSION" --quiet \
@@ -36,11 +39,15 @@ for f in "$@"; do
     continue
   fi
   echo "ok   $f"
+  [ "$name" = escaping ] && checked_escaping=1
 done
 
 # The escaping golden's names, as the drawn diagram must spell them.
 esc="$out/escaping-1.svg"
-if [ -f "$esc" ]; then
+if [ "$checked_escaping" = 1 ] && [ ! -f "$esc" ]; then
+  echo "FAIL escaping: the Mermaid CLI wrote no $esc to check" >&2
+  fail=1
+elif [ -f "$esc" ]; then
   # shellcheck disable=SC2016 # the backticks are a literal label
   for want in 'say"hi"' '&lt;script&gt;&amp;amp;' '#35;hash' '`tick`' 'a--&gt;b' 'x[y]{z}(w)|v;'; do
     if ! grep -qF -- "$want" "$esc"; then
