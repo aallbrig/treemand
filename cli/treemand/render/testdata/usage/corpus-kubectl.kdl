@@ -1,0 +1,49 @@
+// A usage spec (https://usage.jdx.dev) for kubectl, written by treemand from its help text.
+name "kubectl"
+bin "kubectl"
+about "kubectl controls the Kubernetes cluster manager."
+cmd "create" // not discovered
+cmd "expose" // not discovered
+cmd "run" // not discovered
+cmd "set" // not discovered
+cmd "explain" // not discovered
+cmd "get" // not discovered
+cmd "edit" // not discovered
+cmd "delete" // not discovered
+cmd "rollout" help="Manage the rollout of a resource" // not discovered
+cmd "scale" help="Set a new size for a deployment, replica set, or replication controller" // not discovered
+cmd "autoscale" help="Auto-scale a deployment, replica set, stateful set, or replication controller" // not discovered
+cmd "certificate" help="Modify certificate resources" // not discovered
+cmd "cluster-info" help="Display cluster information" // not discovered
+cmd "top" help="Display resource (CPU/memory) usage" // not discovered
+cmd "cordon" help="Mark node as unschedulable" // not discovered
+cmd "uncordon" help="Mark node as schedulable" // not discovered
+cmd "drain" help="Drain node in preparation for maintenance" // not discovered
+cmd "taint" help="Update the taints on one or more nodes" // not discovered
+cmd "describe" help="Show details of a specific resource or group of resources" // not discovered
+cmd "logs" help="Print the logs for a container in a pod" // not discovered
+cmd "attach" help="Attach to a running container" // not discovered
+cmd "exec" help="Execute a command in a container" // not discovered
+cmd "port-forward" help="Forward one or more local ports to a pod" // not discovered
+cmd "proxy" help="Run a proxy to the Kubernetes API server" // not discovered
+cmd "cp" help="Copy files and directories to and from containers" // not discovered
+cmd "auth" help="Inspect authorization" // not discovered
+cmd "debug" help="Create debugging sessions for troubleshooting workloads and nodes" // not discovered
+cmd "events" help="List events" // not discovered
+cmd "diff" help="Diff the live version against a would-be applied version" // not discovered
+cmd "apply" help="Apply a configuration to a resource by file name or stdin" // not discovered
+cmd "patch" help="Update fields of a resource" // not discovered
+cmd "replace" help="Replace a resource by file name or stdin" // not discovered
+cmd "wait" help="Experimental: Wait for a specific condition on one or many resources" // not discovered
+cmd "kustomize" help="Build a kustomization target from a directory or URL" // not discovered
+cmd "label" help="Update the labels on a resource" // not discovered
+cmd "annotate" help="Update the annotations on a resource" // not discovered
+cmd "completion" help="Output shell completion code for the specified shell (bash, zsh, fish, or powershell)" // not discovered
+cmd "change-ns" help="The command change-ns is a plugin installed by the user" // not discovered
+cmd "ctx" help="The command ctx is a plugin installed by the user" // not discovered
+cmd "krew" help="The command krew is a plugin installed by the user" // not discovered
+cmd "api-resources" help="Print the supported API resources on the server" // not discovered
+cmd "api-versions" help="Print the supported API versions on the server, in the form of \"group/version\"" // not discovered
+cmd "config" help="Modify kubeconfig files" // not discovered
+cmd "plugin" help="Provides utilities for interacting with plugins" // not discovered
+cmd "version" help="Print the client and server version information" // not discovered

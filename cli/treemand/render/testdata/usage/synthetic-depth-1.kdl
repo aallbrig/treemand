@@ -1,0 +1,15 @@
+// A usage spec (https://usage.jdx.dev) for tool, written by treemand from its help text.
+name "tool"
+bin "tool"
+about "the root"
+flag "--help" global=#true
+cmd "build" help="a long description a long description a long description a long description a long description a long description" {
+    flag "--force"
+    flag "--name <string>"
+    flag "--jobs <int>"
+    flag "--wait <duration>"
+    flag "--dry-run"
+    arg "<target>"
+    arg "[extra]"
+}
+cmd "version"

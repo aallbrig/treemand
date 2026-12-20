@@ -47,9 +47,10 @@ treemand --tree-style=graph git    # classic ├──/└── connectors
 
 ## Output Formats
 
-treemand supports six output formats: a human-readable tree, JSON and YAML
+treemand supports seven output formats: a human-readable tree, JSON and YAML
 for scripting and tooling integration, a self-contained HTML page to share,
-Markdown for a README or wiki, and a Mermaid diagram of the commands:
+Markdown for a README or wiki, a Mermaid diagram of the commands, and a
+[usage](https://usage.jdx.dev) spec for completions, docs and man pages:
 
 ```bash
 treemand git                       # default colored tree
@@ -58,6 +59,7 @@ treemand --output=yaml git         # YAML — same structure, friendlier to read
 treemand --output=html git > git.html  # one page: collapsible tree, search, no network
 treemand --output=markdown gh > GH.md  # Markdown: command outline and flag tables
 treemand --output=mermaid --depth=1 kubectl  # Mermaid flowchart; renders on GitHub
+treemand --output=usage gh > gh.usage.kdl    # usage spec (KDL) for the usage CLI
 ```
 
 JSON/YAML output includes the full tree: subcommand names, descriptions, flags

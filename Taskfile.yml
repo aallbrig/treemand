@@ -103,6 +103,11 @@ tasks:
     cmds:
       - sh scripts/dev/mermaid_check.sh {{.CLI_ARGS}}
 
+  usage:check:
+    desc: "Lint every --output=usage golden file with the usage CLI (pinned release): task usage:check [-- FILE...]"
+    cmds:
+      - sh scripts/dev/usage_check.sh {{.CLI_ARGS}}
+
   py:types:
     desc: Type-check the repo's Python with mypy --strict (file list in pyproject.toml)
     cmds:
@@ -646,6 +651,7 @@ tasks:
       - task: py:types
       - task: js:lint
       - task: mermaid:check
+      - task: usage:check
       - task: gates:test
       - task: gates:baselines:test
       - task: gates:baselines

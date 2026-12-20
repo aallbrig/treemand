@@ -1,14 +1,15 @@
 ---
-title: "Output Formats: JSON, YAML, HTML, Markdown and Mermaid"
-description: "treemand output formats: text, JSON, YAML, a shareable HTML page, Markdown for READMEs and a Mermaid diagram, with examples for scripts and jq."
+title: "Output Formats: JSON, YAML, HTML, Markdown, Mermaid and usage"
+description: "treemand output formats: text, JSON, YAML, a shareable HTML page, Markdown for READMEs, a Mermaid diagram and a usage spec, with examples for scripts and jq."
 weight: 2
 ---
 
-# Output Formats: JSON, YAML, HTML, Markdown and Mermaid
+# Output Formats: JSON, YAML, HTML, Markdown, Mermaid and usage
 
 treemand can emit the discovered tree as JSON or YAML for scripting, diffing,
 and integration with other tools, as one HTML page to share, as Markdown for a
-README or wiki, or as a Mermaid diagram of its commands.
+README or wiki, as a Mermaid diagram of its commands, or as a usage spec
+that generates completions, docs and man pages.
 
 {{< demo src="demos/cmd_output.gif" alt="treemand JSON/YAML output demo" width="900" height="420" >}}
 
@@ -21,6 +22,7 @@ treemand --output=text git          # default colored text tree
 treemand --output=html git > git.html  # self-contained HTML page
 treemand --output=markdown gh > GH.md  # Markdown document
 treemand --output=mermaid --depth=1 gh  # Mermaid diagram
+treemand --output=usage gh > gh.usage.kdl  # usage spec
 ```
 
 ## HTML page
@@ -86,6 +88,30 @@ default; past that treemand says so on stderr, so trim a large CLI with
 ```bash
 treemand --output=mermaid --depth=1 kubectl > kubectl.md
 treemand --output=mermaid --filter=remote git
+```
+
+## usage spec
+
+`--output=usage` writes the tree as a [usage](https://usage.jdx.dev) spec, a
+KDL file the `usage` CLI turns into shell completions, Markdown docs and man
+pages:
+
+- the CLI's `name`, `bin` and `about`, then its flags, args and commands
+- each command as a `cmd` node holding its own flags (`flag "-o --output <file>"`),
+  positionals (`arg "<target>"`, `arg "[files]..."`) and subcommands
+- a flag every subcommand inherits is written once, as `global=#true`, on the
+  command that defines it
+- commands treemand did not discover carry a `// not discovered` comment
+
+Every string is KDL-escaped. A flag spelling a usage spec cannot hold, such as
+a single-dash long flag like `-help`, is left out and named in a comment, so
+the spec always passes `usage lint`. `--depth`, `--filter`, `--exclude` and
+`--commands-only` shape it as they shape the text tree:
+
+```bash
+treemand --output=usage gh > gh.usage.kdl
+usage generate completion zsh gh -f gh.usage.kdl > _gh
+usage generate markdown -f gh.usage.kdl --out-file GH.md
 ```
 
 ## JSON schema

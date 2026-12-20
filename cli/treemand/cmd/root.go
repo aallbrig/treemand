@@ -89,6 +89,8 @@ Output formats (--output):
                 command (paste it into a README or wiki)
   mermaid       a fenced Mermaid flowchart of the commands (renders on
                 GitHub; use --depth to keep a large CLI readable)
+  usage         a usage spec (usage.jdx.dev) in KDL: feed it to the usage
+                CLI for shell completions, docs and man pages
 
 Examples:
   treemand git                        # full git tree
@@ -99,6 +101,7 @@ Examples:
   treemand --output=html git > git.html  # shareable tree page
   treemand --output=markdown gh > GH.md  # tree as a Markdown document
   treemand --output=mermaid --depth=1 kubectl  # command diagram
+  treemand --output=usage gh > gh.usage.kdl  # usage spec
   treemand --filter=remote git        # only show nodes matching "remote"
   docker --help | treemand --stdin docker  # parse a help text, run nothing
   treemand treemand                   # introspect treemand itself
@@ -144,7 +147,7 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().StringVar(&cfgExclude, "exclude", "", "Exclude nodes matching pattern")
 	c.PersistentFlags().BoolVar(&cfgCommandsOnly, "commands-only", false, "Hide flags and positionals")
 	c.PersistentFlags().BoolVar(&cfgFullPath, "full-path", false, "Show full command paths")
-	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html, markdown, mermaid")
+	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html, markdown, mermaid, usage")
 	c.PersistentFlags().BoolVar(&cfgNoColor, "no-color", false, "Disable color output")
 	c.PersistentFlags().BoolVar(&cfgNoCache, "no-cache", false, "Disable caching")
 	c.Flags().BoolVar(&cfgRefresh, "refresh", false, "Re-discover the CLI even if it is cached, and update the cache")

@@ -257,10 +257,10 @@ func completionArgs(_ *cobra.Command, args []string) error {
 // checkOutputFormat rejects an unknown --output before any discovery runs.
 func checkOutputFormat(format string) error {
 	switch format {
-	case "", "text", "json", "yaml", "html", "markdown", "mermaid":
+	case "", "text", "json", "yaml", "html", "markdown", "mermaid", "usage":
 		return nil
 	}
-	return newUsageError("Choose one of: text, json, yaml, html, markdown or mermaid.", "unknown output format: %s", format)
+	return newUsageError("Choose one of: text, json, yaml, html, markdown, mermaid or usage.", "unknown output format: %s", format)
 }
 
 // checkReportFormat rejects an --output the doctor, history and presets
