@@ -127,6 +127,17 @@ table { border-collapse: collapse; margin: 1rem 0; display: block; overflow-x: a
 th, td { border: 1px solid var(--border); padding: .4rem .75rem; text-align: left; }
 th { background: var(--bg-soft); }
 td code { white-space: nowrap; }
+/* Phones: each row is a card, each cell labelled by its column header (render-table.html). */
+@media (max-width: 600px) {
+  table, tbody, tr, td { display: block; }
+  table { overflow-x: visible; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  tr { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 .75rem; padding: .4rem 0; }
+  td { border: 0; padding: .2rem .75rem; overflow-wrap: anywhere; }
+  td:empty { display: none; }
+  td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  td code { white-space: normal; }
+}
 .hero { text-align: center; padding: 4rem 0 3rem; }
 .hero h1 { font-size: 3.5rem; }
 .hero p { font-size: 1.2rem; color: var(--muted); max-width: 600px; margin: 1rem auto; }

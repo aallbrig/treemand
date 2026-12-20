@@ -168,6 +168,17 @@ const pageChecks = () => {
     if (!el.matches(focusable) && !el.querySelector(focusable))
       bad("scrollable-region-focusable", `${el.tagName.toLowerCase()} scrolls ${el.scrollWidth - el.clientWidth}px with nothing focusable: "${el.textContent.trim().slice(0, 40)}"`);
   }
+  // A table must read at phone width: no sideways scroll, and no cell squeezed
+  // until its words break a few letters a line.
+  if (window.innerWidth <= 600) {
+    for (const t of document.querySelectorAll("main table")) {
+      if (!vis(t)) continue;
+      const label = `"${t.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}"`;
+      if (t.scrollWidth > t.clientWidth + 1) { bad("narrow-table", `table scrolls ${t.scrollWidth - t.clientWidth}px: ${label}`); continue; }
+      const squeezed = [...t.querySelectorAll("td")].find((td) => vis(td) && td.textContent.trim().length > 12 && td.clientWidth < 120);
+      if (squeezed) bad("narrow-table", `cell ${squeezed.clientWidth}px wide: "${squeezed.textContent.trim().slice(0, 30)}" in ${label}`);
+    }
+  }
   for (const s of document.querySelectorAll("head script[src]:not([defer]):not([async]):not([type=module])"))
     bad("render-blocking-script", s.src);
   for (const el of document.querySelectorAll("button, nav a")) {
