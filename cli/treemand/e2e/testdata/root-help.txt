@@ -1,0 +1,102 @@
+treemand discovers and visualizes any CLI tool as a command tree.
+
+Usage:
+  treemand <cli> [flags]
+  treemand [command]
+
+Examples:
+  treemand git                                 # full git tree
+  treemand -i aws                              # interactive aws explorer
+  treemand --depth=2 kubectl                   # kubectl tree, 2 levels deep
+  treemand --commands-only docker              # subcommands only, no flags
+  treemand --output=json gh | jq .             # pipe JSON to jq
+  treemand --output=html git > git.html        # shareable tree page
+  treemand --output=markdown gh > GH.md        # tree as a Markdown document
+  treemand --output=mermaid --depth=1 kubectl  # command diagram
+  treemand --output=usage gh > gh.usage.kdl    # usage spec
+  treemand --filter=remote git                 # only show nodes matching "remote"
+  docker --help | treemand --stdin docker      # parse a help text, run nothing
+  treemand treemand                            # introspect treemand itself
+  treemand mcp                                 # MCP server: discovery as AI agent tools
+
+Point it at any binary and it maps out subcommands, flags, and positionals
+by probing the tool's own --help output — no plugins, no config files.
+
+Non-interactive output includes inline flags, positional arguments, and
+short descriptions. Large CLIs (aws, kubectl) create stub nodes on first
+run — use -i to expand them on demand, or increase --depth.
+
+Discovery strategies (--strategy):
+  help          parse --help output (default, works on nearly every CLI)
+  completions   use shell completion data (richer flag metadata)
+  man           parse the man page
+  scripts       read the installed fish/zsh/bash completion script (never run)
+
+Output formats (--output):
+  text          colored tree (default)
+  json          machine-readable full tree with flags and descriptions
+  yaml          YAML output (same structure as JSON)
+                (treemand schema prints the JSON Schema both follow)
+  html          one self-contained page: collapsible tree, search box,
+                no network (share it in a wiki or PR)
+  markdown      headings, a nested command list and a flag table per
+                command (paste it into a README or wiki)
+  mermaid       a fenced Mermaid flowchart of the commands (renders on
+                GitHub; use --depth to keep a large CLI readable)
+  usage         a usage spec (usage.jdx.dev) in KDL: feed it to the usage
+                CLI for shell completions, docs and man pages
+
+Interactive TUI controls (press ? inside TUI for full help):
+  ↑↓ / j k     navigate tree        Space / Enter  add node to command
+  h H          toggle help pane     f              pick a flag
+  /            fuzzy filter         Ctrl+E         copy / execute
+  Esc          quit
+
+Docs: https://treemand.dev
+
+Available Commands:
+  cache       Manage the treemand discovery cache
+  completion  Generate shell completion scripts
+  config      Manage treemand configuration
+  doctor      Show how a CLI was parsed and how complete the result is
+  help        Help about any command
+  history     List commands you copied or ran from the TUI for a CLI
+  mcp         Run an MCP server on stdio that gives AI agents CLI discovery as tools
+  presets     List the commands you saved under a name in the TUI for a CLI
+  schema      Print the JSON Schema of the JSON and YAML output
+  update      Update treemand to the latest release
+  version     Print version information
+
+Output Flags:
+      --commands-only       Hide flags and positionals
+      --depth int           Max tree depth (-1 = unlimited) (default 3)
+      --exclude string      Exclude nodes matching pattern
+      --filter string       Only show nodes matching pattern
+      --full-path           Show full command paths
+      --icons string        Icon preset: unicode (default), ascii, nerd
+  -i, --interactive         Launch interactive TUI
+      --line-length int     Max description chars before truncation (default 80)
+      --no-color            Disable color output
+      --output string       Output format: text, json, yaml, html, markdown, mermaid, usage (default "text")
+      --preset string       Open the TUI with this saved preset loaded (see treemand presets)
+      --tree-style string   TUI tree presentation style: default, columns, compact, graph (default "default")
+
+Discovery Flags:
+      --expand-stubs int   Expand undiscovered (stub, marked (…)) nodes N levels deep before output: gets their descriptions and children (slow on huge CLIs; disables cache)
+      --no-cache           Disable caching
+      --refresh            Re-discover the CLI even if it is cached, and update the cache
+      --stdin              Read the CLI's help text from stdin instead of running it (subcommands stay undiscovered)
+  -s, --strategy string    Discovery strategies (comma-separated: help,completions,man,scripts) (default "help")
+
+Tuning Flags:
+      --jobs int             Max concurrent help processes during discovery (0 = auto: 2 x CPUs, between 4 and 16)
+      --stub-threshold int   Max eager children before creating stubs (default 150)
+      --timeout int          Discovery timeout in seconds (0 = no limit; each help command still has its own limit) (default 30)
+
+Config Flags:
+      --config string   Config file (default: ~/.config/treemand/config.yaml)
+      --debug           Enable debug logging
+  -h, --help            help for treemand
+  -v, --version         version for treemand
+
+Use "treemand [command] --help" for more information about a command.

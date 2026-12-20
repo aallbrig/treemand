@@ -59,18 +59,9 @@ var rootCmd = &cobra.Command{
 Point it at any binary and it maps out subcommands, flags, and positionals
 by probing the tool's own --help output — no plugins, no config files.
 
-  treemand git            prints a colored ASCII tree of git's commands
-  treemand -i aws         opens an interactive TUI to explore aws
-
 Non-interactive output includes inline flags, positional arguments, and
 short descriptions. Large CLIs (aws, kubectl) create stub nodes on first
 run — use -i to expand them on demand, or increase --depth.
-
-Interactive TUI controls (press ? inside TUI for full help):
-  ↑↓ / j k    navigate tree        Space / Enter  add node to command
-  h H          toggle help pane     f              pick a flag
-  /            fuzzy filter         Ctrl+E         copy / execute
-  Esc          quit
 
 Discovery strategies (--strategy):
   help          parse --help output (default, works on nearly every CLI)
@@ -92,22 +83,26 @@ Output formats (--output):
   usage         a usage spec (usage.jdx.dev) in KDL: feed it to the usage
                 CLI for shell completions, docs and man pages
 
-Examples:
-  treemand git                        # full git tree
-  treemand -i aws                     # interactive aws explorer
-  treemand --depth=2 kubectl          # kubectl tree, 2 levels deep
-  treemand --commands-only docker     # subcommands only, no flags
-  treemand --output=json gh | jq .    # pipe JSON to jq
-  treemand --output=html git > git.html  # shareable tree page
-  treemand --output=markdown gh > GH.md  # tree as a Markdown document
-  treemand --output=mermaid --depth=1 kubectl  # command diagram
-  treemand --output=usage gh > gh.usage.kdl  # usage spec
-  treemand --filter=remote git        # only show nodes matching "remote"
-  docker --help | treemand --stdin docker  # parse a help text, run nothing
-  treemand treemand                   # introspect treemand itself
-  treemand mcp                        # MCP server: discovery as AI agent tools
+Interactive TUI controls (press ? inside TUI for full help):
+  ↑↓ / j k     navigate tree        Space / Enter  add node to command
+  h H          toggle help pane     f              pick a flag
+  /            fuzzy filter         Ctrl+E         copy / execute
+  Esc          quit
 
 Docs: https://treemand.dev`,
+	Example: `  treemand git                                 # full git tree
+  treemand -i aws                              # interactive aws explorer
+  treemand --depth=2 kubectl                   # kubectl tree, 2 levels deep
+  treemand --commands-only docker              # subcommands only, no flags
+  treemand --output=json gh | jq .             # pipe JSON to jq
+  treemand --output=html git > git.html        # shareable tree page
+  treemand --output=markdown gh > GH.md        # tree as a Markdown document
+  treemand --output=mermaid --depth=1 kubectl  # command diagram
+  treemand --output=usage gh > gh.usage.kdl    # usage spec
+  treemand --filter=remote git                 # only show nodes matching "remote"
+  docker --help | treemand --stdin docker      # parse a help text, run nothing
+  treemand treemand                            # introspect treemand itself
+  treemand mcp                                 # MCP server: discovery as AI agent tools`,
 	Args:          rootArgs,
 	SilenceErrors: true,
 	SilenceUsage:  true,
@@ -118,6 +113,7 @@ func init() {
 	cobra.OnInitialize(initConfig)
 
 	defineRootFlags(rootCmd)
+	installRootHelp(rootCmd)
 
 	for _, b := range configFlags {
 		_ = viper.BindPFlag(b.key, rootCmd.PersistentFlags().Lookup(b.flag))
@@ -142,7 +138,7 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().StringVar(&cfgFile, "config", "", "Config file (default: ~/.config/treemand/config.yaml)")
 	c.PersistentFlags().BoolVarP(&cfgInteractive, "interactive", "i", false, "Launch interactive TUI")
 	c.PersistentFlags().StringVarP(&cfgStrategy, "strategy", "s", "help", "Discovery strategies (comma-separated: help,completions,man,scripts)")
-	c.PersistentFlags().IntVar(&cfgDepth, "depth", 3, "Max tree depth (default 3; -1 = unlimited)")
+	c.PersistentFlags().IntVar(&cfgDepth, "depth", 3, "Max tree depth (-1 = unlimited)")
 	c.PersistentFlags().StringVar(&cfgFilter, "filter", "", "Only show nodes matching pattern")
 	c.PersistentFlags().StringVar(&cfgExclude, "exclude", "", "Exclude nodes matching pattern")
 	c.PersistentFlags().BoolVar(&cfgCommandsOnly, "commands-only", false, "Hide flags and positionals")
@@ -467,6 +463,7 @@ func NewRootCmd() *cobra.Command {
 		Use:           rootCmd.Use,
 		Short:         rootCmd.Short,
 		Long:          rootCmd.Long,
+		Example:       rootCmd.Example,
 		Args:          rootArgs,
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -474,6 +471,7 @@ func NewRootCmd() *cobra.Command {
 	}
 	c.SetFlagErrorFunc(flagError)
 	defineRootFlags(c)
+	installRootHelp(c)
 	c.AddCommand(versionCmd)
 	c.AddCommand(schemaCmd)
 	c.AddCommand(mcpCmd)
