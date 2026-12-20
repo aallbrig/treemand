@@ -1,0 +1,12 @@
+▼ treemand <cli> [24 flags]  treemand discovers and visualizes any CLI tool as a command tree.
+├── • cache  Manage the treemand discovery cache
+├── • completion  Generate shell completion scripts for treemand.
+├── • config  View, validate, and modify the treemand configuration file.
+├── • doctor <cli>  Discover a CLI afresh (the cache is neither read nor written) and report how
+├── • help  Help provides help for any command in the application.
+├── • history <cli>  History lists the commands you copied or ran from the interactive TUI
+├── • mcp  Run a Model Context Protocol (MCP) server on stdin and stdout, so an AI agent
+├── • presets <cli>  Presets lists the commands you saved under a name in the interactive TUI
+├── • schema  Print the JSON Schema (draft 2020-12) that --output=json and --output=yaml
+├── • update [--check]  Check treemand.dev for the latest release and, when it is newer, replace this
+└── • version  Print the version, git commit, and build date of this treemand binary.

@@ -5,9 +5,20 @@ description: "Run treemand on git, kubectl or any CLI: print a command tree, exp
 
 # Getting started
 
+**Install first:** follow [Installation](/installation/) for your system, then
+check it works with `treemand version`.
+
 ## Explore any CLI
 
-Point treemand at a CLI tool and it maps out the full command hierarchy:
+Point treemand at a CLI tool and it maps out the full command hierarchy. Try
+it on treemand itself, one level deep:
+
+{{< example "tree" >}}
+
+Each row is a subcommand (`•`, or `▼` when it has children shown), its
+positional arguments in `<angle brackets>`, its flags in `[brackets]` (a count
+when there are many), and the first line of its description. The same works
+for any CLI on your `PATH`:
 
 ```bash
 # explore git
@@ -40,7 +51,11 @@ treemand --output=yaml git
 ```
 
 JSON/YAML include the complete tree: subcommand names, descriptions, flags
-with types, and positional arguments. Pipe JSON to `jq`:
+with types, and positional arguments.
+
+{{< demo src="demos/cmd_output.gif" alt="treemand printing git's tree as JSON, piping it to jq, then printing YAML" width="900" height="510" >}}
+
+Pipe JSON to `jq`:
 
 ```bash
 # list all subcommands
@@ -49,21 +64,22 @@ treemand --output=json git | jq '.children[].name'
 
 ## Tree display styles
 
-treemand offers four visual styles. Use `--tree-style` or press **T** inside
-the interactive TUI to cycle through them:
+The interactive TUI (below) draws its tree in four styles. Pick one with
+`--tree-style` when you launch it, or press **T** inside to cycle through
+them. Printed output (without `-i`) always uses the tree shown above.
 
 ```bash
 # ▼/▶/• icons with inline flag pills
-treemand --tree-style=default git
+treemand -i --tree-style=default git
 
 # name · description — table alignment
-treemand --tree-style=columns git
+treemand -i --tree-style=columns git
 
 # no icons, no flags — maximum density
-treemand --tree-style=compact git
+treemand -i --tree-style=compact git
 
 # ├──/└── connectors like `tree`
-treemand --tree-style=graph git
+treemand -i --tree-style=graph git
 ```
 
 ## Useful flags
@@ -101,8 +117,8 @@ fully explore. treemand creates **stub nodes** `(…)` for commands with many
 children, then discovers them lazily when you expand them in the TUI.
 
 ```bash
-# explore a specific service directly
-treemand aws s3
+# discover stubs one level deep before printing (slow on huge CLIs)
+treemand --expand-stubs=1 aws
 
 # force full eager discovery (slow)
 treemand --stub-threshold=500 aws
@@ -113,6 +129,8 @@ treemand --stub-threshold=500 aws
 ```bash
 treemand -i git
 ```
+
+{{< demo src="demos/cmd_interactive.gif" alt="treemand's interactive TUI on git: moving through the tree, picking a command, adding a flag, cycling tree styles and opening the key help" width="900" height="510" >}}
 
 The TUI gives you a live explorer with three panes:
 
