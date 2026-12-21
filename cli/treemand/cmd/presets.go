@@ -108,7 +108,7 @@ func runPresets(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if len(list) == 0 && (cfgOutput == "" || cfgOutput == "text") {
-		fmt.Fprintf(cmd.ErrOrStderr(), "No presets for %s yet. Save one in 'treemand -i %s' with Ctrl+O, then a.\n", args[0], args[0])
+		hintf(cmd, "No presets for %s yet. Save one in 'treemand -i %s' with Ctrl+O, then a.\n", args[0], args[0])
 		return nil
 	}
 	return writePresets(cmd.OutOrStdout(), list, cfgOutput)
