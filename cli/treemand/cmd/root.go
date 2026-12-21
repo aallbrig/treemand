@@ -314,7 +314,7 @@ func configFromFlags(cmd *cobra.Command) *config.Config {
 	cfg.Depth = cfgDepth
 	cfg.NoCache = cfgNoCache
 	config.ApplyViper(cfg)
-	if set("icons") {
+	if set("icons") && cfgIcons != "" {
 		cfg.IconPreset = cfgIcons
 		cfg.Icons = config.IconSetForPreset(cfgIcons)
 	}
