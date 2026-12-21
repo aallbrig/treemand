@@ -130,10 +130,12 @@ func (r *treeRenderer) sectionRow(row treeRow, expanded bool) string {
 func (r *treeRenderer) flagRow(row treeRow) string {
 	f := row.flag
 	nameStyle := lipgloss.NewStyle().Foreground(palette.Color(r.flagColorHex(f.ValueType)))
-	if isFlagActive(*f, r.cmdTokens) {
+	name := f.Name
+	if r.flagActiveOn(*f, row.owner) {
 		nameStyle = nameStyle.Underline(true).Bold(true)
+		name = r.cfg.Icons.Active + name
 	}
-	line := r.itemIndent(row.depth) + nameStyle.Render(f.Name)
+	line := r.itemIndent(row.depth) + nameStyle.Render(name)
 	if r.compact() {
 		return line
 	}
@@ -278,8 +280,8 @@ func (r *treeRenderer) flagSummary(node *models.Node) string {
 	var parts []string
 	for _, f := range own {
 		switch {
-		case isFlagActive(f, r.cmdTokens):
-			parts = append(parts, active.Render(flagSpec(f)))
+		case r.flagActiveOn(f, node):
+			parts = append(parts, active.Render(r.cfg.Icons.Active+flagSpec(f)))
 		case len(own) <= maxInlineFlags:
 			parts = append(parts, palette.Faded(r.flagColorHex(f.ValueType)).Render(flagSpec(f)))
 		}
@@ -313,6 +315,34 @@ func (r *treeRenderer) applySelection(line string, selected bool, maxW int) stri
 		line += strings.Repeat(" ", maxW-lineW)
 	}
 	return selStyle.Render(line)
+}
+
+// flagActiveOn reports whether f, declared by owner, is on the command line
+// being built and owner is the command it belongs to: the deepest command on
+// the line's path that declares it. Another command declaring a flag of the
+// same name, off the path or above its owner, is not marked.
+func (r *treeRenderer) flagActiveOn(f models.Flag, owner *models.Node) bool {
+	if owner == nil || !r.matchesTokenPrefix(owner) || !isFlagActive(f, r.cmdTokens) {
+		return false
+	}
+	for n := r.nextOnPath(owner); n != nil; n = r.nextOnPath(n) {
+		for _, g := range ownFlags(n) {
+			if g.Name == f.Name {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// nextOnPath is the child of n on the command line's path, or nil.
+func (r *treeRenderer) nextOnPath(n *models.Node) *models.Node {
+	for _, c := range n.Children {
+		if len(c.FullPath) > len(n.FullPath) && r.matchesTokenPrefix(c) {
+			return c
+		}
+	}
+	return nil
 }
 
 func isFlagActive(f models.Flag, tokens []string) bool {

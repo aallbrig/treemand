@@ -3559,3 +3559,54 @@ func TestPatches_countsDiscoveriesSoTheSessionKnowsToSave(t *testing.T) {
 		t.Errorf("Patches() = %d after two patches, want 2", tree.Patches())
 	}
 }
+
+// An active flag is marked only on the command that owns it: building
+// `git commit --all --unified=3` marks commit's flags, not the --unified of
+// diff and log, and the mark is a symbol as well as a colour.
+func TestActiveFlagMarkedOnlyOnOwningCommand(t *testing.T) {
+	unified := models.Flag{Name: "--unified", ValueType: "int"}
+	cmd := func(name string, flags ...models.Flag) *models.Node {
+		return &models.Node{Name: name, FullPath: []string{"git", name}, Flags: flags}
+	}
+	// git declares --all too: commit, the deeper command, owns it.
+	root := &models.Node{Name: "git", FullPath: []string{"git"}, Flags: []models.Flag{{Name: "--all", ValueType: "bool"}}, Children: []*models.Node{
+		cmd("commit", models.Flag{Name: "--all", ValueType: "bool"}, unified),
+		cmd("diff", unified),
+		cmd("log", unified),
+	}}
+	cfg := config.DefaultConfig()
+	cfg.NoColor = true
+	mark := strings.TrimSpace(cfg.Icons.Active)
+	if mark == "" {
+		t.Fatal("the icon set has no active-flag mark")
+	}
+	tree := tui.NewTreeModel(root, cfg)
+	tree.SetSize(120, 40)
+	tree.SetCmdTokens([]string{"git", "commit", "--all", "--unified=3"})
+
+	// Collapsed commands show flag pills: commit's two are marked.
+	tree.Expand() // the root, so its subcommands show
+	tree.CollapseAll()
+	if got := countActiveMarks(t, tree.View(), mark); got != 2 {
+		t.Errorf("got %d marked pills, want 2:\n%s", got, tree.View())
+	}
+	// Expanded commands list flag rows: only commit's two are marked.
+	tree.ExpandAll()
+	if got := countActiveMarks(t, tree.View(), mark); got != 2 {
+		t.Errorf("got %d marked flag rows, want 2:\n%s", got, tree.View())
+	}
+}
+
+// countActiveMarks counts mark in view, failing on a git, diff or log row
+// (pills sit on their command's row) that carries it.
+func countActiveMarks(t *testing.T, view, mark string) int {
+	t.Helper()
+	marked := 0
+	for _, line := range strings.Split(view, "\n") {
+		if (strings.Contains(line, "diff") || strings.Contains(line, "log") || strings.Contains(line, " git")) && strings.Contains(line, mark) {
+			t.Errorf("a row of another command carries the active mark: %q", line)
+		}
+		marked += strings.Count(line, mark)
+	}
+	return marked
+}
