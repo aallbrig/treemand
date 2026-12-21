@@ -329,13 +329,22 @@ func (t *treeRows) ExpandAllFrom(node *models.Node, depth int) {
 	}
 }
 
-// ExpandAll expands every node and every section in the tree.
+// ExpandAll expands every node and every section in the tree; the cursor
+// stays on the row it was on.
 func (t *treeRows) ExpandAll() {
 	t.ExpandAllFrom(t.root, 0)
 	// Also expand all sections so flags/positionals are visible.
 	t.expandAllSections(t.root, 0)
+	var prev treeRow
+	had := t.cursor < len(t.rows)
+	if had {
+		prev = t.rows[t.cursor]
+	}
 	t.reserveRows(estimateRows(t.root))
 	t.rebuild()
+	if had {
+		t.selectRow(prev)
+	}
 }
 
 // estimateRows is an upper bound on the rows a fully expanded tree needs: the
@@ -386,13 +395,24 @@ func (t *treeRows) expandAllSections(node *models.Node, depth int) {
 	}
 }
 
-// CollapseAll collapses every node in the tree, leaving only the root row visible.
+// CollapseAll collapses every node in the tree, leaving only the root row and
+// the path to the selected command visible, with the cursor on that command
+// (a flag's or positional's owner when one was selected).
 func (t *treeRows) CollapseAll() {
+	var node *models.Node
+	if t.cursor < len(t.rows) {
+		node = t.rows[t.cursor].node
+		if owner := t.rows[t.cursor].owner; owner != nil {
+			node = owner
+		}
+	}
 	t.nodeExpanded = make(map[string]bool)
 	t.sectionExpanded = make(map[string]bool)
 	t.cursor = 0
 	t.offset = 0
+	t.expandPathTo(node)
 	t.rebuild()
+	t.selectRow(treeRow{kind: rowKindCommand, node: node})
 }
 
 // ToggleSections shows or hides section header rows (Subcommands, Flags, Inherited flags).
