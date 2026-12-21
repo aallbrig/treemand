@@ -135,7 +135,8 @@ var configFlags = []struct{ key, flag string }{
 // defineRootFlags defines the root command's flags on c. Production and the
 // test command factory share it, so their defaults cannot drift.
 func defineRootFlags(c *cobra.Command) {
-	c.PersistentFlags().StringVar(&cfgFile, "config", "", "Config file (default: ~/.config/treemand/config.yaml)")
+	defaults := config.DefaultConfig()
+	c.PersistentFlags().StringVar(&cfgFile, "config", "", "Config file (unset: config.yaml in ~/.config/treemand, then ~/.treemand)")
 	c.PersistentFlags().BoolVarP(&cfgInteractive, "interactive", "i", false, "Launch interactive TUI")
 	c.PersistentFlags().StringVarP(&cfgStrategy, "strategy", "s", "help", "Discovery strategies (comma-separated: help,completions,man,scripts)")
 	c.PersistentFlags().IntVar(&cfgDepth, "depth", 3, "Max tree depth (-1 = unlimited)")
@@ -153,9 +154,9 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().IntVar(&cfgExpandStubs, "expand-stubs", 0, "Expand undiscovered (stub, marked (…)) nodes N levels deep before output: gets their descriptions and children (slow on huge CLIs; disables cache)")
 	c.PersistentFlags().IntVar(&cfgTimeout, "timeout", 30, "Discovery timeout in seconds (0 = no limit; each help command still has its own limit)")
 	c.PersistentFlags().BoolVar(&cfgDebug, "debug", false, "Enable debug logging")
-	c.PersistentFlags().StringVar(&cfgIcons, "icons", "", "Icon preset: unicode (default), ascii, nerd")
-	c.PersistentFlags().IntVar(&cfgLineLength, "line-length", 0, "Max description chars before truncation (default 80)")
-	c.PersistentFlags().IntVar(&cfgStubThreshold, "stub-threshold", 0, "Max eager children before creating stubs (default 150)")
+	c.PersistentFlags().StringVar(&cfgIcons, "icons", defaults.IconPreset, "Icon preset: unicode, ascii, nerd")
+	c.PersistentFlags().IntVar(&cfgLineLength, "line-length", defaults.DescLineLength, "Max description chars before truncation")
+	c.PersistentFlags().IntVar(&cfgStubThreshold, "stub-threshold", defaults.StubThreshold, "Max eager children before creating stubs")
 	c.PersistentFlags().StringVar(&cfgTreeStyle, "tree-style", "default", "TUI tree presentation style: default, columns, compact, graph")
 }
 
@@ -194,7 +195,7 @@ func runRoot(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	cfg := configFromFlags()
+	cfg := configFromFlags(cmd)
 	req, err := loadRequest(cmd, cliName, cfg)
 	if err != nil {
 		return err
@@ -304,21 +305,23 @@ func configureDiscovery() {
 }
 
 // configFromFlags builds the run's config: defaults, then the config file
-// (flags > env > file > defaults), then flags that were explicitly set.
-func configFromFlags() *config.Config {
+// (flags > env > file > defaults), then flags that were explicitly set. A flag
+// left at its default leaves the config file's value in place.
+func configFromFlags(cmd *cobra.Command) *config.Config {
+	set := cmd.Flags().Changed
 	cfg := config.DefaultConfig()
 	cfg.NoColor = cfgNoColor || cfg.NoColor
 	cfg.Depth = cfgDepth
 	cfg.NoCache = cfgNoCache
 	config.ApplyViper(cfg)
-	if cfgIcons != "" {
+	if set("icons") {
 		cfg.IconPreset = cfgIcons
 		cfg.Icons = config.IconSetForPreset(cfgIcons)
 	}
-	if cfgLineLength > 0 {
+	if set("line-length") && cfgLineLength > 0 {
 		cfg.DescLineLength = cfgLineLength
 	}
-	if cfgStubThreshold > 0 {
+	if set("stub-threshold") && cfgStubThreshold > 0 {
 		cfg.StubThreshold = cfgStubThreshold
 	}
 	if cfgExpandStubs > 0 {

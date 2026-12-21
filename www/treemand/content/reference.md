@@ -19,7 +19,7 @@ Every command `treemand --help` lists, generated from the binary's own help.
 |------|-------|---------|-------------|
 | `--interactive` | `-i` | false | Launch interactive TUI explorer |
 | `--strategy` | `-s` | `help` | Discovery strategies: `help`, `man`, `completions`, `scripts` (comma-separated) |
-| `--depth` | | `3` | Max tree depth (default 3; -1 = unlimited) |
+| `--depth` | | `3` | Max tree depth (-1 = unlimited) |
 | `--filter` | | | Only show nodes whose name matches pattern |
 | `--exclude` | | | Exclude nodes whose name matches pattern |
 | `--commands-only` | | false | Hide flags and positional arguments |

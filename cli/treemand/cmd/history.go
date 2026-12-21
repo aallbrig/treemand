@@ -42,7 +42,7 @@ func runHistory(cmd *cobra.Command, args []string) error {
 	if err := checkReportFormat("history", cfgOutput); err != nil {
 		return err
 	}
-	cfg := configFromFlags()
+	cfg := configFromFlags(cmd)
 	store := historyStore(cfg, args[0])
 	if store == nil {
 		fmt.Fprintln(cmd.ErrOrStderr(), "treemand: history is off (no_history is set)")
