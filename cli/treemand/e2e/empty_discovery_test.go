@@ -19,7 +19,7 @@ func TestInteractive_emptyDiscoverySaysWhy(t *testing.T) {
 	s.waitFor("found nothing in fakebroken", 15*time.Second)
 	s.waitFor("--help exited 2", 5*time.Second)
 	s.waitFor("Discovery found nothing", 5*time.Second)
-	s.waitFor("--strategy completions", 5*time.Second)
+	s.waitFor("Next: try --strategy", 5*time.Second)
 
 	if err := os.WriteFile(fixed, nil, 0o600); err != nil {
 		t.Fatal(err)

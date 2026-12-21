@@ -33,15 +33,8 @@ func (m *Model) lazyExpandIfStub() tea.Cmd {
 		return nil
 	}
 	stub := sel.Node
-	args := stub.FullPath[1:] // subcommand path below root
-
 	m.statusMsg = "discovering " + stub.Name + "…"
-
-	exp := m.nodeExpander(m.expandEagerBelow())
-	return func() tea.Msg {
-		result, err := exp.Discover(context.Background(), args)
-		return LazyExpandMsg{Stub: stub, Discovered: result, Err: err}
-	}
+	return m.discoverNode(stub, false)
 }
 
 // forceExpandSelected re-discovers the currently selected command node
@@ -56,16 +49,69 @@ func (m *Model) forceExpandSelected() tea.Cmd {
 		m.statusMsg = offlineMsg
 		return nil
 	}
-	node := sel.Node
-	args := node.FullPath[1:] // subcommand path below root
+	m.statusMsg = "discovering " + sel.Node.Name + "…"
+	return m.discoverNode(sel.Node, true)
+}
 
-	m.statusMsg = "discovering " + node.Name + "…"
-
+// discoverNode discovers node asynchronously and reports the result, with
+// the probes it ran, as a LazyExpandMsg. refresh replaces what node knows
+// instead of filling in what it lacks.
+func (m *Model) discoverNode(node *models.Node, refresh bool) tea.Cmd {
 	exp := m.nodeExpander(m.expandEagerBelow())
 	return func() tea.Msg {
-		result, err := exp.Discover(context.Background(), args)
-		return LazyExpandMsg{Stub: node, Discovered: result, Err: err, Refresh: true}
+		var log discovery.ProbeLog
+		ctx := discovery.WithProbeLog(context.Background(), &log)
+		result, err := exp.Discover(ctx, node.FullPath[1:])
+		return LazyExpandMsg{Stub: node, Discovered: result, Err: err, Refresh: refresh, Probes: log.Records()}
 	}
+}
+
+// explainEmptyRoot re-asks a root that holds nothing (its help failed, or a
+// cached tree of such a run) with a probe log, so the result can say why. It
+// is nil when the root holds anything.
+func (m *Model) explainEmptyRoot() tea.Cmd {
+	if Offline || discovery.EmptyReason(m.root, nil) == "" {
+		return nil
+	}
+	return m.discoverNode(m.root, true)
+}
+
+// reportExpansion merges an expand result and says what came of it: why a
+// root holds nothing (in the status line and the help pane), what a refresh
+// found, or that a node was expanded. The command clears a timed message.
+func (m *Model) reportExpansion(msg LazyExpandMsg) tea.Cmd {
+	m.applyExpansion(msg)
+	node := msg.Stub
+	if node == m.root {
+		if why := discovery.EmptyReason(node, msg.Probes); why != "" {
+			m.helpPane.SetNotice(node, emptyNotice(node.Name, why))
+			m.setTimedMsg("found nothing in " + node.Name + ": " + why)
+			return m.timedMsgCmd()
+		}
+		m.helpPane.SetNotice(nil, "")
+	}
+	if msg.Refresh {
+		m.statusMsg = fmt.Sprintf("refreshed %s: %s, %s", node.Name,
+			plural(len(node.Children), "command"), plural(len(node.Flags), "flag"))
+		return nil
+	}
+	m.statusMsg = "expanded: " + node.Name
+	return nil
+}
+
+// emptyNotice is the help pane's account of a root discovery found nothing
+// under: why, and what to try next.
+func emptyNotice(cli, why string) string {
+	return "Discovery found nothing\n" + why + "\n\nNext: try --strategy completions, or check that " +
+		cli + " runs on its own. Press r to refresh."
+}
+
+// plural is "1 command" or "n commands".
+func plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
 }
 
 // nodeExpander returns the expander the TUI discovers single nodes with.
