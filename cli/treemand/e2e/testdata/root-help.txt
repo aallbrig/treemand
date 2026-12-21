@@ -73,7 +73,7 @@ Output Flags:
       --exclude string       Exclude nodes matching pattern
       --filter string        Only show nodes matching pattern
       --full-path            Show full command paths
-      --icons string         Icon preset: unicode (default), ascii, nerd
+      --icons string         Icon preset: unicode, ascii, nerd (default "unicode")
   -i, --interactive          Launch interactive TUI
       --line-length int      Max description chars before truncation (default 80)
       --no-color             Disable color output
@@ -90,11 +90,11 @@ Discovery Flags:
 
 Tuning Flags:
       --jobs int             Max concurrent help processes during discovery (0 = auto: 2 x CPUs, between 4 and 16)
-      --stub-threshold int   Max eager children before creating stubs (default 150)
+      --stub-threshold int   Max eager children before creating stubs (default 50)
       --timeout int          Discovery timeout in seconds (0 = no limit; each help command still has its own limit) (default 30)
 
 Config Flags:
-      --config string        Config file (default: ~/.config/treemand/config.yaml)
+      --config string        Config file (unset: config.yaml in ~/.config/treemand, then ~/.treemand)
       --debug                Enable debug logging
   -h, --help                 help for treemand
   -v, --version              version for treemand
