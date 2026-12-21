@@ -55,6 +55,8 @@ type LazyExpandMsg struct {
 type executeModal struct {
 	active  bool
 	command string
+	// confirming is the "Run <command>?" step: Run asks first, and only y runs.
+	confirming bool
 }
 
 // valueInputModal is the inline value-entry dialog for flag/positional rows.

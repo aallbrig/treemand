@@ -336,7 +336,7 @@ These keys work in every scheme:
 | `f` | Open flag picker — browse all flags for the current command with search |
 | `Backspace` / `Delete` | Remove last token from the preview |
 | `Ctrl+K` | Clear the entire preview bar |
-| `Ctrl+E` | **Copy** the assembled command to your clipboard, or **run** it (confirmation prompt) |
+| `Ctrl+E` | **Copy** the assembled command to your clipboard, or **run** it (asks first; only `y` runs) |
 | `Ctrl+R` | Recent commands you copied or ran for this CLI; `Enter` loads one into the preview (see [`treemand history`](../commands/history/)) |
 | `Ctrl+O` | Saved presets for this CLI: `Enter` loads one into the preview, `a` saves the assembled command under a name, `x` or `Delete` deletes one (see [`treemand presets`](../commands/presets/)) |
 | `q` / `Esc` / `Ctrl+C` | Quit (`Esc` goes back one level first: it closes a dialog or leaves a pane, and quits at the tree) |

@@ -161,7 +161,7 @@ var keymap = []Binding{
 	{Mode: ModeTree, Keys: []string{"ctrl+k"}, action: actClear,
 		Section: "Building Commands", Label: "Ctrl+K", Help: "Clear entire preview bar"},
 	{Mode: ModeTree, Keys: []string{"ctrl+e"}, action: actExec, Hint: "Ctrl+E:exec",
-		Section: "Building Commands", Label: "Ctrl+E", Help: "Copy or execute the assembled command"},
+		Section: "Building Commands", Label: "Ctrl+E", Help: "Copy the assembled command, or run it after asking"},
 	{Mode: ModeTree, Keys: []string{"ctrl+r"}, action: actRecents,
 		Section: "Building Commands", Label: "Ctrl+R", Help: "Recent commands (Enter loads one into the preview)"},
 	{Mode: ModeTree, Keys: []string{"ctrl+o"}, action: actPresets,

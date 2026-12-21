@@ -275,16 +275,16 @@ func (m *Model) ensureCommandBase(owner *models.Node) {
 // ---------- execute modal ----------
 
 func (m *Model) updateModal(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.modal.confirming {
+		return m.updateRunConfirm(msg)
+	}
 	switch msg.String() {
 	case "ctrl+c", "esc", "q":
 		m.modal.active = false
 		m.statusMsg = "cancelled"
 	case "enter", "r", "R":
-		m.commandToRun = m.modal.command
-		m.recordHistory(m.modal.command)
-		m.modal.active = false
-		m.quitting = true
-		return m, tea.Quit
+		// Enter is the pick key at every earlier step, so Run asks first.
+		m.modal.confirming = true
 	case "c", "C":
 		if err := clipboard.WriteAll(m.modal.command); err != nil {
 			m.statusMsg = "copy failed: " + err.Error()
@@ -293,6 +293,26 @@ func (m *Model) updateModal(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.recordHistory(m.modal.command)
 		}
 		m.modal.active = false
+	}
+	return m, nil
+}
+
+// updateRunConfirm handles the "Run <command>?" step. It defaults to No:
+// only y runs, so pressing Enter again never runs the command.
+func (m *Model) updateRunConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "y":
+		m.commandToRun = m.modal.command
+		m.recordHistory(m.modal.command)
+		m.modal.active, m.modal.confirming = false, false
+		m.quitting = true
+		return m, tea.Quit
+	case "n", "enter":
+		m.modal.confirming = false
+		m.statusMsg = "not run"
+	case "ctrl+c", "esc":
+		m.modal.active, m.modal.confirming = false, false
+		m.statusMsg = "cancelled"
 	}
 	return m, nil
 }
@@ -312,9 +332,12 @@ func (m *Model) renderModal() string {
 	cmdStyle := lipgloss.NewStyle().Foreground(palette.Color(m.cfg.Colors.Base)).Bold(true)
 	hintStyle := palette.Faded("")
 
+	hint := hintStyle.Render("[Enter/R] Run  [C] Copy  [Esc] Cancel")
+	if m.modal.confirming {
+		hint = m.renderRunConfirm()
+	}
 	inner := titleStyle.Render("Execute Command") + "\n\n" +
-		cmdStyle.Render(cmd) + "\n\n" +
-		hintStyle.Render("[Enter/R] Run  [C] Copy  [Esc] Cancel")
+		cmdStyle.Render(cmd) + "\n\n" + hint
 
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
@@ -324,6 +347,13 @@ func (m *Model) renderModal() string {
 		Render(inner)
 
 	return m.centerBox(box)
+}
+
+// renderRunConfirm is the question the Run step asks, with its keys.
+func (m *Model) renderRunConfirm() string {
+	ask := lipgloss.NewStyle().Bold(true).Foreground(palette.Color(m.cfg.Colors.Base))
+	return ask.Render("Run "+m.modal.command+"?") + "\n" +
+		palette.Faded("").Render("[y] Run  [n/Enter] Back  [Esc] Cancel")
 }
 
 // centerBox places a dialog box in the middle of the screen.

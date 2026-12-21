@@ -359,11 +359,43 @@ func TestExecuteModal_cancelAndRun(t *testing.T) {
 	}
 
 	press(m, "ctrl+e")
-	if cmd := press(m, "enter"); !isQuit(cmd) {
-		t.Error("enter should quit to run the command")
+	if cmd := press(m, "R", "y"); !isQuit(cmd) {
+		t.Error("R then y should quit to run the command")
 	}
 	if m.commandToRun != "git remote" {
 		t.Errorf("command to run = %q", m.commandToRun)
+	}
+}
+
+// Enter is the pick key everywhere else, so on the Execute modal it only
+// asks: the confirmation defaults to No, and Enter there goes back.
+func TestExecuteModal_enterNeverRunsAlone(t *testing.T) {
+	m, root := newModalModel(t)
+	selectNode(t, m, root.Children[1])
+	press(m, "enter", "ctrl+e")
+
+	for i := 0; i < 4; i++ {
+		if cmd := press(m, "enter"); isQuit(cmd) {
+			t.Fatalf("enter press %d quit the TUI", i+1)
+		}
+	}
+	if m.commandToRun != "" || !m.modal.active {
+		t.Fatalf("after enters: run=%q active=%v", m.commandToRun, m.modal.active)
+	}
+
+	press(m, "enter")
+	if !m.modal.confirming || !strings.Contains(m.renderModal(), "Run git remote?") {
+		t.Fatalf("enter should ask before running; modal:\n%s", m.renderModal())
+	}
+	press(m, "n")
+	if m.modal.confirming || !m.modal.active || m.statusMsg != "not run" {
+		t.Errorf("n: confirming=%v active=%v status=%q", m.modal.confirming, m.modal.active, m.statusMsg)
+	}
+
+	press(m, "r", "esc")
+	if m.modal.active || m.modal.confirming || m.statusMsg != "cancelled" || m.commandToRun != "" {
+		t.Errorf("esc at the confirmation: active=%v confirming=%v status=%q run=%q",
+			m.modal.active, m.modal.confirming, m.statusMsg, m.commandToRun)
 	}
 }
 
