@@ -26,6 +26,9 @@ The config file is YAML and is searched in order:
 
 If no config file exists, built-in defaults are used.
 
+Each setting comes from the first source that sets it:
+  flags > environment (TREEMAND_<KEY>) > config file > built-in defaults
+
 Examples:
   treemand config view             # show merged config with file location
   treemand config validate         # check config for errors/warnings
