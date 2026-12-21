@@ -45,7 +45,7 @@ func runHistory(cmd *cobra.Command, args []string) error {
 	cfg := configFromFlags()
 	store := historyStore(cfg, args[0])
 	if store == nil {
-		fmt.Fprintln(cmd.ErrOrStderr(), "treemand: history is off (no_history is set)")
+		hintf(cmd, "treemand: history is off (no_history is set)\n")
 		return nil
 	}
 	entries, err := store.Recent()
@@ -53,7 +53,7 @@ func runHistory(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if len(entries) == 0 && (cfgOutput == "" || cfgOutput == "text") {
-		fmt.Fprintf(cmd.ErrOrStderr(), "No history for %s yet. Copy or run a command from 'treemand -i %s' (Ctrl+E).\n", args[0], args[0])
+		hintf(cmd, "No history for %s yet. Copy or run a command from 'treemand -i %s' (Ctrl+E).\n", args[0], args[0])
 		return nil
 	}
 	return writeHistory(cmd.OutOrStdout(), entries, cfgOutput)

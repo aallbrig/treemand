@@ -20,7 +20,7 @@ var rootFlagGroups = []struct {
 	{"Output", []string{"output", "interactive", "preset", "depth", "filter", "exclude", "commands-only", "full-path", "no-color", "icons", "tree-style", "line-length"}},
 	{"Discovery", []string{"strategy", "stdin", "refresh", "no-cache", "expand-stubs"}},
 	{"Tuning", []string{"jobs", "timeout", "stub-threshold"}},
-	{"Config", []string{"config", "debug"}},
+	{"Config", []string{"config", "debug", "quiet"}},
 }
 
 // installRootHelp gives root its own help layout: usage and examples first,

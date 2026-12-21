@@ -77,16 +77,17 @@ func buildDocRoot() *cobra.Command {
 	// Mirror all persistent flags
 	root.PersistentFlags().BoolP("interactive", "i", false, "Launch interactive TUI")
 	root.PersistentFlags().StringP("strategy", "s", "help", "Discovery strategies (comma-separated: help,completions)")
-	root.PersistentFlags().Int("depth", -1, "Max tree depth (-1 = unlimited)")
+	root.PersistentFlags().IntP("depth", "d", 3, "Max tree depth (-1 = unlimited)")
 	root.PersistentFlags().String("filter", "", "Only show nodes matching pattern")
 	root.PersistentFlags().String("exclude", "", "Exclude nodes matching pattern")
 	root.PersistentFlags().Bool("commands-only", false, "Hide flags and positionals")
 	root.PersistentFlags().Bool("full-path", false, "Show full command paths")
-	root.PersistentFlags().String("output", "text", "Output format: text, json, yaml, html, markdown, mermaid, usage")
+	root.PersistentFlags().StringP("output", "o", "text", "Output format: text, json, yaml, html, markdown, mermaid, usage")
 	root.PersistentFlags().Bool("no-color", false, "Disable color output")
 	root.PersistentFlags().Bool("no-cache", false, "Disable caching")
 	root.PersistentFlags().Int("timeout", 30, "Discovery timeout in seconds (0 = no limit; each help command still has its own limit)")
 	root.PersistentFlags().Bool("debug", false, "Enable debug logging")
+	root.PersistentFlags().BoolP("quiet", "q", false, "Print no progress or hints on stderr (warnings and errors still show)")
 
 	root.AddCommand(&cobra.Command{
 		Use:               versionCmd.Use,
@@ -118,5 +119,5 @@ func buildDocRoot() *cobra.Command {
 }
 
 func init() {
-	genDocsCmd.Flags().StringVarP(&genDocsOutputDir, "output-dir", "o", "dist/docs", "Directory to write generated docs")
+	genDocsCmd.Flags().StringVar(&genDocsOutputDir, "output-dir", "dist/docs", "Directory to write generated docs")
 }

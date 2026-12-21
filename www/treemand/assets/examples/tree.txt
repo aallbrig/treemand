@@ -1,4 +1,4 @@
-▼ treemand <cli> [24 flags]  treemand discovers and visualizes any CLI tool as a command tree.
+▼ treemand <cli> [25 flags]  treemand discovers and visualizes any CLI tool as a command tree.
 ├── • cache  Manage the treemand discovery cache
 ├── • completion  Generate shell completion scripts for treemand.
 ├── • config  View, validate, and modify the treemand configuration file.

@@ -19,12 +19,12 @@ Every command `treemand --help` lists, generated from the binary's own help.
 |------|-------|---------|-------------|
 | `--interactive` | `-i` | false | Launch interactive TUI explorer |
 | `--strategy` | `-s` | `help` | Discovery strategies: `help`, `man`, `completions`, `scripts` (comma-separated) |
-| `--depth` | | `3` | Max tree depth (-1 = unlimited) |
+| `--depth` | `-d` | `3` | Max tree depth (-1 = unlimited) |
 | `--filter` | | | Only show nodes whose name matches pattern |
 | `--exclude` | | | Exclude nodes whose name matches pattern |
 | `--commands-only` | | false | Hide flags and positional arguments |
 | `--full-path` | | false | Show full command paths in tree |
-| `--output` | | `text` | Output format: `text`, `json`, `yaml`, `html` (a self-contained page), `markdown` (a README-ready document), `mermaid` (a command diagram) or `usage` (a [usage](https://usage.jdx.dev) spec) |
+| `--output` | `-o` | `text` | Output format: `text`, `json`, `yaml`, `html` (a self-contained page), `markdown` (a README-ready document), `mermaid` (a command diagram) or `usage` (a [usage](https://usage.jdx.dev) spec) |
 | `--tree-style` | | `default` | Tree presentation: `default`, `columns`, `compact`, `graph` |
 | `--icons` | | `unicode` | Icon preset: `unicode`, `ascii`, `nerd` |
 | `--line-length` | | `80` | Max description chars before truncation |
@@ -34,6 +34,7 @@ Every command `treemand --help` lists, generated from the binary's own help.
 | `--stdin` | | false | Read the CLI's help text from stdin instead of running it; subcommands stay undiscovered (`docker --help \| treemand --stdin docker`) |
 | `--timeout` | | `30` | Discovery timeout in seconds (0 = no limit) |
 | `--debug` | | false | Enable debug logging to stderr |
+| `--quiet` | `-q` | false | Print no progress or hints on stderr; warnings and errors still show |
 
 ## Subcommands
 

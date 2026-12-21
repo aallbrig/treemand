@@ -44,6 +44,7 @@ var (
 	cfgExpandStubs   int
 	cfgJobs          int
 	cfgDebug         bool
+	cfgQuiet         bool
 	cfgIcons         string
 	cfgLineLength    int
 	cfgStubThreshold int
@@ -145,12 +146,12 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().StringVar(&cfgFile, "config", "", "Config file (unset: config.yaml in ~/.config/treemand, then ~/.treemand)")
 	c.PersistentFlags().BoolVarP(&cfgInteractive, "interactive", "i", false, "Launch interactive TUI")
 	c.PersistentFlags().StringVarP(&cfgStrategy, "strategy", "s", "help", "Discovery strategies (comma-separated: help,completions,man,scripts)")
-	c.PersistentFlags().IntVar(&cfgDepth, "depth", 3, "Max tree depth (-1 = unlimited)")
+	c.PersistentFlags().IntVarP(&cfgDepth, "depth", "d", 3, "Max tree depth (-1 = unlimited)")
 	c.PersistentFlags().StringVar(&cfgFilter, "filter", "", "Only show nodes matching pattern")
 	c.PersistentFlags().StringVar(&cfgExclude, "exclude", "", "Exclude nodes matching pattern")
 	c.PersistentFlags().BoolVar(&cfgCommandsOnly, "commands-only", false, "Hide flags and positionals")
 	c.PersistentFlags().BoolVar(&cfgFullPath, "full-path", false, "Show full command paths")
-	c.PersistentFlags().StringVar(&cfgOutput, "output", "text", "Output format: text, json, yaml, html, markdown, mermaid, usage")
+	c.PersistentFlags().StringVarP(&cfgOutput, "output", "o", "text", "Output format: text, json, yaml, html, markdown, mermaid, usage")
 	c.PersistentFlags().BoolVar(&cfgNoColor, "no-color", false, "Disable color output")
 	c.PersistentFlags().BoolVar(&cfgNoCache, "no-cache", false, "Disable caching")
 	c.Flags().BoolVar(&cfgRefresh, "refresh", false, "Re-discover the CLI even if it is cached, and update the cache")
@@ -160,6 +161,7 @@ func defineRootFlags(c *cobra.Command) {
 	c.PersistentFlags().IntVar(&cfgExpandStubs, "expand-stubs", 0, "Expand undiscovered (stub, marked (…)) nodes N levels deep before output: gets their descriptions and children (slow on huge CLIs; disables cache)")
 	c.PersistentFlags().IntVar(&cfgTimeout, "timeout", 30, "Discovery timeout in seconds (0 = no limit; each help command still has its own limit)")
 	c.PersistentFlags().BoolVar(&cfgDebug, "debug", false, "Enable debug logging")
+	c.PersistentFlags().BoolVarP(&cfgQuiet, "quiet", "q", false, "Print no progress or hints on stderr (warnings and errors still show)")
 	c.PersistentFlags().StringVar(&cfgIcons, "icons", defaults.IconPreset, "Icon preset: unicode, ascii, nerd")
 	c.PersistentFlags().IntVar(&cfgLineLength, "line-length", defaults.DescLineLength, "Max description chars before truncation")
 	c.PersistentFlags().IntVar(&cfgStubThreshold, "stub-threshold", defaults.StubThreshold, "Max eager children before creating stubs")
@@ -336,8 +338,12 @@ func applyPresetDepth(cmd *cobra.Command, cfg *config.Config, preset *presets.Pr
 	}
 }
 
-// withSpinner shows msg on stderr while fn runs.
+// withSpinner shows msg on stderr while fn runs, unless --quiet is set.
 func withSpinner(msg string, fn func()) {
+	if cfgQuiet {
+		fn()
+		return
+	}
 	spin := NewSpinner(os.Stderr)
 	spin.Start(msg)
 	fn()
@@ -373,7 +379,7 @@ func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func
 	if noMatch {
 		// stderr, so stdout stays clean for pipes; exit 0, as an empty
 		// result is not a failure.
-		fmt.Fprintf(cmd.ErrOrStderr(), "no commands match %q: --filter keeps commands whose name contains it (case-sensitive). Try a shorter pattern.\n", cfgFilter)
+		hintf(cmd, "no commands match %q: --filter keeps commands whose name contains it (case-sensitive). Try a shorter pattern.\n", cfgFilter)
 	}
 	if cfgOutput == "mermaid" {
 		return renderMermaid(cmd, r, node)
@@ -384,7 +390,7 @@ func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func
 	if !noMatch && (cfgOutput == "" || cfgOutput == "text") {
 		if n := countStubs(node); n > 0 {
 			// stderr, so stdout stays clean for pipes.
-			fmt.Fprint(cmd.ErrOrStderr(), stubNote(n))
+			hintf(cmd, "%s", stubNote(n))
 		}
 	}
 	return nil
