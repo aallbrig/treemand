@@ -115,8 +115,14 @@ func init() {
 	defineRootFlags(rootCmd)
 	installRootHelp(rootCmd)
 
+	bindConfigFlags(rootCmd)
+}
+
+// bindConfigFlags binds c's config flags to their viper keys, so a flag that
+// is set beats the config file and one left at its default does not.
+func bindConfigFlags(c *cobra.Command) {
 	for _, b := range configFlags {
-		_ = viper.BindPFlag(b.key, rootCmd.PersistentFlags().Lookup(b.flag))
+		_ = viper.BindPFlag(b.key, c.PersistentFlags().Lookup(b.flag))
 	}
 }
 
@@ -195,7 +201,7 @@ func runRoot(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	cfg := configFromFlags(cmd)
+	cfg := configFromFlags()
 	req, err := loadRequest(cmd, cliName, cfg)
 	if err != nil {
 		return err
@@ -304,26 +310,15 @@ func configureDiscovery() {
 	}
 }
 
-// configFromFlags builds the run's config: defaults, then the config file
-// (flags > env > file > defaults), then flags that were explicitly set. A flag
+// configFromFlags builds the run's config: defaults, then viper, which holds
+// the config file and the flags bound to config keys (configFlags), so a flag
 // left at its default leaves the config file's value in place.
-func configFromFlags(cmd *cobra.Command) *config.Config {
-	set := cmd.Flags().Changed
+func configFromFlags() *config.Config {
 	cfg := config.DefaultConfig()
 	cfg.NoColor = cfgNoColor || cfg.NoColor
 	cfg.Depth = cfgDepth
 	cfg.NoCache = cfgNoCache
 	config.ApplyViper(cfg)
-	if set("icons") && cfgIcons != "" {
-		cfg.IconPreset = cfgIcons
-		cfg.Icons = config.IconSetForPreset(cfgIcons)
-	}
-	if set("line-length") && cfgLineLength > 0 {
-		cfg.DescLineLength = cfgLineLength
-	}
-	if set("stub-threshold") && cfgStubThreshold > 0 {
-		cfg.StubThreshold = cfgStubThreshold
-	}
 	if cfgExpandStubs > 0 {
 		cfg.NoCache = true // expanded trees are exports, not cache entries
 	}
@@ -474,6 +469,7 @@ func NewRootCmd() *cobra.Command {
 	}
 	c.SetFlagErrorFunc(flagError)
 	defineRootFlags(c)
+	bindConfigFlags(c)
 	installRootHelp(c)
 	c.AddCommand(versionCmd)
 	c.AddCommand(schemaCmd)

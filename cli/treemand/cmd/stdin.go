@@ -61,7 +61,7 @@ func runFromStdin(cmd *cobra.Command, cliName string) error {
 	if err != nil {
 		return err
 	}
-	return output(cmd, res.Tree, configFromFlags(cmd), nil, ov)
+	return output(cmd, res.Tree, configFromFlags(), nil, ov)
 }
 
 // isTerminal reports whether f is a character device such as a terminal.

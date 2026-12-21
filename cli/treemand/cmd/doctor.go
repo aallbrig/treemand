@@ -97,7 +97,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	if err := checkAvailable(cliName); err != nil {
 		return err
 	}
-	cfg := configFromFlags(cmd)
+	cfg := configFromFlags()
 	req, err := loadRequest(cmd, cliName, cfg)
 	if err != nil {
 		return err
