@@ -191,18 +191,21 @@ func TestCorpus_variantFixtureIsParsedAsItsCLI(t *testing.T) {
 func TestCorpus_cliByPathParsesAsByName(t *testing.T) {
 	for _, f := range corpusFixtures(t) {
 		cli := corpusCLIName(strings.TrimSuffix(filepath.Base(f), ".txt"))
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		text := discovery.SanitizeHelp(string(b))
-		byName := discovery.ParseHelpOutputFor(text, cli)
+		text := discovery.SanitizeHelp(readFixture(t, f))
+		byName := fmt.Sprint(discovery.ParseHelpOutputFor(text, cli))
 		for _, path := range []string{"/usr/local/bin/" + cli, "./" + cli, `C:\tools\` + cli + ".exe"} {
-			byPath := discovery.ParseHelpOutputFor(text, path)
-			if fmt.Sprint(byPath) != fmt.Sprint(byName) {
-				t.Errorf("%s: parsed as %q differs from parsed by name\nby path: %v\nby name: %v",
-					filepath.Base(f), path, byPath.Subcommands, byName.Subcommands)
+			if fmt.Sprint(discovery.ParseHelpOutputFor(text, path)) != byName {
+				t.Errorf("%s: parsed as %q differs from parsed by name", filepath.Base(f), path)
 			}
 		}
 	}
+}
+
+func readFixture(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
