@@ -21,10 +21,8 @@ var historyCmd = &cobra.Command{
 
 History is kept on this machine only, under the cache directory, and holds
 at most ` + fmt.Sprint(history.MaxEntries) + ` commands per CLI. Turn it off with no_history: true in the
-config file or TREEMAND_NO_HISTORY=1.
-
-Examples:
-  treemand history git
+config file or TREEMAND_NO_HISTORY=1.`,
+	Example: `  treemand history git
   treemand history kubectl --output json`,
 	Args: oneCLIArg,
 	RunE: runHistory,

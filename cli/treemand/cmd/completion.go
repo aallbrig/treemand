@@ -15,17 +15,20 @@ var completionCmd = &cobra.Command{
 	Short: "Generate shell completion scripts",
 	Long: `Generate shell completion scripts for treemand.
 
-Bash (user level; use /etc/bash_completion.d/treemand for all users):
+The examples install them for your user. For all users, write the bash
+script to /etc/bash_completion.d/treemand. Zsh needs compinit; put its
+line in ~/.zshrc.`,
+	Example: `  # Bash
   mkdir -p ~/.local/share/bash-completion/completions
   treemand completion bash > ~/.local/share/bash-completion/completions/treemand
 
-Zsh (needs compinit; add this line to ~/.zshrc):
+  # Zsh
   source <(treemand completion zsh)
 
-Fish:
+  # Fish
   treemand completion fish > ~/.config/fish/completions/treemand.fish
 
-PowerShell:
+  # PowerShell
   treemand completion powershell | Out-String | Invoke-Expression`,
 	DisableFlagsInUseLine: true,
 	ValidArgs:             []string{"bash", "zsh", "fish", "powershell"},
