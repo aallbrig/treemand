@@ -96,9 +96,9 @@ Tuning Flags:
 Config Flags:
       --config string        Config file (unset: config.yaml in ~/.config/treemand, then ~/.treemand)
       --debug                Enable debug logging
-  -h, --help                 help for treemand
+  -h, --help                 Help for treemand
   -q, --quiet                Print no progress or hints on stderr (warnings and errors still show)
-  -v, --version              version for treemand
+  -v, --version              Version for treemand
 
 Exit codes:
   0                    success: the tree or report was printed

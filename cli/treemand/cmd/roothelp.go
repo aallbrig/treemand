@@ -120,3 +120,28 @@ func rootFlagGroup(name string) int {
 	}
 	return len(rootFlagGroups) - 1
 }
+
+// describeBuiltinFlags defines cobra's --help (on every command, the help
+// command included) and root's --version before cobra would, so their
+// descriptions start with a capital like every other flag's. Call it once
+// the command tree is built.
+func describeBuiltinFlags(root *cobra.Command) {
+	root.InitDefaultHelpCmd()
+	if root.Version != "" && root.Flags().Lookup("version") == nil {
+		short := "v"
+		if root.Flags().ShorthandLookup(short) != nil {
+			short = ""
+		}
+		root.Flags().BoolP("version", short, false, "Version for "+root.Name())
+	}
+	var walk func(*cobra.Command)
+	walk = func(c *cobra.Command) {
+		if c.Flags().Lookup("help") == nil {
+			c.Flags().BoolP("help", "h", false, "Help for "+c.Name())
+		}
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(root)
+}

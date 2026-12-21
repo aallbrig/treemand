@@ -454,6 +454,7 @@ func Execute() {
 	rootCmd.AddCommand(presetsCmd)
 	rootCmd.AddCommand(updateCmd)
 	rootCmd.ValidArgsFunction = completeCLIName
+	describeBuiltinFlags(rootCmd)
 	rootCmd.SetFlagErrorFunc(flagError)
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, FormatError(err))
@@ -489,5 +490,6 @@ func NewRootCmd() *cobra.Command {
 	c.AddCommand(presetsCmd)
 	c.AddCommand(updateCmd)
 	c.ValidArgsFunction = completeCLIName
+	describeBuiltinFlags(c)
 	return c
 }
