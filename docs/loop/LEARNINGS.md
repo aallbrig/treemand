@@ -57,13 +57,12 @@ into the `## Summary` section by the loop.
 - Cycle 110 (#357, v0.25.0): a new tree renderer (`--output=markdown`) is golden-tested on corpus fixtures via `discovery.FromHelpText`; escape `$` in Markdown (GitHub reads math). A format check shared by several commands (`checkOutputFormat`) can quietly change the others, so give each its own. `visual:check` rewrites tracked `.loop/shots`; `git checkout -- .loop` when the visuals did not change.
 - Cycles 111-112 (#358 v0.26.0, #359 v0.27.0): new renderers (`--output=mermaid`, `--output=usage`) build on the Markdown renderer's `mdTree`. Their output is checked by the real tools (`task mermaid:check`, `task usage:check`) on all 69 corpus fixtures, not just the goldens. Before writing a renderer, run its validator on hand-written edge cases. `cognitive_avg` counts test functions, so parse output into a struct rather than writing a long structure test. A new branch in `cmd` needs a unit test, because e2e tests do not count toward coverage.
 - Cycle 113 (#370, v0.27.1): `task demos` records every site demo from a tagged build with an empty HOME, and `scripts/demos/check.sh` gates them on the VHS text output, comparing whole lines (frames split on exactly 80 `─`; macOS awk needs `LC_ALL=C` to tell `─` lines apart). A workflow-only change misses the path filter, so prove it with `gh workflow run`.
+- Cycle 114 (#371, idle): check an issue's done-when against `main` before planning; when a blocker already delivered the work, close the issue with evidence instead of shipping an empty change.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 114 - 2026-12-20 - idle - #371
-The blocking issue (#370) had already met every done-when of #371: the home tape, its caption and a 319 KB GIF. Check the done-when against `main` before planning, and when a blocker has already delivered the work, close the dependent issue with evidence instead of shipping an empty change.
 ### Cycle 115 - 2026-12-20 - released - #372 v0.27.2
 Site version examples come from the `release` partial and shortcode (`{{< release >}}`, `{{< release 1 >}}`, `{{< release 0 "date" >}}`), which read the newest changelog entry by date at build time. `llms-full.txt` expands them from RawContent with `replaceRE`, and `site:check` fails on any other version in an example. `.loop/` is gitignored, so `git add -A .loop` is refused: use `git add -u .loop` for the tracked visual evidence, and never put a merge after a `;` that follows a commit that might fail.
 
@@ -126,3 +125,6 @@ The help pane only follows the cursor where a key handler calls `syncSelected`; 
 
 ### Cycle 143 - 2026-12-21 - released - #399 v0.28.7
 To explain an empty node, record its probes: wrap the discovery context in `discovery.WithProbeLog`, then `discovery.EmptyReason(node, probes)` names the failed help form and its exit code. A cached tree has no probes, so the TUI re-asks an empty root on open. Changing a status string (`expanded:` became `refreshed X: n commands, m flags` for `r`) breaks e2e tests in other files, so grep `e2e/` and `tui/*_test.go` for the old text before running the suite. `perf:record` was skipped at load average ~200.
+
+### Cycle 144 - 2026-12-21 - released - #400 v0.28.8
+An active flag belongs to the deepest command on the command line's path that declares it as its own (`flagActiveOn`); ancestors that merely share the name, and siblings off the path, stay unmarked, and the mark is `Icons.Active` as well as colour. A shared-flag e2e test needs siblings that each declare the flag themselves: cobra subcommands' `--help` parses as inherited, so `fakecobra` cannot catch the bug, and `fakesibling` was added. The tree-styles golden had recorded the bug, so read a golden diff before accepting it; `sh scripts/site_audit.sh` and `TestInteractive_expandCollapseAllKeepSelection` each failed once at load average ~290 and passed on re-run.
