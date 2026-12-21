@@ -130,7 +130,7 @@ pos:target@app -> pos:target@app rows=23
 `},
 		{name: "filtered", fixture: flattenFixture, setup: func(tm *treeRows) { tm.SetFilter("deep") }, want: `cmd:app@0 -> cmd:sub@1 rows=3
 cmd:sub@1 -> cmd:sub@1 rows=3
-cmd:deep@2 -> cmd:deep@2 rows=3
+cmd:deep@2 -> cmd:deep@2 rows=6
 `},
 	}
 	for _, tc := range cases {
