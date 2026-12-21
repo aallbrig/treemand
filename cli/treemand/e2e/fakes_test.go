@@ -69,6 +69,15 @@ build) printf 'Build things\n\nUsage:\n  fakescripted build [flags]\n\nFlags:\n 
 esac
 `,
 
+	// Two subcommands that each declare their own --all, like git's commit
+	// and diff with --unified.
+	"fakesibling": `case "$1" in
+commit) printf 'Record changes\n\nUsage:\n  fakesibling commit [flags]\n\nFlags:\n      --all    stage every change\n  -h, --help   help for commit\n';;
+diff) printf 'Show changes\n\nUsage:\n  fakesibling diff [flags]\n\nFlags:\n      --all    compare every file\n  -h, --help   help for diff\n';;
+*) printf 'fakesibling has siblings\n\nUsage:\n  fakesibling [command]\n\nAvailable Commands:\n  commit      Record changes\n  diff        Show changes\n\nFlags:\n  -h, --help   help for fakesibling\n';;
+esac
+`,
+
 	// cobra (Go): "Available Commands:" and "Flags:" sections.
 	"fakecobra": `case "$1" in
 build) cat <<'H'
