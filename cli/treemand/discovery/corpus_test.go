@@ -184,3 +184,28 @@ func TestCorpus_variantFixtureIsParsedAsItsCLI(t *testing.T) {
 		}
 	}
 }
+
+// A CLI named by path ("/usr/local/bin/brew", what "treemand /path/to/brew"
+// passes on) must parse exactly as the bare name does: the help text names
+// the program, not the path it was run from (#395).
+func TestCorpus_cliByPathParsesAsByName(t *testing.T) {
+	for _, f := range corpusFixtures(t) {
+		cli := corpusCLIName(strings.TrimSuffix(filepath.Base(f), ".txt"))
+		text := discovery.SanitizeHelp(readFixture(t, f))
+		byName := fmt.Sprint(discovery.ParseHelpOutputFor(text, cli))
+		for _, path := range []string{"/usr/local/bin/" + cli, "./" + cli, `C:\tools\` + cli + ".exe"} {
+			if fmt.Sprint(discovery.ParseHelpOutputFor(text, path)) != byName {
+				t.Errorf("%s: parsed as %q differs from parsed by name", filepath.Base(f), path)
+			}
+		}
+	}
+}
+
+func readFixture(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}

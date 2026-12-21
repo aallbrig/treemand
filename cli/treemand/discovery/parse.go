@@ -50,9 +50,25 @@ func ParseHelpOutput(text string) ParsedHelp {
 	return ParseHelpOutputFor(text, "")
 }
 
+// programName is the name a help text calls the program at path: the last
+// element after either separator (a Windows path parses the same on any host),
+// without a Windows ".exe".
+func programName(path string) string {
+	if i := strings.LastIndexAny(path, `/\`); i >= 0 {
+		path = path[i+1:]
+	}
+	if ext := len(path) - len(".exe"); ext > 0 && strings.EqualFold(path[ext:], ".exe") {
+		path = path[:ext]
+	}
+	return path
+}
+
 // ParseHelpOutputFor parses --help output with knowledge of the CLI name being
 // introspected, so self-referential example lines don't create bogus subcommands.
+// selfName may be a path ("/usr/local/bin/brew", `C:\tools\brew.exe`): help
+// text names the program, so only its program name is compared.
 func ParseHelpOutputFor(text, selfName string) ParsedHelp {
+	selfName = programName(selfName)
 	text = stripANSI(text)
 	text = stripManpageFormatting(text)
 	p := &helpParser{
