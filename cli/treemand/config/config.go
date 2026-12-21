@@ -72,6 +72,10 @@ type IconSet struct {
 	SectionExpanded string
 	// SectionCollapsed is shown for collapsed flag/positional section rows in the TUI.
 	SectionCollapsed string
+	// Active marks a flag that is on the command line being built, so the
+	// mark does not rely on colour alone (TUI only). It is joined to the
+	// flag name, so it has no trailing space.
+	Active string
 }
 
 // Built-in icon preset names.
@@ -88,13 +92,13 @@ func IconSetForPreset(name string) IconSet {
 	case IconPresetASCII:
 		return IconSet{
 			Branch: "v ", Collapsed: "> ", Leaf: "- ", Virtual: "* ",
-			SectionExpanded: "v ", SectionCollapsed: "> ",
+			SectionExpanded: "v ", SectionCollapsed: "> ", Active: "+",
 		}
 	case IconPresetNerd:
 		// Nerd Font glyphs: folder-open, folder, file, diamond.
 		return IconSet{
 			Branch: " ", Collapsed: " ", Leaf: " ", Virtual: " ",
-			SectionExpanded: " ", SectionCollapsed: " ",
+			SectionExpanded: " ", SectionCollapsed: " ", Active: "✓",
 		}
 	default:
 		return DefaultIconSet()
@@ -105,7 +109,7 @@ func IconSetForPreset(name string) IconSet {
 func DefaultIconSet() IconSet {
 	return IconSet{
 		Branch: "▼ ", Collapsed: "▶ ", Leaf: "• ", Virtual: "◆ ",
-		SectionExpanded: "▽ ", SectionCollapsed: "▷ ",
+		SectionExpanded: "▽ ", SectionCollapsed: "▷ ", Active: "✓",
 	}
 }
 
