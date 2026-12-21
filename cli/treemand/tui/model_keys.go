@@ -131,6 +131,7 @@ func (m *Model) updateFilter(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.filter, cmd = m.filter.Update(msg)
 	m.tree.SetFilter(m.filter.Value())
+	m.syncSelected()
 	return m, cmd
 }
 
@@ -211,12 +212,14 @@ func (m *Model) removeLastToken() tea.Cmd {
 
 func (m *Model) expandAll() tea.Cmd {
 	m.tree.ExpandAll()
+	m.syncSelected()
 	m.statusMsg = "expanded all"
 	return nil
 }
 
 func (m *Model) collapseAll() tea.Cmd {
 	m.tree.CollapseAll()
+	m.syncSelected()
 	m.statusMsg = "collapsed all"
 	return nil
 }
@@ -253,6 +256,7 @@ func (m *Model) keepFilter() tea.Cmd {
 		m.lastSearch = v
 	}
 	m.tree.SetFilter(m.filter.Value())
+	m.syncSelected()
 	return nil
 }
 
@@ -261,6 +265,7 @@ func (m *Model) clearFilter() tea.Cmd {
 	m.filter.Blur()
 	m.filter.SetValue("")
 	m.tree.SetFilter("")
+	m.syncSelected()
 	return nil
 }
 

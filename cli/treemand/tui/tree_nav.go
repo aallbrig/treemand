@@ -301,17 +301,13 @@ func (t *treeRows) Reveal(node *models.Node, flagName, posName string) bool {
 		return false
 	}
 	t.filter = ""
-	for i, n := range chain {
-		key := nodeKey(n, i)
-		if i < len(chain)-1 {
-			t.nodeExpanded[key] = true
-			t.sectionExpanded[key+"/subcommands"] = true
-		} else if flagName != "" || posName != "" {
-			t.nodeExpanded[key] = true
-			t.sectionExpanded[key+"/flags"] = true
-			t.sectionExpanded[key+"/inherited"] = true
-			t.sectionExpanded[key+"/positionals"] = true
-		}
+	t.expandChain(chain)
+	if flagName != "" || posName != "" {
+		key := nodeKey(node, len(chain)-1)
+		t.nodeExpanded[key] = true
+		t.sectionExpanded[key+"/flags"] = true
+		t.sectionExpanded[key+"/inherited"] = true
+		t.sectionExpanded[key+"/positionals"] = true
 	}
 	t.rebuild()
 	for i, r := range t.rows {
@@ -331,6 +327,24 @@ func (t *treeRows) Reveal(node *models.Node, flagName, posName string) bool {
 		}
 	}
 	return false
+}
+
+// expandPathTo expands every ancestor of node so its command row shows once
+// the rows are rebuilt. A nil or unreachable node expands nothing.
+func (t *treeRows) expandPathTo(node *models.Node) {
+	if node != nil {
+		t.expandChain(pathTo(t.root, node))
+	}
+}
+
+// expandChain expands each node of a root-to-node chain except the last, and
+// its Subcommands section, so the last node's row shows.
+func (t *treeRows) expandChain(chain []*models.Node) {
+	for i := 0; i < len(chain)-1; i++ {
+		key := nodeKey(chain[i], i)
+		t.nodeExpanded[key] = true
+		t.sectionExpanded[key+"/subcommands"] = true
+	}
 }
 
 // rebuildKeepingSelection rebuilds the rows and moves the cursor back to the
