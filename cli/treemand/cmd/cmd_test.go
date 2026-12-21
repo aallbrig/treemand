@@ -725,18 +725,20 @@ func TestUnknownFlag_suggestionIgnoresCase(t *testing.T) {
 
 // Every runnable leaf command declares an Args validator, so a stray argument
 // is a usage error (exit 2) and not silently ignored. A group command's
-// arguments are unknown subcommands, which groupRun reports.
+// arguments are unknown subcommands, which groupRun reports. Cobra's own
+// help command takes a command path and reports an unknown one itself.
 func TestEveryRunnableCommandValidatesItsArguments(t *testing.T) {
+	root := cmd.NewRootCmd()
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
-		if c.Runnable() && !c.HasSubCommands() && c.Args == nil {
+		if c.Runnable() && !c.HasSubCommands() && c.Args == nil && (c.Parent() != root || c.Name() != "help") {
 			t.Errorf("%q has no Args validator", c.CommandPath())
 		}
 		for _, sub := range c.Commands() {
 			walk(sub)
 		}
 	}
-	walk(cmd.NewRootCmd())
+	walk(root)
 }
 
 func TestStrayArgumentsAreUsageErrors(t *testing.T) {

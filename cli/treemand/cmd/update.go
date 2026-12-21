@@ -36,7 +36,7 @@ TREEMAND_BASE_URL points at another release mirror, as it does for install.sh.`,
 }
 
 func init() {
-	updateCmd.Flags().Bool("check", false, "only report the installed and latest versions")
+	updateCmd.Flags().Bool("check", false, "Only report the installed and latest versions")
 }
 
 // envOr returns the environment variable key, or def when it is unset.

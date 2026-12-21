@@ -114,6 +114,7 @@ func buildDocRoot() *cobra.Command {
 		Long:              cacheCmd.Long,
 		DisableAutoGenTag: true,
 	})
+	describeBuiltinFlags(root)
 
 	return root
 }
