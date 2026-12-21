@@ -199,7 +199,7 @@ lists the supported ones. Completion also suggests CLI names from your `PATH`.
 ## Man page
 
 Release archives and the Homebrew formula install `treemand.1` (`man treemand`). From a source
-checkout, generate it with `treemand gendocs -o ./docs` and read it with `man ./docs/man/treemand.1`.
+checkout, generate it with `treemand gendocs --output-dir ./docs` and read it with `man ./docs/man/treemand.1`.
 
 ## Tested CLIs
 
