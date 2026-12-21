@@ -22,14 +22,10 @@ func TestEveryFlagDescriptionIsCapitalised(t *testing.T) {
 		queue = queue[1:]
 		help := treemandHelp(t, path...)
 		name := strings.TrimSpace("treemand " + strings.Join(path, " "))
-		for _, line := range strings.Split(help, "\n") {
-			m := flagRow.FindStringSubmatch(line)
-			if m == nil {
-				continue
-			}
+		for _, row := range flagRows(help) {
 			flags++
-			if r := []rune(m[2])[0]; unicode.IsLower(r) {
-				t.Errorf("%s --help: %s description %q starts lower-case", name, m[1], m[2])
+			if unicode.IsLower([]rune(row[1])[0]) {
+				t.Errorf("%s --help: %s description %q starts lower-case", name, row[0], row[1])
 			}
 		}
 		if len(path) > 0 && path[len(path)-1] == "help" {
@@ -42,4 +38,15 @@ func TestEveryFlagDescriptionIsCapitalised(t *testing.T) {
 	if flags < 50 {
 		t.Errorf("checked %d flag rows, want the whole tree (50 or more)", flags)
 	}
+}
+
+// flagRows returns each flag row of a help text as its flag and description.
+func flagRows(help string) [][2]string {
+	var rows [][2]string
+	for _, line := range strings.Split(help, "\n") {
+		if m := flagRow.FindStringSubmatch(line); m != nil {
+			rows = append(rows, [2]string{m[1], m[2]})
+		}
+	}
+	return rows
 }
