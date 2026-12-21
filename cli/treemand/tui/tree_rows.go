@@ -111,11 +111,33 @@ type Selection struct {
 	Owner      *models.Node // for SelFlag / SelPositional
 }
 
+// SetFilter narrows the rows to commands matching f. Clearing a filter keeps
+// the selected row: its ancestors are expanded and the cursor stays on it.
 func (t *treeRows) SetFilter(f string) {
+	var prev treeRow
+	keep := f == "" && t.filter != "" && t.cursor < len(t.rows)
+	if keep {
+		prev = t.rows[t.cursor]
+	}
 	t.filter = f
 	t.cursor = 0
 	t.offset = 0
 	t.rebuild()
+	if keep {
+		t.revealRow(prev)
+	}
+}
+
+// revealRow expands the ancestors of a command, flag or positional row and
+// moves the cursor back onto it.
+func (t *treeRows) revealRow(prev treeRow) {
+	node := prev.node
+	if prev.owner != nil {
+		node = prev.owner
+	}
+	if node != nil && t.Reveal(node, "", "") {
+		t.selectRow(prev)
+	}
 }
 
 // SelectedItem returns the full Selection for the current cursor position.
@@ -503,7 +525,17 @@ func (t *treeRows) flattenNode(node *models.Node, depth int, graphPrefix string,
 // flattenFiltered shows node if it matches the filter or any descendant does
 // (so ancestors act as context breadcrumbs), and always recurses so the whole
 // tree is searched regardless of expanded state.
+//
+// A match the user expanded shows everything under it, as it would
+// unfiltered, so its flags can be inspected without clearing the filter.
 func (t *treeRows) flattenFiltered(node *models.Node, depth int, visChildren []*models.Node) {
+	if depth > 0 && t.nodeExpanded[t.keyOf(node, depth, keyNode)] && matchesFilter(node, t.filter) {
+		filter := t.filter
+		t.filter = ""
+		t.flattenNode(node, depth, "", true)
+		t.filter = filter
+		return
+	}
 	if matchesFilter(node, t.filter) || nodeOrDescendantMatchesFilter(node, t.filter) {
 		t.rows = append(t.rows, treeRow{kind: rowKindCommand, depth: depth, node: node})
 	}

@@ -140,6 +140,43 @@ func TestTreeModel_filter(t *testing.T) {
 	}
 }
 
+// Clearing a filter keeps the cursor on the selected node, expanding the
+// ancestors it sits under (#397).
+func TestTreeModel_clearFilterKeepsSelection(t *testing.T) {
+	tree := tui.NewTreeModel(sampleTree(), config.DefaultConfig())
+	tree.SetSize(80, 24)
+	tree.SetFilter("add")
+	navigateTreeTo(tree, "add")
+	tree.SetFilter("")
+	if sel := tree.SelectedItem(); sel == nil || sel.Kind != tui.SelCommand || sel.Node.Name != "add" {
+		t.Fatalf("after clearing the filter, selection = %+v, want command add", sel)
+	}
+}
+
+// An expanded match shows its flags while the filter is on, and a flag
+// selected there stays selected when the filter is cleared (#397).
+func TestTreeModel_expandedMatchShowsFlags(t *testing.T) {
+	tree := tui.NewTreeModel(sampleTree(), config.DefaultConfig())
+	tree.SetSize(80, 24)
+	tree.SetFilter("commit")
+	navigateTreeTo(tree, "commit")
+	tree.Right()
+	for i := 0; i < 10; i++ {
+		if sel := tree.SelectedItem(); sel != nil && sel.Kind == tui.SelFlag && sel.Flag.Name == "--amend" {
+			break
+		}
+		tree.Down()
+	}
+	sel := tree.SelectedItem()
+	if sel == nil || sel.Kind != tui.SelFlag || sel.Flag.Name != "--amend" {
+		t.Fatalf("expanded match shows no --amend row; selection = %+v", sel)
+	}
+	tree.SetFilter("")
+	if sel := tree.SelectedItem(); sel == nil || sel.Kind != tui.SelFlag || sel.Flag.Name != "--amend" {
+		t.Fatalf("after clearing the filter, selection = %+v, want flag --amend", sel)
+	}
+}
+
 func TestTreeModel_cmdTokens_highlight(t *testing.T) {
 	cfg := config.DefaultConfig()
 	tree := tui.NewTreeModel(sampleTree(), cfg)

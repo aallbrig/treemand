@@ -343,15 +343,21 @@ func (t *treeRows) rebuildKeepingSelection() {
 		prev = t.rows[t.cursor]
 	}
 	t.rebuild()
-	if !had {
-		return
+	if had {
+		t.selectRow(prev)
 	}
+}
+
+// selectRow moves the cursor to the row showing the same node, flag,
+// positional or section as prev, and reports whether one was found.
+func (t *treeRows) selectRow(prev treeRow) bool {
 	for i, r := range t.rows {
 		if r.kind == prev.kind && r.node == prev.node && r.flag == prev.flag &&
 			r.positional == prev.positional && r.sectionKey == prev.sectionKey && r.owner == prev.owner {
 			t.cursor = i
 			t.scrollIntoView()
-			return
+			return true
 		}
 	}
+	return false
 }
