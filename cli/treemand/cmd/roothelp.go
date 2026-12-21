@@ -55,9 +55,28 @@ func writeRootHelp(w io.Writer, c *cobra.Command) {
 		}
 		fmt.Fprintf(&b, "\n%s Flags:\n%s", g.name, g.usages)
 	}
+	b.WriteString(rootHelpTrailer)
 	fmt.Fprintf(&b, "\nUse \"%s [command] --help\" for more information about a command.\n", c.CommandPath())
 	_, _ = io.WriteString(w, b.String())
 }
+
+// rootHelpTrailer closes the root help: the exit codes (exitcodes.go) and the
+// environment variables treemand reads. The site's Reference page lists the
+// same ones; an e2e test keeps the two in step.
+const rootHelpTrailer = `
+Exit codes:
+  0                    success: the tree or report was printed
+  1                    failure: CLI not found, discovery failed or timed out
+  2                    usage error: bad arguments, unknown flag or bad value
+
+Environment:
+  NO_COLOR             turn off colour, as --no-color does
+  TREEMAND_<KEY>       config key, as in TREEMAND_ICONS=ascii
+  TREEMAND_CACHE_DIR   cache directory (default ~/.treemand)
+  TREEMAND_BASE_URL    release mirror treemand update downloads from
+  XDG_CONFIG_HOME      where the config directory lives (default ~/.config)
+  EDITOR               editor treemand config edit opens (default vi)
+`
 
 type flagGroup struct {
 	name, usages string

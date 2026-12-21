@@ -36,6 +36,28 @@ Every command `treemand --help` lists, generated from the binary's own help.
 | `--debug` | | false | Enable debug logging to stderr |
 | `--quiet` | `-q` | false | Print no progress or hints on stderr; warnings and errors still show |
 
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success: the tree or report was printed |
+| `1` | Failure: the CLI was not found, or discovery failed or timed out |
+| `2` | Usage error: bad arguments, an unknown flag or a bad value; the message ends with a hint |
+
+## Environment
+
+| Variable | Effect |
+|----------|--------|
+| `NO_COLOR` | Turns off colour, as `--no-color` does |
+| `TREEMAND_<KEY>` | Sets a config key, as in `TREEMAND_ICONS=ascii`; see [Configuration](#configuration) |
+| `TREEMAND_CACHE_DIR` | Cache directory (default `~/.treemand`) |
+| `TREEMAND_BASE_URL` | Release mirror `treemand update` downloads from |
+| `XDG_CONFIG_HOME` | Where the config directory lives (default `~/.config`) |
+| `EDITOR` | Editor `treemand config edit` opens (default `vi`) |
+
+Each setting comes from the first source that sets it: **flags > environment
+(`TREEMAND_<KEY>`) > config file > built-in defaults**.
+
 ## Subcommands
 
 ### `version`
