@@ -28,7 +28,7 @@ func TestInteractive_rediscoverRefreshesADiscoveredNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.send("r")
-	s.waitFor("expanded: sprout", 10*time.Second)
+	s.waitFor("refreshed sprout: 0 commands, 3 flags", 10*time.Second)
 	s.waitFor("--grown-flag", 5*time.Second)
 
 	s.send("q")

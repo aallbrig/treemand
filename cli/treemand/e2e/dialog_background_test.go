@@ -36,7 +36,7 @@ func TestInteractive_discoveryLandsWhileADialogIsOpen(t *testing.T) {
 	time.Sleep(500 * time.Millisecond) // let treemand parse and deliver the result
 
 	s.send("\x1b") // close the dialog
-	s.waitFor("expanded: ripen", 5*time.Second)
+	s.waitFor("refreshed ripen:", 5*time.Second)
 	s.waitFor("--late-flag", 5*time.Second)
 
 	s.send("q")

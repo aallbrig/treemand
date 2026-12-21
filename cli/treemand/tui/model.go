@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
+	"github.com/aallbrig/treemand/cli/treemand/discovery"
 	"github.com/aallbrig/treemand/cli/treemand/history"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 	"github.com/aallbrig/treemand/cli/treemand/palette"
@@ -46,6 +47,8 @@ type LazyExpandMsg struct {
 	// Refresh marks a re-discovery the user asked for: the result replaces
 	// what the node held instead of filling only what it lacked.
 	Refresh bool
+	// Probes are the processes the discovery ran.
+	Probes []discovery.ProbeRecord
 }
 
 // executeModal is the Ctrl+E dialog for running or copying the built command.
@@ -133,6 +136,10 @@ func (m *Model) Init() tea.Cmd {
 	if m.timedMsg != "" {
 		cmds = append(cmds, m.timedMsgCmd())
 	}
+	if explain := m.explainEmptyRoot(); explain != nil {
+		m.statusMsg = "found nothing in " + m.root.Name + "; checking why…"
+		cmds = append(cmds, explain)
+	}
 	return tea.Batch(cmds...)
 }
 
@@ -163,8 +170,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case LazyExpandMsg:
 		if msg.Err == nil && msg.Discovered != nil {
-			m.applyExpansion(msg)
-			m.statusMsg = "expanded: " + msg.Stub.Name
+			return m, m.reportExpansion(msg)
 		} else if msg.Err != nil {
 			m.statusMsg = "expand failed: " + msg.Err.Error()
 		}

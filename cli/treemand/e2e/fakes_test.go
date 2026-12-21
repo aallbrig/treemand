@@ -259,6 +259,19 @@ broken|help) echo "Error: unknown command \"$1\"" >&2; exit 1;;
 *) printf 'fakedoctor checks things\n\nUsage:\n  fakedoctor [command]\n\nAvailable Commands:\n  good        Good things\n  bare        Bare things\n  slow        Slow things\n  broken      Broken things\n\nFlags:\n  -h, --help   help for fakedoctor\n';;
 esac
 `,
+
+	// Its help fails (a message on stderr, exit 2) until the file $FAKE_FIXED
+	// exists, like a CLI with a broken install that the user then repairs.
+	"fakebroken": `if [ -n "$FAKE_FIXED" ] && [ -e "$FAKE_FIXED" ]; then
+  case "$1" in
+  mend) printf 'Mend things\n\nUsage:\n  fakebroken mend [flags]\n\nFlags:\n  -h, --help   help for mend\n';;
+  *) printf 'fakebroken works again\n\nUsage:\n  fakebroken [command]\n\nAvailable Commands:\n  mend        Mend things\n\nFlags:\n  -h, --help   help for fakebroken\n';;
+  esac
+  exit 0
+fi
+echo "fakebroken: cannot load plugin registry" >&2
+exit 2
+`,
 }
 
 // fakeAptMan is man as it answers for fakeapt. TestApt_* put it first on

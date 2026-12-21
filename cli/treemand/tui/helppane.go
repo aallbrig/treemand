@@ -33,6 +33,10 @@ type HelpPaneModel struct {
 	selFlag       *models.Flag
 	selPositional *models.Positional
 	selOwner      *models.Node
+	// notice explains noticeNode's help, shown above it: discovery found
+	// nothing there, so its text is the CLI's output, not documentation.
+	notice     string
+	noticeNode *models.Node
 }
 
 func NewHelpPaneModel(cfg *config.Config) *HelpPaneModel {
@@ -51,6 +55,15 @@ func (h *HelpPaneModel) SetNode(node *models.Node) {
 	h.node = node
 	h.scrollOffset = 0
 	h.rebuildLines()
+}
+
+// SetNotice shows notice above node's help, which it says is the CLI's
+// output rather than documentation. A nil node clears it.
+func (h *HelpPaneModel) SetNotice(node *models.Node, notice string) {
+	h.noticeNode, h.notice = node, notice
+	if h.mode == helpModeNode {
+		h.rebuildLines()
+	}
 }
 
 // SetFlagContext sets content to the given flag's info.
@@ -316,6 +329,16 @@ func (h *HelpPaneModel) rebuildNodeLines() {
 		return
 	}
 	var sb strings.Builder
+	if h.notice != "" && h.noticeNode == h.node {
+		// The CLI's text is what it printed instead of help: say so, and
+		// do not dress it up as a description.
+		sb.WriteString(h.notice + "\n\n")
+		if h.node.HelpText != "" {
+			sb.WriteString("Output:\n" + h.node.HelpText)
+		}
+		h.lines = strings.Split(strings.TrimRight(sb.String(), "\n"), "\n")
+		return
+	}
 	if h.node.Description != "" {
 		sb.WriteString(h.node.Description + "\n\n")
 	}
