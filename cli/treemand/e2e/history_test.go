@@ -24,6 +24,8 @@ func TestHistory_aCommandRunFromTheTUIIsRemembered(t *testing.T) {
 	s.send("\x05") // Ctrl+E
 	s.waitFor("Execute Command", 5*time.Second)
 	s.send("r")
+	s.waitFor("Run fakecobra", 5*time.Second)
+	s.send("y")
 	s.exitCode(10 * time.Second) // the fake's own exit code does not matter
 
 	res := run(t, 10*time.Second, cacheEnv, "history", "fakecobra")
@@ -73,6 +75,8 @@ func TestHistory_emptyAndOptOut(t *testing.T) {
 	s.send("\x05")
 	s.waitFor("Execute Command", 5*time.Second)
 	s.send("r")
+	s.waitFor("Run fakecobra", 5*time.Second)
+	s.send("y")
 	s.exitCode(10 * time.Second)
 
 	if _, err := os.Stat(filepath.Join(cacheDir, "history")); !os.IsNotExist(err) {

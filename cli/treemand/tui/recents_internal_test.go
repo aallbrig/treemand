@@ -14,7 +14,7 @@ func TestRecents_runIsRecordedAndCtrlRLoadsIt(t *testing.T) {
 	m.SetHistory(store)
 
 	selectNode(t, m, root.Children[1])
-	press(m, "enter", "ctrl+e", "enter")
+	press(m, "enter", "ctrl+e", "enter", "y")
 	entries, err := store.Recent()
 	if err != nil || len(entries) != 1 || entries[0].Command != "git remote" {
 		t.Fatalf("history after run = %+v, %v", entries, err)

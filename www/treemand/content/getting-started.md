@@ -178,12 +178,14 @@ Preview bar: `► git commit --message=fix bug --all`
 
 **6. Copy or run:**
 
-Press `Ctrl+E`. A confirmation modal appears:
+Press `Ctrl+E`. The Execute modal appears:
 
 - **Copy** — copies the command to your clipboard
-- **Run** — executes the command in your shell
+- **Run** — executes the command in your shell, after you confirm it
 
-Press `c` to copy or `r` to run.
+Press `c` to copy. Press `r` or `Enter` to run: treemand asks
+`Run git commit --message=fix bug --all?` and runs it only when you press `y`.
+`n` or `Enter` goes back to the modal, and `Esc` cancels.
 
 ### Keyboard reference
 
@@ -201,7 +203,7 @@ Press `c` to copy or `r` to run.
 | `/` | Fuzzy filter |
 | `Backspace` | Remove last token from preview |
 | `Ctrl+K` | Clear the entire preview bar |
-| `Ctrl+E` | Copy or execute the assembled command |
+| `Ctrl+E` | Copy the assembled command, or run it after asking |
 | `Ctrl+R` | Recent commands; `Enter` loads one into the preview |
 | `Ctrl+O` | Saved presets: `Enter` loads one, `a` saves the assembled command under a name, `x` deletes one |
 | `,` | Settings: every `treemand config` key with its value and source; `Enter` edits one and writes it to the config file |

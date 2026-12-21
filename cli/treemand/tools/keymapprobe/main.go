@@ -109,6 +109,7 @@ func DefaultConfig() Config {
 			dialog("keys-overlay", "updateKeybindModal", 0, "renderKeybindModal", "Esc"),
 			dialog("value-input", "updateValueModal", 0, "renderValueInputModal", "Esc"),
 			dialog("exec", "updateModal", 0, "renderModal", "Esc"),
+			dialog("exec-confirm", "updateRunConfirm", 0, "renderRunConfirm", "Esc"),
 			dialog("recents", "updateRecentsModal", 0, "renderRecentsModal", "Esc"),
 			dialog("presets", "updatePresetsModal", 0, "renderPresetsModal", "Esc"),
 			dialog("preset-name", "updatePresetName", 0, "renderPresetsModal", "Enter save"),

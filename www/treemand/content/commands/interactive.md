@@ -29,7 +29,7 @@ The TUI opens as soon as the CLI's top-level help is read, usually in well under
 3. **Pick a command** — `Enter` sets it in the preview bar
 4. **Add flags** — `f` to open the flag picker; `Enter` on a flag row adds it directly
 5. **Fill positionals** — `Enter` on a positional row opens an input prompt
-6. **Copy or run** — `Ctrl+E` opens a confirmation modal: copy to clipboard or execute
+6. **Copy or run** — `Ctrl+E` opens the Execute modal: `c` copies to the clipboard; `r` or `Enter` asks `Run <command>?`, and only `y` runs it
 
 ## Key bindings
 
@@ -67,7 +67,7 @@ Toggle navigation scheme with **Ctrl+S** (arrows → vim → WASD).
 | `f` | Open flag picker modal (with search) |
 | `Backspace` | Remove last token from preview |
 | `Ctrl+K` | Clear the entire preview bar |
-| `Ctrl+E` | Copy or execute the assembled command |
+| `Ctrl+E` | Copy the assembled command, or run it after asking |
 | `Ctrl+R` | Recent commands; `Enter` loads one into the preview |
 | `Ctrl+O` | Saved presets: `Enter` loads one, `a` saves the assembled command under a name, `x` deletes one |
 
