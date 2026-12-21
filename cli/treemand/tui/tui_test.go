@@ -1502,6 +1502,7 @@ func TestCollapseAll_collapsesToRoot(t *testing.T) {
 	rowsExpanded := tree.RowCount()
 
 	// Collapse all — only root + its section header should remain visible.
+	tree.CollapseAll()
 	rowsCollapsed := tree.RowCount()
 
 	if rowsCollapsed >= rowsExpanded {
