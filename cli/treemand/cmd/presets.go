@@ -30,10 +30,8 @@ already loaded with treemand --preset <name> <cli>.
 
 Presets are a plain-text file per CLI in the config directory
 (<config dir>/treemand/presets/<cli>.txt), one "name  command" per line.
-Lines starting with # are comments; the file is safe to edit by hand.
-
-Examples:
-  treemand presets git
+Lines starting with # are comments; the file is safe to edit by hand.`,
+	Example: `  treemand presets git
   treemand presets kubectl --output json
   treemand --preset amend git`,
 	Args: oneCLIArg,

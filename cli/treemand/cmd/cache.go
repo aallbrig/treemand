@@ -12,8 +12,10 @@ import (
 )
 
 var cacheCmd = &cobra.Command{
-	Use:                   "cache",
-	Short:                 "Manage the treemand discovery cache",
+	Use:   "cache",
+	Short: "Manage the treemand discovery cache",
+	Example: `  treemand cache list           # which CLIs are cached, with size and age
+  treemand cache clear git      # forget git's tree so the next run rediscovers it`,
 	RunE:                  groupRun,
 	DisableFlagsInUseLine: true,
 }
@@ -24,10 +26,8 @@ var cacheClearCmd = &cobra.Command{
 	Long: `Clear removes discovered CLI trees from the local cache.
 
 Without arguments, clears the entire cache.
-With a CLI name, clears only entries for that CLI.
-
-Examples:
-  treemand cache clear          # clear all cached entries
+With a CLI name, clears only entries for that CLI.`,
+	Example: `  treemand cache clear          # clear all cached entries
   treemand cache clear git      # clear only git's cached entries`,
 	Args: optionalCLIArg,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -61,9 +61,10 @@ Examples:
 }
 
 var cacheListCmd = &cobra.Command{
-	Use:   "list",
-	Short: "List CLIs with cached discovery results",
-	Args:  noArgs,
+	Use:     "list",
+	Short:   "List CLIs with cached discovery results",
+	Example: `  treemand cache list`,
+	Args:    noArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg := config.DefaultConfig()
 		c, err := cache.Open(cfg.CacheDir)

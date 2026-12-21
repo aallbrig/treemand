@@ -27,10 +27,8 @@ The config file is YAML and is searched in order:
 If no config file exists, built-in defaults are used.
 
 Each setting comes from the first source that sets it:
-  flags > environment (TREEMAND_<KEY>) > config file > built-in defaults
-
-Examples:
-  treemand config view             # show merged config with file location
+  flags > environment (TREEMAND_<KEY>) > config file > built-in defaults`,
+	Example: `  treemand config view             # show merged config with file location
   treemand config validate         # check config for errors/warnings
   treemand config get icons        # print a config value
   treemand config set icons nerd   # set a config value
@@ -48,6 +46,8 @@ var configViewCmd = &cobra.Command{
 	Short: "Display the current effective configuration",
 	Long: `Show the merged configuration with the config file location.
 All values reflect the full precedence chain: flags > env > file > defaults.`,
+	Example: `  treemand config view
+  treemand config view --config ./treemand.yaml   # view with another config file`,
 	Args: noArgs,
 	RunE: runConfigView,
 }
@@ -85,6 +85,8 @@ Warnings are reported for unknown/unsupported keys (the config still loads).
 Errors are reported for invalid values or YAML syntax problems.
 
 Use --strict to promote all warnings to errors (non-zero exit code).`,
+	Example: `  treemand config validate
+  treemand config validate --strict   # fail on warnings too, e.g. in CI`,
 	Args: noArgs,
 	RunE: runConfigValidate,
 }
@@ -151,10 +153,8 @@ var configSetCmd = &cobra.Command{
 	Long: `Write a key-value pair to the config file, creating it if necessary.
 
 Supports dot-notation for nested keys (e.g. colors.subcmd).
-Values are validated against the config schema before writing.
-
-Examples:
-  treemand config set icons nerd
+Values are validated against the config schema before writing.`,
+	Example: `  treemand config set icons nerd
   treemand config set colors.subcmd "#FF5555"
   treemand config set depth 5`,
 	Args: configSetArgs,
@@ -178,10 +178,8 @@ var configGetCmd = &cobra.Command{
 	Short: "Print a configuration value",
 	Long: `Print the effective value of one config key: a flag's value when one is
 passed, else the environment's (TREEMAND_<KEY>), else the config file's, else
-the built-in default.
-
-Examples:
-  treemand config get icons
+the built-in default.`,
+	Example: `  treemand config get icons
   treemand config get colors.subcmd`,
 	Args: configGetArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -243,6 +241,8 @@ var configInitCmd = &cobra.Command{
 The file is placed at the preferred config location
 ($XDG_CONFIG_HOME/treemand/config.yaml).
 Refuses to overwrite an existing file unless --force is passed.`,
+	Example: `  treemand config init
+  treemand config init --force   # replace an existing config file with the defaults`,
 	Args: noArgs,
 	RunE: runConfigInit,
 }
@@ -262,11 +262,9 @@ var configPathCmd = &cobra.Command{
 	Use:   "path",
 	Short: "Print the config file path",
 	Long: `Print the resolved config file path.
-If no config file exists, prints the default location where one would be created.
-
-Useful for scripting:
-  cat $(treemand config path)
-  $EDITOR $(treemand config path)`,
+If no config file exists, prints the default location where one would be created.`,
+	Example: `  treemand config path
+  cat "$(treemand config path)"`,
 	Args: noArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfgPath := resolveConfigPath()
@@ -288,6 +286,8 @@ var configEditCmd = &cobra.Command{
 	Long: `Open the config file in your preferred editor ($EDITOR).
 If no config file exists, one is created with defaults first.
 Falls back to 'vi' if $EDITOR is not set.`,
+	Example: `  treemand config edit
+  EDITOR=nano treemand config edit`,
 	Args: noArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfgPath := resolveConfigPath()
