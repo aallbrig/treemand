@@ -100,7 +100,7 @@ var keymap = []Binding{
 	{Mode: ModeArrows, Keys: []string{"down"}, action: actDown},
 	{Mode: ModeArrows, Keys: []string{"right"}, action: actRight,
 		Section: "Navigation", Label: "→ / l / d", Help: "Expand node; enter children (2nd press)"},
-	{Mode: ModeArrows, Keys: []string{"left"}, action: actLeft, Hint: "←→:expand/collapse",
+	{Mode: ModeArrows, Keys: []string{"left"}, action: actLeft, Hint: "←→:expand",
 		Section: "Navigation", Label: "← / h / a", Help: "Collapse node; go to parent (2nd press)"},
 	{Mode: ModeTree, Keys: []string{"shift+right"}, action: actExpandSubtree, Hint: "Shift+←→:subtree",
 		Section: "Navigation", Label: "Shift+→", Help: "Expand entire subtree"},
@@ -119,7 +119,7 @@ var keymap = []Binding{
 
 	{Mode: ModeVim, Keys: []string{"k"}, action: actUp, Hint: "j/k:nav"},
 	{Mode: ModeVim, Keys: []string{"j"}, action: actDown},
-	{Mode: ModeVim, Keys: []string{"h"}, action: actLeft, Hint: "h/l:expand/collapse"},
+	{Mode: ModeVim, Keys: []string{"h"}, action: actLeft, Hint: "h/l:expand"},
 	{Mode: ModeVim, Keys: []string{"l"}, action: actRight},
 	{Mode: ModeVim, Keys: []string{" "}, action: actToggle},
 	{Mode: ModeVim, Keys: []string{"enter"}, action: actPick, Hint: "Enter:pick"},
@@ -127,7 +127,7 @@ var keymap = []Binding{
 
 	{Mode: ModeWASD, Keys: []string{"w"}, action: actUp, Hint: "w/s:nav"},
 	{Mode: ModeWASD, Keys: []string{"s"}, action: actDown},
-	{Mode: ModeWASD, Keys: []string{"a"}, action: actLeft, Hint: "a/d:expand/collapse"},
+	{Mode: ModeWASD, Keys: []string{"a"}, action: actLeft, Hint: "a/d:expand"},
 	{Mode: ModeWASD, Keys: []string{"d"}, action: actRight},
 	{Mode: ModeWASD, Keys: []string{" "}, action: actToggle},
 	{Mode: ModeWASD, Keys: []string{"enter"}, action: actPick, Hint: "Enter:pick"},
@@ -224,23 +224,61 @@ var footerOrder = map[string][]action{
 	ModeFilter:   {actFilterKeep, actFilterClear},
 }
 
-// hintDropOrder lists the tree footer's tokens, by action, in the order they
-// are dropped when the footer is too narrow (least important first). The keys
-// that list every key and quit are never dropped.
-var hintDropOrder = []action{actNextMatch, actBottom, actExec, actExpandSubtree, actExpandAll,
-	actToggleSections, actFlags, actLeft, actSettings, actToggleHelpPane, actUp, actPick, actFilter}
+// hintContext is what the tree footer's hints are chosen for.
+type hintContext int
 
-// hintDropPositions is hintDropOrder as positions in the tree footer.
-func hintDropPositions() []int {
-	var out []int
-	for _, act := range hintDropOrder {
-		for i, a := range footerOrder[ModeTree] {
-			if a == act {
-				out = append(out, i)
-			}
-		}
+const (
+	hintsCommand hintContext = iota // a command row, nothing assembled yet
+	hintsBuilt                      // a command row, with a command assembled
+	hintsArg                        // a flag or positional row
+	hintsSection                    // a section header
+)
+
+// coreHints is how many of a context's first hints matter more than the name
+// of the navigation scheme.
+const coreHints = 3
+
+// hintRank is the tree footer's hints in each context, by action, the most
+// important first: a narrow footer shows the first ones that fit. The keys
+// that list every key and quit are in no rank, as they always show.
+var hintRank = map[hintContext][]action{
+	hintsCommand: {actPick, actLeft, actFlags, actFilter, actUp, actToggleHelpPane, actExec, actSettings,
+		actToggleSections, actExpandAll, actExpandSubtree, actBottom, actNextMatch},
+	hintsBuilt: {actExec, actFlags, actLeft, actPick, actFilter, actUp, actToggleHelpPane, actSettings,
+		actToggleSections, actExpandAll, actExpandSubtree, actBottom, actNextMatch},
+	hintsArg: {actPick, actExec, actUp, actFlags, actLeft, actFilter, actToggleHelpPane, actSettings,
+		actToggleSections, actExpandAll, actExpandSubtree, actBottom, actNextMatch},
+	hintsSection: {actLeft, actUp, actFilter, actToggleSections, actToggleHelpPane, actExec, actSettings,
+		actExpandAll, actExpandSubtree, actBottom, actNextMatch, actPick, actFlags},
+}
+
+// treeHints is the tree footer in a scheme's mode for ctx, in at most avail
+// columns: whole hints only, in footer order, after the scheme's name when
+// that costs none of the context's core hints.
+func treeHints(mode, scheme string, ctx hintContext, avail int) string {
+	label := "[" + scheme + "] "
+	if hints, core := fitHints(mode, hintRank[ctx], avail-lipgloss.Width(label)); core {
+		return label + hints
 	}
-	return out
+	hints, _ := fitHints(mode, hintRank[ctx], avail)
+	return hints
+}
+
+// fitHints picks the hints of rank that fit in avail columns beside the ones
+// that always show, and reports whether all the core ones did.
+func fitHints(mode string, rank []action, avail int) (hints string, core bool) {
+	shown := map[action]bool{actKeys: true, actQuit: true}
+	hints, core = footerText(mode, shown), true
+	for i, act := range rank {
+		shown[act] = true
+		if wider := footerText(mode, shown); lipgloss.Width(wider) <= avail {
+			hints = wider
+			continue
+		}
+		delete(shown, act)
+		core = core && i >= coreHints
+	}
+	return hints, core
 }
 
 // keyIndex maps mode -> key -> action.
@@ -301,13 +339,18 @@ func Keymap() []Binding {
 // Footer returns the key hints the footer shows in mode (a tree scheme mode,
 // ModeHelpPane, ModePreview or ModeFilter), before narrowing to fit.
 func Footer(mode string) string {
+	return footerText(mode, nil)
+}
+
+// footerText is mode's footer with only the shown hints, or all if nil.
+func footerText(mode string, shown map[action]bool) string {
 	order := footerOrder[mode]
 	if strings.HasPrefix(mode, ModeTree+":") {
 		order = footerOrder[ModeTree]
 	}
 	var tokens []string
 	for _, act := range order {
-		if h := hintFor(layers(mode), act); h != "" {
+		if h := hintFor(layers(mode), act); h != "" && (shown == nil || shown[act]) {
 			tokens = append(tokens, h)
 		}
 	}

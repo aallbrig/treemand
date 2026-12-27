@@ -85,15 +85,26 @@ func TestKeymapBindsEachKeyOnceInAMode(t *testing.T) {
 }
 
 // Every bound action runs something, and every footer token is there in
-// each scheme, and every action hintDropOrder drops is in the tree footer.
+// each scheme, and each context ranks every tree hint that can be dropped.
 func TestKeymapActionsRunAndFootersAreComplete(t *testing.T) {
 	for _, b := range keymap {
 		if _, ok := actionFuncs[b.action]; !ok && len(b.Keys) > 0 {
 			t.Errorf("%s %q: action %d has no function", b.Mode, b.Keys, b.action)
 		}
 	}
-	if got := len(hintDropPositions()); got != len(hintDropOrder) {
-		t.Errorf("hintDropOrder names %d actions, %d of them in the tree footer", len(hintDropOrder), got)
+	for ctx := hintsCommand; ctx <= hintsSection; ctx++ {
+		ranked := map[action]bool{actKeys: true, actQuit: true}
+		for _, act := range hintRank[ctx] {
+			ranked[act] = true
+		}
+		for _, act := range footerOrder[ModeTree] {
+			if !ranked[act] {
+				t.Errorf("context %d does not rank %q", ctx, hintFor(layers(ModeArrows), act))
+			}
+		}
+		if got, want := len(hintRank[ctx])+2, len(footerOrder[ModeTree]); got != want {
+			t.Errorf("context %d ranks %d hints with ? and q, want %d", ctx, got, want)
+		}
 	}
 	for mode, order := range footerOrder {
 		modes := []string{mode}
@@ -158,7 +169,7 @@ func TestFooterAdvertisesTheKeyBindingsOverlay(t *testing.T) {
 			t.Errorf("scheme %v footer hints lack ?:keys: %s", scheme, hints)
 		}
 		// 80 columns minus a short selection on the left.
-		if fitted := fitHints(hints, 80-len("git")-3-len("[arrows] ")); !strings.Contains(fitted, "?:keys") {
+		if fitted := treeHints(schemeMode(scheme), schemeName(scheme), hintsCommand, 80-len("git")-3); !strings.Contains(fitted, "?:keys") {
 			t.Errorf("scheme %v: ?:keys dropped when the footer is narrow: %s", scheme, fitted)
 		}
 	}

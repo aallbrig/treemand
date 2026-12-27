@@ -285,7 +285,7 @@ The **preview bar** at the top updates live as you build the command.
 │   • remove <name>         ││ --verbose (-v)           │
 │   • get-url <name>        ││   Be verbose             │
 └───────────────────────────┘└──────────────────────────┘
-  git remote add  [arrows]  ←:collapse  →:expand  H:help  q:quit
+  git remote add   ←→:expand  f:flags  Ctrl+E:exec  ?:keys  q:quit
 ```
 
 ### Keyboard controls

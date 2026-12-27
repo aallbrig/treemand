@@ -3529,7 +3529,7 @@ func TestFooter_80Columns_NoMidTokenTruncation(t *testing.T) {
 	if w := lipgloss.Width(line); w > 80 {
 		t.Errorf("footer width %d exceeds 80: %q", w, line)
 	}
-	for _, want := range []string{"q:quit", "H:help", "Enter:pick"} {
+	for _, want := range []string{"q:quit", "?:keys", "Enter:pick", "←→:expand", "f:flags"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("80-col footer missing %q: %q", want, line)
 		}
