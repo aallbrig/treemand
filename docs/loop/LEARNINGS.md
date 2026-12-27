@@ -60,13 +60,12 @@ into the `## Summary` section by the loop.
 - Cycle 114 (#371, idle): check an issue's done-when against `main` before planning; when a blocker already delivered the work, close the issue with evidence instead of shipping an empty change.
 - Cycle 115 (#372, v0.27.2): site version examples come from the `release` partial and shortcode, which read the newest changelog entry; `site:check` fails on any other version in an example. Never put a merge after a `;` that follows a commit that might fail.
 - Cycle 116 (#373, v0.27.3): site tables stack as labelled cards below 600px (`render-table.html` sets `data-label`), guarded by `site:audit`'s `narrow-table` rule; put a site layout test in `scripts/site_audit.mjs`, red on `main` first. When `pr:merge` outruns the foreground limit, wait on the PR state.
+- Cycle 117 (#374, v0.27.4): judge demo text size on the real pages (the docs column is 662px); `site:audit`'s `demo-text-size` rule reads `data-text-px` from the `demo` shortcode. Write a loop PR body under `.loop/`: the guard refuses the scratchpad.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 117 - 2026-12-20 - released - #374 v0.27.4
-A demo check is only as good as its column: command pages draw GIFs in a 662px docs column, not 796px, so a check that passed on paper rendered 10.3px text. The site audit's `demo-text-size` rule now measures the real pages (`data-text-px` on the `demo` shortcode). Command tapes are 17px at 900x510, and the frame scrolls sideways on phones. A loop PR body belongs under `.loop/`: the guard refuses writes to the scratchpad.
 ### Cycle 118 - 2026-12-20 - released - #375 v0.27.5
 A content rule is best checked on the rendered page, not the Markdown: the site audit's `code-comment` rule reads every `pre` block, so comments added through a layout or shortcode are caught too. Rewriting many fenced blocks by hand invites slips; a throwaway fence-aware script in the worktree (deleted before commit) changed 10 pages in one pass. Put a blank line between comment-and-command pairs, or the block reads as a wall on phones. The pre-push hook runs most of `task ci`, so expect `git push` to take minutes.
 ### Cycle 119 - 2026-12-20 - released - #376 v0.27.6
@@ -131,3 +130,6 @@ Bubble Tea calls `View` once, and can deliver messages, before the first `Window
 `site:audit` drives the Try page's TUI, and its "did not render" also means the footer hints it looks for were cut off. `task visual:check` rewrites files under `.loop/` that are tracked in git although ignored, so `git add -A` afterwards stages 24 MB binaries: add paths by name.
 ### Cycle 146 - 2026-12-27 - released - #403 v0.28.11
 The status line shows one thing, chosen by the order of the `switch` in `renderStatusBar`: an open input line must rank above one-shot and timed messages, and a one-shot message waits because only its own case clears it. The e2e test cache does not see the binary `TestMain` builds, so run `go test -count=1 ./e2e` when checking that a test fails without the fix; a cached pass looked like a useless test. A prompt hidden by a 3s message needs a `waitFor` shorter than 3s, or the test passes once the message expires.
+### Cycle 147 - 2026-12-27 - released - #404 v0.28.12
+Once rows are ranked, discovery can reorder them, so a cursor kept as a row number lands on another command: rebuild through `rebuildKeepingSelection` (`Rebuild` and `NodeChanged` now do), never bare `rebuild`, after the tree changes. Code review found this; the tests had only filtered finished trees.
+`task ci` can run as parallel lanes: `measure:gate ci:go fuzz:smoke`, the gates before `dev:check` plus `site:*`, and the rest (about 4 minutes in all); stamp with `proof.sh` only when every lane passed on the same commit. Put `measure:gate` first: a complexity regression fails in seconds, not after the race tests.
