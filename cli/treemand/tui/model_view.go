@@ -140,16 +140,9 @@ func (m *Model) renderStatusBar() string {
 		progress = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  "
 	}
 	schemeIndicator := "[" + schemeName(m.scheme) + "] "
-	count := m.tree.MatchCount()
-	if count != "" {
-		count += "  "
-	}
 	switch {
 	case m.filtering:
-		hint = m.filter.View() + "  " + count
-		if keys := Footer(ModeFilter); lipgloss.Width(left+progress+hint+keys)+3 <= m.width {
-			hint += keys
-		}
+		hint = m.filterPrompt(m.width - lipgloss.Width(left+progress) - 3)
 		hintStyle = palette.Faded("")
 	case m.statusMsg != "":
 		hint = m.statusMsg
@@ -165,7 +158,7 @@ func (m *Model) renderStatusBar() string {
 		hint = Footer(ModeHelpPane)
 		hintStyle = palette.Faded("")
 	default:
-		lead := count + schemeIndicator
+		lead := strings.TrimLeft(m.tree.MatchCount()+"  "+schemeIndicator, " ")
 		hint = lead + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(lead))
 		hintStyle = palette.Faded("")
 	}
@@ -176,6 +169,16 @@ func (m *Model) renderStatusBar() string {
 		gap = 1
 	}
 	return left + strings.Repeat(" ", gap) + right
+}
+
+// filterPrompt is the open filter line: what is typed, how many commands it
+// matches, and its keys when they fit in avail columns.
+func (m *Model) filterPrompt(avail int) string {
+	prompt := strings.TrimRight(m.filter.View()+"  "+m.tree.MatchCount(), " ")
+	if full := prompt + "  " + Footer(ModeFilter); lipgloss.Width(full) <= avail {
+		return full
+	}
+	return prompt
 }
 
 // fitHints removes whole hint tokens (double-space separated) until the text

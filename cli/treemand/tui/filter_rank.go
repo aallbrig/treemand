@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"math"
 	"slices"
 	"strings"
 
@@ -28,6 +29,9 @@ func (a matchRank) better(b matchRank) bool {
 	return a.depth < b.depth
 }
 
+// noMatch is worse than every match.
+var noMatch = matchRank{text: math.MaxInt}
+
 // filterMatches is the result of running a filter over the whole tree. The
 // root is matched, so its row can show, but it is never the best match and is
 // not counted: a filter looks for something under it.
@@ -35,47 +39,55 @@ type filterMatches struct {
 	self    map[*models.Node]bool      // commands that match themselves
 	subtree map[*models.Node]matchRank // best rank at or below a command; absent when nothing matches
 	best    *models.Node               // nil when no command matches
+	rank    matchRank                  // best's rank
 	matched int
 	total   int
 }
 
 // matchTree ranks every command under root against filter.
 func matchTree(root *models.Node, filter string) filterMatches {
-	m := filterMatches{self: map[*models.Node]bool{}, subtree: map[*models.Node]matchRank{}}
-	terms := strings.Fields(strings.ToLower(filter))
-	var bestRank matchRank
-	var walk func(n *models.Node, depth int)
-	walk = func(n *models.Node, depth int) {
-		if depth > 0 {
-			m.total++
+	m := filterMatches{self: map[*models.Node]bool{}, subtree: map[*models.Node]matchRank{}, rank: noMatch}
+	m.visit(root, 0, strings.Fields(strings.ToLower(filter)))
+	return m
+}
+
+// visit matches n and everything below it, and returns the best rank found.
+func (m *filterMatches) visit(n *models.Node, depth int, terms []string) matchRank {
+	best := m.match(n, depth, terms)
+	for _, c := range n.Children {
+		if c.Virtual {
+			continue
 		}
-		if text, ok := rankCommand(n, terms); ok {
-			rank := matchRank{text, depth}
-			m.self[n] = true
-			m.subtree[n] = rank
-			if depth > 0 {
-				m.matched++
-				if m.best == nil || rank.better(bestRank) {
-					m.best, bestRank = n, rank
-				}
-			}
-		}
-		for _, c := range n.Children {
-			if c.Virtual {
-				continue
-			}
-			walk(c, depth+1)
-			below, ok := m.subtree[c]
-			if !ok {
-				continue
-			}
-			if cur, seen := m.subtree[n]; !seen || below.better(cur) {
-				m.subtree[n] = below
-			}
+		if below := m.visit(c, depth+1, terms); below.better(best) {
+			best = below
 		}
 	}
-	walk(root, 0)
-	return m
+	if best != noMatch {
+		m.subtree[n] = best
+	}
+	return best
+}
+
+// match ranks one command and counts it, unless it is the root.
+func (m *filterMatches) match(n *models.Node, depth int, terms []string) matchRank {
+	isRoot := depth == 0
+	if !isRoot {
+		m.total++
+	}
+	text, ok := rankCommand(n, terms)
+	if !ok {
+		return noMatch
+	}
+	rank := matchRank{text, depth}
+	m.self[n] = true
+	if isRoot {
+		return rank
+	}
+	m.matched++
+	if rank.better(m.rank) {
+		m.best, m.rank = n, rank
+	}
+	return rank
 }
 
 // ranked returns the children with a match at or below them, best first; equal
