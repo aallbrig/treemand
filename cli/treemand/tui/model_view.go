@@ -139,7 +139,6 @@ func (m *Model) renderStatusBar() string {
 		// Background discovery stays visible however the hints change.
 		progress = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  "
 	}
-	schemeIndicator := "[" + schemeName(m.scheme) + "] "
 	switch {
 	case m.filtering:
 		hint = m.filterPrompt(m.width - lipgloss.Width(left+progress) - 3)
@@ -158,8 +157,11 @@ func (m *Model) renderStatusBar() string {
 		hint = Footer(ModeHelpPane)
 		hintStyle = palette.Faded("")
 	default:
-		lead := strings.TrimLeft(m.tree.MatchCount()+"  "+schemeIndicator, " ")
-		hint = lead + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(lead))
+		if n := m.tree.MatchCount(); n != "" {
+			hint = n + "  "
+		}
+		avail := m.width - lipgloss.Width(left+progress+hint) - 2 // the gap, and the last column
+		hint += treeHints(schemeMode(m.scheme), schemeName(m.scheme), m.hintContext(), avail)
 		hintStyle = palette.Faded("")
 	}
 	right := progress + hintStyle.Render(hint)
@@ -181,29 +183,20 @@ func (m *Model) filterPrompt(avail int) string {
 	return prompt
 }
 
-// fitHints removes whole hint tokens (double-space separated) until the text
-// fits in avail columns, so the footer never truncates mid-token.
-func fitHints(hints string, avail int) string {
-	tokens := strings.Split(hints, "  ")
-	dropped := map[int]bool{}
-	join := func() string {
-		var kept []string
-		for i, t := range tokens {
-			if !dropped[i] {
-				kept = append(kept, t)
-			}
-		}
-		return strings.Join(kept, "  ")
+// hintContext is the context the tree footer's hints are for: the selected
+// row, and whether a command is assembled beyond the bare CLI.
+func (m *Model) hintContext() hintContext {
+	sel := m.tree.SelectedItem()
+	switch {
+	case sel == nil:
+		return hintsSection
+	case sel.Kind != SelCommand:
+		return hintsArg
+	case len(m.preview.Tokens()) > 1:
+		return hintsBuilt
+	default:
+		return hintsCommand
 	}
-	out := join()
-	for _, idx := range hintDropPositions() {
-		if lipgloss.Width(out) <= avail || idx >= len(tokens) {
-			break
-		}
-		dropped[idx] = true
-		out = join()
-	}
-	return out
 }
 
 func schemeName(s NavScheme) string {
