@@ -61,13 +61,12 @@ into the `## Summary` section by the loop.
 - Cycle 115 (#372, v0.27.2): site version examples come from the `release` partial and shortcode, which read the newest changelog entry; `site:check` fails on any other version in an example. Never put a merge after a `;` that follows a commit that might fail.
 - Cycle 116 (#373, v0.27.3): site tables stack as labelled cards below 600px (`render-table.html` sets `data-label`), guarded by `site:audit`'s `narrow-table` rule; put a site layout test in `scripts/site_audit.mjs`, red on `main` first. When `pr:merge` outruns the foreground limit, wait on the PR state.
 - Cycle 117 (#374, v0.27.4): judge demo text size on the real pages (the docs column is 662px); `site:audit`'s `demo-text-size` rule reads `data-text-px` from the `demo` shortcode. Write a loop PR body under `.loop/`: the guard refuses the scratchpad.
+- Cycle 118 (#375, v0.27.5): check a content rule on the rendered page (the site audit's `code-comment` rule reads every `pre` block), not the Markdown, and rewrite many fenced blocks with a throwaway fence-aware script.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 118 - 2026-12-20 - released - #375 v0.27.5
-A content rule is best checked on the rendered page, not the Markdown: the site audit's `code-comment` rule reads every `pre` block, so comments added through a layout or shortcode are caught too. Rewriting many fenced blocks by hand invites slips; a throwaway fence-aware script in the worktree (deleted before commit) changed 10 pages in one pass. Put a blank line between comment-and-command pairs, or the block reads as a wall on phones. The pre-push hook runs most of `task ci`, so expect `git push` to take minutes.
 ### Cycle 119 - 2026-12-20 - released - #376 v0.27.6
 House style is now checked on the rendered site: the site audit's `brand-name`, `heading-case` (sentence case, with a proper-noun allowlist; a word after `:`, `?` or `.` may be capitalised), `heading-font` and `os-picker` rules. The conventions live in the site-product-design skill's "House style" section. Lowering a heading's case keeps its Hugo anchor, but rewording one ("JSON / YAML" to "JSON and YAML") breaks links: grep for the old slug. Biome rejects `innerText`, so text checks use `textContent`. Commit the `.loop/shots` visual evidence (`git add -u .loop`) before removing the worktree; this cycle lost it.
 ### Cycle 120 - 2026-12-20 - released - #377 v0.27.7
@@ -133,3 +132,6 @@ The status line shows one thing, chosen by the order of the `switch` in `renderS
 ### Cycle 147 - 2026-12-27 - released - #404 v0.28.12
 Once rows are ranked, discovery can reorder them, so a cursor kept as a row number lands on another command: rebuild through `rebuildKeepingSelection` (`Rebuild` and `NodeChanged` now do), never bare `rebuild`, after the tree changes. Code review found this; the tests had only filtered finished trees.
 `task ci` can run as parallel lanes: `measure:gate ci:go fuzz:smoke`, the gates before `dev:check` plus `site:*`, and the rest (about 4 minutes in all); stamp with `proof.sh` only when every lane passed on the same commit. Put `measure:gate` first: a complexity regression fails in seconds, not after the race tests.
+### Cycle 148 - 2026-12-27 - released - #405 v0.28.13
+Footer hints are ranked per context in `hintRank` (`keymap.go`), and `treeHints` shows the ones that fit; everything else on the line (selection, match count, discovery progress) must be in the width it gets. A hint's text is not a stable readiness signal in e2e tests: wait for `?:keys`, which every tree footer shows. `go test -run Interactive ./e2e` skips TUI tests with other names (`TestSettings_...`), so run the whole package before the gates.
+`visual:check` captures at 4 seconds, while the "discovered" message covers the hints: capture a later frame (`tmux capture-pane`) to judge a footer. `autostart_test.sh` links the first `rm` on PATH, so a wrapper there can fail its uninstall checks; re-run it alone before suspecting the change.
