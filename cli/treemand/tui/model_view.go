@@ -134,10 +134,22 @@ func (m *Model) renderStatusBar() string {
 	// message waits until it closes) > one-shot statusMsg > timed message (e.g. style name) > contextual hints.
 	var hint string
 	var hintStyle lipgloss.Style
+	progress := ""
+	if p := m.crawlProgress(); p != "" {
+		// Background discovery stays visible however the hints change.
+		progress = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  "
+	}
 	schemeIndicator := "[" + schemeName(m.scheme) + "] "
+	count := m.tree.MatchCount()
+	if count != "" {
+		count += "  "
+	}
 	switch {
 	case m.filtering:
-		hint = m.filter.View() + "  " + Footer(ModeFilter)
+		hint = m.filter.View() + "  " + count
+		if keys := Footer(ModeFilter); lipgloss.Width(left+progress+hint+keys)+3 <= m.width {
+			hint += keys
+		}
 		hintStyle = palette.Faded("")
 	case m.statusMsg != "":
 		hint = m.statusMsg
@@ -153,14 +165,11 @@ func (m *Model) renderStatusBar() string {
 		hint = Footer(ModeHelpPane)
 		hintStyle = palette.Faded("")
 	default:
-		hint = schemeIndicator + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(schemeIndicator))
+		lead := count + schemeIndicator
+		hint = lead + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(lead))
 		hintStyle = palette.Faded("")
 	}
-	right := hintStyle.Render(hint)
-	if p := m.crawlProgress(); p != "" {
-		// Background discovery stays visible however the hints change.
-		right = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  " + right
-	}
+	right := progress + hintStyle.Render(hint)
 
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 2
 	if gap < 1 {

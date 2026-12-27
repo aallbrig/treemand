@@ -4,7 +4,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aallbrig/treemand/cli/treemand/fuzzy"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -17,6 +16,7 @@ type treeRows struct {
 	cursor          int
 	offset          int
 	filter          string
+	matches         filterMatches // filter's matches, as of the last rebuild
 	nodeExpanded    map[string]bool
 	sectionExpanded map[string]bool
 	// keys memoizes nodeKey strings: a rebuild of a large tree asks for every
@@ -126,6 +126,30 @@ func (t *treeRows) SetFilter(f string) {
 	if keep {
 		t.revealRow(prev)
 	}
+}
+
+// SelectBestMatch moves the cursor to the filter's best match, opening the
+// sections of an expanded match that hide it. It does nothing without a match.
+func (t *treeRows) SelectBestMatch() {
+	best := t.matches.best
+	if t.filter == "" || best == nil {
+		return
+	}
+	if t.selectRow(treeRow{kind: rowKindCommand, node: best}) {
+		return
+	}
+	t.expandPathTo(best)
+	t.rebuild()
+	t.selectRow(treeRow{kind: rowKindCommand, node: best})
+}
+
+// MatchCount is how many of the commands under the root match the filter,
+// "4 of 24 match", or "" without a filter.
+func (t *treeRows) MatchCount() string {
+	if t.filter == "" {
+		return ""
+	}
+	return strconv.Itoa(t.matches.matched) + " of " + strconv.Itoa(t.matches.total) + " match"
 }
 
 // revealRow expands the ancestors of a command, flag or positional row and
@@ -508,6 +532,10 @@ func (t *treeRows) rebuild() {
 	// Keep the backing array: rebuilding after every expand/collapse must not
 	// reallocate and copy tens of thousands of rows on a big tree.
 	t.rows = t.rows[:0]
+	t.matches = filterMatches{}
+	if t.filter != "" {
+		t.matches = matchTree(t.root, t.filter)
+	}
 	t.flattenNode(t.root, 0, "", true)
 	if t.cursor >= len(t.rows) && len(t.rows) > 0 {
 		t.cursor = len(t.rows) - 1
@@ -546,22 +574,24 @@ func (t *treeRows) flattenNode(node *models.Node, depth int, graphPrefix string,
 
 // flattenFiltered shows node if it matches the filter or any descendant does
 // (so ancestors act as context breadcrumbs), and always recurses so the whole
-// tree is searched regardless of expanded state.
+// tree is searched regardless of expanded state. Siblings show best match
+// first.
 //
 // A match the user expanded shows everything under it, as it would
 // unfiltered, so its flags can be inspected without clearing the filter.
 func (t *treeRows) flattenFiltered(node *models.Node, depth int, visChildren []*models.Node) {
-	if depth > 0 && t.nodeExpanded[t.keyOf(node, depth, keyNode)] && matchesFilter(node, t.filter) {
+	if depth > 0 && t.nodeExpanded[t.keyOf(node, depth, keyNode)] && t.matches.self[node] {
 		filter := t.filter
 		t.filter = ""
 		t.flattenNode(node, depth, "", true)
 		t.filter = filter
 		return
 	}
-	if matchesFilter(node, t.filter) || nodeOrDescendantMatchesFilter(node, t.filter) {
-		t.rows = append(t.rows, treeRow{kind: rowKindCommand, depth: depth, node: node})
+	if _, ok := t.matches.subtree[node]; !ok {
+		return
 	}
-	for _, c := range visChildren {
+	t.rows = append(t.rows, treeRow{kind: rowKindCommand, depth: depth, node: node})
+	for _, c := range t.matches.ranked(visChildren) {
 		t.flattenNode(c, depth+1, "", true)
 	}
 }
@@ -753,33 +783,4 @@ func pathsEqual(a, b []string) bool {
 		}
 	}
 	return true
-}
-
-// matchesFilter reports whether node fuzzy-matches filter on its name or
-// one-line description. Space-separated terms must all match.
-func matchesFilter(node *models.Node, filter string) bool {
-	for _, term := range strings.Fields(filter) {
-		if _, _, ok := fuzzy.Match(term, node.Name); ok {
-			continue
-		}
-		if strings.Contains(strings.ToLower(node.Description), strings.ToLower(term)) {
-			continue
-		}
-		return false
-	}
-	return true
-}
-
-// nodeOrDescendantMatchesFilter returns true if any non-virtual descendant of
-// node matches the filter. Used to keep ancestor rows visible as breadcrumbs.
-func nodeOrDescendantMatchesFilter(node *models.Node, filter string) bool {
-	for _, c := range node.Children {
-		if c.Virtual {
-			continue
-		}
-		if matchesFilter(c, filter) || nodeOrDescendantMatchesFilter(c, filter) {
-			return true
-		}
-	}
-	return false
 }

@@ -51,7 +51,7 @@ Toggle navigation scheme with **Ctrl+S** (arrows → vim → WASD).
 
 | Key | Action |
 |-----|--------|
-| `/` | Fuzzy filter tree nodes (`Esc` clears, `Enter` keeps) |
+| `/` | Fuzzy filter tree nodes, best match first, with a count of matches (`Esc` clears, `Enter` keeps the filter and goes to the best match) |
 | `Ctrl+F` | Global fuzzy finder over commands, flags, args and help text; `Tab` indexes undiscovered nodes |
 | `n` / `N` | Next / previous search match |
 | `e` / `E` | Expand all / collapse all |

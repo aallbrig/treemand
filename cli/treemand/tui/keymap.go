@@ -134,7 +134,7 @@ var keymap = []Binding{
 
 	// Tree
 	{Mode: ModeTree, Keys: []string{"/"}, action: actFilter, Hint: "/:filter",
-		Section: "Tree", Label: "/", Help: "Fuzzy filter tree (Esc clears, Enter keeps)"},
+		Section: "Tree", Label: "/", Help: "Fuzzy filter tree (Esc clears, Enter goes to best match)"},
 	{Mode: ModeTree, Keys: []string{"ctrl+f"}, action: actSearch,
 		Section: "Tree", Label: "Ctrl+F",
 		Help: "Global fuzzy find: commands, flags, args, help text (Tab inside: index all undiscovered nodes in background)"},
