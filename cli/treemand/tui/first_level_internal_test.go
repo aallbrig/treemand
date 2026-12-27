@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/models"
@@ -242,5 +243,27 @@ func TestClickCollapsingTheCursorsSection(t *testing.T) {
 	m.tree.ToggleSectionAtY(1)
 	if r := m.tree.rows[m.tree.cursor]; r.kind != rowKindSection || r.sectionName != "Subcommands" {
 		t.Errorf("cursor is on %+v, want the Subcommands header", r)
+	}
+}
+
+// The footer fits beside the selected command's name, however long, on a
+// phone-sized or 80-column terminal, and always names ? and q.
+func TestFooterFitsBesideTheOpeningSelection(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		width int
+	}{{"clone", 43}, {"clone", 60}, {"accessanalyzer", 80}, {"a-rather-long-command-name", 80}} {
+		root := &models.Node{Name: "git", FullPath: []string{"git"},
+			Children: []*models.Node{{Name: tc.name, FullPath: []string{"git", tc.name}}}}
+		m := openAt(root, tc.width, 24)
+		bar := m.renderStatusBar()
+		if w := lipgloss.Width(bar); w > tc.width {
+			t.Errorf("%s at %d: footer is %d columns wide: %q", tc.name, tc.width, w, bar)
+		}
+		for _, hint := range []string{"?:keys", "q:quit"} {
+			if !strings.Contains(bar, hint) {
+				t.Errorf("%s at %d: footer lacks %s: %q", tc.name, tc.width, hint, bar)
+			}
+		}
 	}
 }

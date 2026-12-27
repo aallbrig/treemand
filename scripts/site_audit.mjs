@@ -674,7 +674,11 @@ async function tryScenarios() {
       const texts = rows().map((d) => d.textContent);
       const overflow = rows().flatMap((d) => [...d.querySelectorAll("span")].filter((s) => s.textContent.trim()))
         .some((s) => s.getBoundingClientRect().right > Math.min(screen.right, box.right) + 0.5);
-      return { vh: innerHeight, bottom: box.bottom, texts, overflow, screenRight: screen.right, boxRight: box.right };
+      // gg goes from the first command, where the TUI opens, to git itself.
+      treemandWrite("g"); await sleep(); treemandWrite("g");
+      for (let i = 0; i < 50 && !rows().some((d) => d.textContent.includes("Help: git")); i++) await sleep();
+      const rootTexts = rows().map((d) => d.textContent);
+      return { vh: innerHeight, bottom: box.bottom, texts, rootTexts, overflow, screenRight: screen.right, boxRight: box.right };
     })()`);
     p.close();
     if (!r?.texts?.length) { fail(`the TUI did not render: ${r?.error || "no rows"}`); continue; }
@@ -682,10 +686,12 @@ async function tryScenarios() {
     if (r.bottom > r.vh) fail(`the terminal ends at ${Math.round(r.bottom)}px, below the ${r.vh}px viewport`);
     if (!last.trim()) fail("the TUI's last row (its key hints) is blank");
     if (r.overflow || r.screenRight > r.boxRight) fail("the TUI is drawn past the terminal's right edge");
+    if (!r.texts.some((x) => x.includes("▶ clone"))) fail("the tree does not open on git's first-level commands");
     if (vp.name === "desktop") {
-      const i = r.texts.findIndex((x) => x.includes("Help: git"));
-      const first = (r.texts[i + 1] || "").replace(/[│\s]+/g, " ");
-      if (i < 0) fail("no help pane for git on load");
+      if (!r.texts.some((x) => x.includes("Help: clone"))) fail("the help pane does not open on the first command");
+      const i = r.rootTexts.findIndex((x) => x.includes("Help: git"));
+      const first = (r.rootTexts[i + 1] || "").replace(/[│\s]+/g, " ");
+      if (i < 0) fail("no help pane for git after gg");
       // git's own summary line ("git - the stupid content tracker"); a stale
       // snapshot opened on a stray synopsis line instead.
       else if (!first.includes("content tracker")) fail(`the help pane does not open on git's description; first line: "${first.trim()}"`);
