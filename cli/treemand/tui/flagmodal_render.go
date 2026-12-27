@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/aallbrig/treemand/cli/treemand/palette"
 )
@@ -166,9 +167,8 @@ func newFlagRowText(e flagEntry, inner int) flagRowText {
 	t.desc = e.flag.Description
 	if maxDesc < 4 {
 		t.desc = ""
-	} else if lipgloss.Width(t.desc) > maxDesc {
-		t.desc = t.desc[:maxDesc-1] + "…"
 	}
+	t.desc = ansi.Truncate(t.desc, max(0, maxDesc), "…")
 	return t
 }
 
@@ -187,10 +187,7 @@ func renderFlagRow(st flagModalStyles, e flagEntry, selected bool, inner int) st
 	t := newFlagRowText(e, inner)
 	switch {
 	case selected:
-		plain := t.plain()
-		if lipgloss.Width(plain) > inner {
-			plain = plain[:inner]
-		}
+		plain := ansi.Truncate(t.plain(), inner, "")
 		pad := max(0, inner-lipgloss.Width(plain))
 		return st.sel.Render(plain + strings.Repeat(" ", pad))
 	case e.added:

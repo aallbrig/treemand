@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/lipgloss"
@@ -129,5 +130,22 @@ func checkFlagModalGolden(t *testing.T, got string) {
 			}
 		}
 		t.Fatalf("flag modal differs in length: got %d lines, want %d", len(gotLines), len(wantLines))
+	}
+}
+
+// A description is cut between characters, never inside one, and by the
+// columns it takes, so the box's border stays straight.
+func TestFlagRowText_cutsWholeCharacters(t *testing.T) {
+	for _, desc := range []string{strings.Repeat("’", 80), strings.Repeat("世", 80)} {
+		for inner := 12; inner < 60; inner++ {
+			row := newFlagRowText(flagEntry{flag: models.Flag{Name: "--edit", Description: desc}}, inner).plain()
+			if !utf8.ValidString(row) || lipgloss.Width(row) > inner {
+				t.Fatalf("inner %d: row is %d columns, valid=%v: %q", inner, lipgloss.Width(row), utf8.ValidString(row), row)
+			}
+		}
+	}
+	long := flagEntry{flag: models.Flag{Name: "--" + strings.Repeat("é", 40)}}
+	if row := renderFlagRow(newFlagModalStyles(), long, true, 21); !utf8.ValidString(row) {
+		t.Errorf("a long selected name was cut inside a character: %q", row)
 	}
 }
