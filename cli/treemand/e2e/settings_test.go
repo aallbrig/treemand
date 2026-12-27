@@ -28,7 +28,7 @@ func TestSettings_editInTheTUIThenConfigGet(t *testing.T) {
 
 	s := startWithEnv(t, cfgEnv, "-i", "--no-cache", "fakecobra")
 	s.waitFor("deploy", 15*time.Second)
-	s.waitFor(",:settings", 5*time.Second)
+	s.waitFor("?:keys", 5*time.Second)
 	s.send(",")
 	s.waitFor("Settings", 5*time.Second)
 	s.waitFor("desc_line_length", 5*time.Second)
@@ -41,7 +41,7 @@ func TestSettings_editInTheTUIThenConfigGet(t *testing.T) {
 	s.waitFor("desc_line_length = 120", 5*time.Second)
 	s.waitFor("applies on next run", 5*time.Second)
 	s.send(",") // , closes the screen again
-	s.waitFor(",:settings", 5*time.Second)
+	s.waitFor("?:keys", 5*time.Second)
 	s.send("q")
 	s.exitCode(10 * time.Second)
 
