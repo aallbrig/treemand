@@ -9,9 +9,9 @@ import (
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
-func footerRoot() *models.Node {
+func footerRoot(first string) *models.Node {
 	return &models.Node{Name: "git", FullPath: []string{"git"}, Children: []*models.Node{
-		{Name: "commit", FullPath: []string{"git", "commit"}, Flags: []models.Flag{{Name: "--all", ValueType: "bool"}}},
+		{Name: first, FullPath: []string{"git", first}, Flags: []models.Flag{{Name: "--all", ValueType: "bool"}}},
 		{Name: "log", FullPath: []string{"git", "log"}},
 	}}
 }
@@ -41,7 +41,7 @@ func TestFooterShowsTheKeysOfTheContext(t *testing.T) {
 		}{
 			{"command row", func(*Model) {}, []string{"Enter:pick", expand[scheme], "f:flags"}},
 			{"built command", func(m *Model) { press(m, "enter") },
-				[]string{"Ctrl+E:exec", "f:flags", expand[scheme]}},
+				[]string{"Ctrl+E:exec", "f:flags", expand[scheme], "Enter:pick"}},
 			{"section row", func(m *Model) {
 				press(m, "shift+right")
 				selectRowKind(t, m, rowKindSection)
@@ -52,7 +52,7 @@ func TestFooterShowsTheKeysOfTheContext(t *testing.T) {
 			}, []string{"Enter:pick", "Ctrl+E:exec", nav[scheme]}},
 		} {
 			t.Run(schemeName(scheme)+" "+tc.name, func(t *testing.T) {
-				m := openAt(footerRoot(), 80, 24)
+				m := openAt(footerRoot("restore"), 80, 24)
 				m.SetScheme(scheme)
 				tc.setup(m)
 				m.statusMsg, m.timedMsg = "", ""
@@ -74,7 +74,7 @@ func TestFooterShowsTheKeysOfTheContext(t *testing.T) {
 // from half a token (#405).
 func TestFooterFitsBesideDiscoveryProgress(t *testing.T) {
 	for _, width := range []int{80, 120, 200} {
-		m := openAt(footerRoot(), width, 24)
+		m := openAt(footerRoot("commit"), width, 24)
 		m.crawl = &crawler{done: 122, outstanding: 111}
 		bar := m.renderStatusBar()
 		if w := lipgloss.Width(bar); w > width {

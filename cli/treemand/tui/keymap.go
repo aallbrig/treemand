@@ -236,7 +236,7 @@ const (
 
 // coreHints is how many of a context's first hints matter more than the name
 // of the navigation scheme.
-const coreHints = 3
+const coreHints = 4
 
 // hintRank is the tree footer's hints in each context, by action, the most
 // important first: a narrow footer shows the first ones that fit. The keys
