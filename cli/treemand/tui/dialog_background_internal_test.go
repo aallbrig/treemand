@@ -86,6 +86,7 @@ func TestDialogOpen_mouseStaysWithTheDialog(t *testing.T) {
 	root, stub := dialogTree()
 	control := NewModel(root, config.DefaultConfig())
 	control.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	control.tree.Top() // off s3, so selecting it takes the click
 	control.Update(clickStub)
 	if control.tree.Selected() != stub {
 		t.Fatal("with no dialog the click should select s3; the layout moved, fix clickStub")
@@ -96,6 +97,7 @@ func TestDialogOpen_mouseStaysWithTheDialog(t *testing.T) {
 			root, stub := dialogTree()
 			m := NewModel(root, config.DefaultConfig())
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+			m.tree.Top()
 			openDialog(t, m, d.open)
 			m.Update(clickStub)
 			if m.tree.Selected() == stub {

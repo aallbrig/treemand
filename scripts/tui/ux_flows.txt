@@ -19,12 +19,13 @@ search||04_kept|Enter
 search||05_next_match|n
 search||06_cleared|/ Escape
 expand|git|01_opened|
-expand||02_section_open|Down Right
-expand||03_cursor_down_seven|Down Down Down Down Down Down Down
-expand||04_command_open|Right
-expand||05_expand_all|e
-expand||06_deep|PageDown PageDown
-expand||07_collapse_all|E
+expand||02_section_closed|Up Left
+expand||03_section_open|Right
+expand||04_cursor_down_seven|Down Down Down Down Down Down Down
+expand||05_command_open|Right
+expand||06_expand_all|e
+expand||07_deep|PageDown PageDown
+expand||08_collapse_all|E
 flags|git|01_opened|
 flags||02_filtered|/ lit:commit Enter
 flags||03_on_commit|Right Down Down Down

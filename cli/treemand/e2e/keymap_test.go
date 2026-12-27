@@ -18,6 +18,7 @@ func TestInteractive_keyMapDrivesFooterOverlayAndKeys(t *testing.T) {
 	s.send("\x13") // Ctrl+S: arrows -> vim
 	s.waitFor("nav: vim", 5*time.Second)
 
+	s.goToTop()
 	s.send("\x1b[1;2C") // Shift+Right on the root
 	s.waitFor("expanded: fakecobra", 5*time.Second)
 

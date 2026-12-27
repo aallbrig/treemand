@@ -127,6 +127,8 @@ func NewModel(root *models.Node, cfg *config.Config) *Model {
 	m.tree.SetFocused(true)
 	m.preview.SetNode(root)
 	m.helpPane.SetNode(root)
+	m.tree.OpenFirstLevel()
+	m.syncSelected()
 	return m
 }
 

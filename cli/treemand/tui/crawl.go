@@ -173,6 +173,12 @@ func (m *Model) EnableCrawl(opts CrawlOptions) {
 		}
 		m.crawl.enqueue(pending)
 	})
+	// The command the TUI opens on is discovered even when its parent lists too
+	// many to crawl, as moving onto it would, so its help is not blank.
+	if sel := m.tree.Selected(); sel != nil && sel != m.root && sel.Stub &&
+		!discovery.Pending(sel, m.root, opts.MaxDepth, opts.StubThreshold) {
+		m.crawl.enqueue([]*models.Node{sel})
+	}
 	if m.crawl.outstanding == 0 {
 		m.crawl.finished = true
 		m.crawl.stop()
@@ -202,7 +208,6 @@ func (m *Model) handleCrawlBatch(batch crawlBatchMsg) tea.Cmd {
 		return nil
 	}
 	changed := false
-	sel := m.tree.Selected()
 	for _, msg := range batch {
 		cr.outstanding--
 		cr.done++
@@ -221,10 +226,7 @@ func (m *Model) handleCrawlBatch(batch crawlBatchMsg) tea.Cmd {
 			}
 		}
 		cr.enqueue(next)
-		if sel == stub {
-			m.preview.SetNode(stub)
-			m.helpPane.SetNode(stub)
-		}
+		m.helpPane.NodeChanged(stub)
 	}
 	if changed {
 		m.rebuildKeepingSelection()

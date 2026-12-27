@@ -143,6 +143,7 @@ func (m *Model) applyExpansion(msg LazyExpandMsg) {
 		exp.Fill(m.root, msg.Stub, msg.Discovered)
 	}
 	m.tree.NodeChanged(msg.Stub)
+	m.helpPane.NodeChanged(msg.Stub)
 }
 
 // openDocsURL attempts to open a documentation URL for the currently selected

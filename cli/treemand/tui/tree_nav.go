@@ -23,6 +23,20 @@ func (t *treeRows) Down() {
 	}
 }
 
+// OpenFirstLevel shows the root's commands and puts the cursor on the first
+// one: the state the TUI starts in. A root without commands keeps the cursor.
+// It runs before the pane has a size, so SetSize does the scrolling.
+func (t *treeRows) OpenFirstLevel() {
+	t.sectionExpanded[t.keyOf(t.root, 0, keySubcommands)] = true
+	t.rebuild()
+	for i, r := range t.rows {
+		if r.kind == rowKindCommand && r.depth == 1 {
+			t.cursor = i
+			return
+		}
+	}
+}
+
 // Top jumps the cursor to the first row.
 func (t *treeRows) Top() {
 	t.cursor = 0

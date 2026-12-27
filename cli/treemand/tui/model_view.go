@@ -51,7 +51,9 @@ func (m *Model) View() string {
 }
 
 func (m *Model) view() string {
-	if m.quitting {
+	// Bubble Tea draws once before it reports the terminal's size; a layout
+	// for no size would scroll the tree to fit one line.
+	if m.quitting || m.width == 0 || m.height == 0 {
 		return ""
 	}
 

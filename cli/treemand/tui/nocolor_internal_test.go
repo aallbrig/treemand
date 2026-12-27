@@ -29,7 +29,7 @@ func TestNoColorConfig_drawsNoColour(t *testing.T) {
 		t.Errorf("frame with NoColor has colour escapes: %q", colourSGR.FindString(frame))
 	}
 	// Without colour the selected row is marked in reverse video.
-	if !regexp.MustCompile(`\x1b\[(?:[0-9;]*;)?7(?:;[0-9;]*)?m[^\x1b]*aws`).MatchString(frame) {
+	if !regexp.MustCompile(`\x1b\[(?:[0-9;]*;)?7(?:;[0-9;]*)?m[^\x1b]*s3`).MatchString(frame) {
 		t.Errorf("selected row is not drawn in reverse video: %q", frame)
 	}
 }
