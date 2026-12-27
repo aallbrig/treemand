@@ -20,6 +20,7 @@ func TestInteractive_activeFlagMarkedOnOwnerOnly(t *testing.T) {
 	s := startInteractive(t, "-i", "--no-cache", "fakesibling")
 	s.waitFor("diff", 15*time.Second)
 	s.stepDownUntil("fakesibling commit", 12)
+	s.waitFor("stage every change", 10*time.Second) // its flags are discovered
 
 	s.send("f")
 	s.waitFor("Add Flag", 5*time.Second)
