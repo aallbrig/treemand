@@ -116,7 +116,7 @@ The preview bar at the top updates live as you build the command.
 | `/` | Fuzzy filter |
 | `n` / `N` | Next / previous search match |
 | `d` / `D` | Open docs URL in browser |
-| `Ctrl+K` | Clear the preview bar |
+| `Ctrl+K` | Clear the preview bar; press again to restore it |
 | `Ctrl+E` | Copy or execute the assembled command |
 | `Ctrl+S` | Cycle navigation scheme (arrows → vim → WASD) |
 | `r` / `R` | Re-discover / refresh children of selected node |
