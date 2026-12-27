@@ -363,17 +363,16 @@ func (t *treeRows) expandChain(chain []*models.Node) {
 
 // rebuildKeepingSelection rebuilds the rows and moves the cursor back to the
 // row it was on (same node, flag or positional), so rows inserted above the
-// selection by background discovery do not shift it.
-func (t *treeRows) rebuildKeepingSelection() {
+// selection by background discovery do not shift it. It reports whether that
+// row is still shown.
+func (t *treeRows) rebuildKeepingSelection() bool {
 	var prev treeRow
 	had := t.cursor >= 0 && t.cursor < len(t.rows)
 	if had {
 		prev = t.rows[t.cursor]
 	}
 	t.rebuild()
-	if had {
-		t.selectRow(prev)
-	}
+	return had && t.selectRow(prev)
 }
 
 // selectRow moves the cursor to the row showing the same node, flag,

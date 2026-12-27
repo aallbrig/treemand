@@ -47,6 +47,9 @@ type LazyExpandMsg struct {
 	// Refresh marks a re-discovery the user asked for: the result replaces
 	// what the node held instead of filling only what it lacked.
 	Refresh bool
+	// Opening marks the discovery of the command the TUI opened on: nobody
+	// asked to expand it, so it stays collapsed.
+	Opening bool
 	// Probes are the processes the discovery ran.
 	Probes []discovery.ProbeRecord
 }
@@ -82,6 +85,7 @@ type Model struct {
 	focusedPane  pane
 	width        int
 	height       int
+	sized        bool // the terminal's size has arrived, even if it is 0x0
 	statusMsg    string
 	timedMsg     string    // shown for a fixed duration (e.g. style name on T press)
 	timedMsgExp  time.Time // when timedMsg should clear
@@ -144,6 +148,9 @@ func (m *Model) Init() tea.Cmd {
 		m.statusMsg = "found nothing in " + m.root.Name + "; checking why…"
 		cmds = append(cmds, explain)
 	}
+	if opening := m.discoverOpening(); opening != nil {
+		cmds = append(cmds, opening)
+	}
 	return tea.Batch(cmds...)
 }
 
@@ -183,6 +190,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
+		m.sized = true
 		m.applyLayout()
 		return m, nil
 

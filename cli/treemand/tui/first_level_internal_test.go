@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -141,21 +142,105 @@ func TestOpenSelectionFilledByDiscovery(t *testing.T) {
 // help of the command it opens on, as landing there with a key would, but
 // without expanding it over the first level.
 func TestOpenSelectionIsDiscoveredPastTheStubThreshold(t *testing.T) {
-	root := wideRoot(0, 5)
-	for _, c := range root.Children {
-		c.Stub = true
+	open := func(threshold int) *Model {
+		root := wideRoot(0, 5)
+		for _, c := range root.Children {
+			c.Stub = true
+		}
+		m := NewModel(root, config.DefaultConfig())
+		m.EnableCrawl(CrawlOptions{MaxDepth: 1, StubThreshold: threshold, Workers: 1})
+		m.crawl.stop()
+		return m
 	}
-	m := NewModel(root, config.DefaultConfig())
-	m.EnableCrawl(CrawlOptions{MaxDepth: -1, StubThreshold: 2, Workers: 1})
-	defer m.crawl.stop()
-	if m.crawl.outstanding != 1 {
-		t.Fatalf("queued %d commands at open, want only the selected one", m.crawl.outstanding)
+	if open(50).discoverOpening() != nil {
+		t.Error("the crawl already discovers the first command; it was asked for twice")
 	}
 
-	first := root.Children[0]
-	m.Update(crawlBatchMsg{{job: crawlJob{stub: first}, discovered: &models.Node{Name: "c00",
-		FullPath: first.FullPath, Flags: []models.Flag{{Name: "--only"}}}}})
-	if first.Stub || m.tree.nodeExpanded[nodeKey(first, 1)] {
-		t.Errorf("stub=%v expanded=%v, want it discovered and collapsed", first.Stub, m.tree.nodeExpanded[nodeKey(first, 1)])
+	m := open(2)
+	if m.discoverOpening() == nil {
+		t.Fatal("the first command is left undiscovered")
+	}
+	first := m.root.Children[0]
+	m.Update(LazyExpandMsg{Stub: first, Opening: true, Discovered: &models.Node{Name: "c00",
+		FullPath: first.FullPath, Children: []*models.Node{{Name: "deep", FullPath: []string{"wide", "c00", "deep"}}}}})
+	if first.Stub || len(first.Children) != 1 {
+		t.Errorf("not filled with its commands: %+v", first)
+	}
+	if m.tree.nodeExpanded[nodeKey(first, 1)] {
+		t.Error("the first command expanded over the first level")
+	}
+}
+
+// Results that fill or fail the selected command from other paths show too.
+func TestSelectedCommandReportsBackgroundResults(t *testing.T) {
+	open := func() (*Model, *models.Node) {
+		root := wideRoot(0, 3)
+		for _, c := range root.Children {
+			c.Stub = true
+		}
+		m := NewModel(root, config.DefaultConfig())
+		m.EnableCrawl(CrawlOptions{MaxDepth: 1, StubThreshold: 50, Workers: 1})
+		m.crawl.stop()
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+		m.View()
+		return m, root.Children[0]
+	}
+	t.Run("index all", func(t *testing.T) {
+		m, first := open()
+		found := &models.Node{Name: "c00", FullPath: first.FullPath, HelpText: "the help of c00"}
+		m.Update(indexMsg{msg: LazyExpandMsg{Stub: first, Discovered: found}, total: 3})
+		if frame := m.View(); !strings.Contains(frame, "the help of c00") {
+			t.Errorf("help did not appear:\n%s", frame)
+		}
+	})
+	t.Run("crawl failure", func(t *testing.T) {
+		m, first := open()
+		m.Update(crawlBatchMsg{{job: crawlJob{stub: first}, err: errors.New("timed out")}})
+		if !strings.Contains(m.View(), "expand failed: timed out") {
+			t.Errorf("the failure is not reported:\n%s", m.View())
+		}
+	})
+}
+
+// A terminal that reports no size still gets a frame.
+func TestZeroSizeTerminalStillDraws(t *testing.T) {
+	m := openAt(wideRoot(0, 3), 0, 0)
+	if m.View() == "" {
+		t.Error("nothing is drawn on a terminal that reports 0x0")
+	}
+}
+
+// Rows that appear or go above the cursor do not move the selection.
+func TestSectionTogglesKeepTheSelection(t *testing.T) {
+	root := wideRoot(8, 3)
+	for name, toggle := range map[string]func(m *Model){
+		"S":       func(m *Model) { pressKeys(m, "S") },
+		"S twice": func(m *Model) { pressKeys(m, "S", "S") },
+		"click on Flags": func(m *Model) {
+			m.Update(tea.MouseMsg{X: 4, Y: 4, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := openAt(root, 120, 40)
+			before := m.tree.RowCount()
+			toggle(m)
+			if name != "S twice" && m.tree.RowCount() == before {
+				t.Fatal("nothing toggled")
+			}
+			if got := m.tree.SelectedItem(); got == nil || got.Node != root.Children[0] {
+				t.Errorf("selection moved off the first command: %+v", got)
+			}
+			assertHelpDescribesSelection(t, m, name)
+		})
+	}
+}
+
+// Collapsing a section by mouse with the cursor inside it leaves the cursor
+// on the section's header.
+func TestClickCollapsingTheCursorsSection(t *testing.T) {
+	m := openAt(wideRoot(0, 3), 120, 40)
+	m.tree.ToggleSectionAtY(1)
+	if r := m.tree.rows[m.tree.cursor]; r.kind != rowKindSection || r.sectionName != "Subcommands" {
+		t.Errorf("cursor is on %+v, want the Subcommands header", r)
 	}
 }

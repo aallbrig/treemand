@@ -419,7 +419,7 @@ func (t *treeRows) CollapseAll() {
 // When hidden, all child items are shown flat without grouping headers.
 func (t *treeRows) ToggleSections() {
 	t.hideSections = !t.hideSections
-	t.rebuild()
+	t.rebuildKeepingSelection()
 }
 
 // SectionsHidden reports whether section headers are currently hidden.
@@ -464,7 +464,9 @@ func (t *treeRows) ToggleSectionAtY(y int) {
 	}
 	current := t.isSectionExpanded(row.sectionKey, row.sectionDefault)
 	t.sectionExpanded[row.sectionKey] = !current
-	t.rebuild()
+	if !t.rebuildKeepingSelection() {
+		t.rebuildKeepingSection(row.sectionKey)
+	}
 }
 
 // NodeChanged records that discovery filled or refreshed node (merged by
