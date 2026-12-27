@@ -124,17 +124,21 @@ func (m *Model) renderStatusBar() string {
 		}
 	}
 	leftStyle := lipgloss.NewStyle().Bold(true)
-	if m.statusMsg != "" {
+	if m.statusMsg != "" && !m.filtering {
 		leftStyle = leftStyle.Foreground(palette.Color("#FFB86C"))
 	}
 	left := leftStyle.Render(selected)
 
 	// Right side: context-sensitive key hints.
-	// Priority: one-shot statusMsg > timed message (e.g. style name) > contextual hints.
+	// Priority: the open filter line, which is where the typing goes (a one-shot
+	// message waits until it closes) > one-shot statusMsg > timed message (e.g. style name) > contextual hints.
 	var hint string
 	var hintStyle lipgloss.Style
 	schemeIndicator := "[" + schemeName(m.scheme) + "] "
 	switch {
+	case m.filtering:
+		hint = m.filter.View() + "  " + Footer(ModeFilter)
+		hintStyle = palette.Faded("")
 	case m.statusMsg != "":
 		hint = m.statusMsg
 		m.statusMsg = ""
@@ -142,9 +146,6 @@ func (m *Model) renderStatusBar() string {
 	case m.timedMsg != "":
 		hint = m.timedMsg
 		hintStyle = lipgloss.NewStyle().Foreground(palette.Color("#BD93F9"))
-	case m.filtering:
-		hint = m.filter.View() + "  " + Footer(ModeFilter)
-		hintStyle = palette.Faded("")
 	case m.focusedPane == panePreview:
 		hint = Footer(ModePreview)
 		hintStyle = palette.Faded("")
