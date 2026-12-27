@@ -29,7 +29,7 @@ func TestInteractive_paletteFollowsTerminalBackground(t *testing.T) {
 			s := startOn(t, tc.background, []string{"COLORTERM=truecolor"}, "-i", "--no-cache", "fakecobra")
 			s.waitFor("?:keys", 15*time.Second)
 			s.send("e") // expand everything, so flag rows are drawn too
-			s.waitFor("--verbose", 5*time.Second)
+			s.waitFor("▼ build", 5*time.Second)
 			s.stepDownUntil("fakecobra build", 12) // off the root, so its own colour is drawn
 			raw := s.raw()
 			for _, w := range tc.want {
@@ -56,7 +56,7 @@ func TestInteractive_darkPaletteReads(t *testing.T) {
 	s := startOn(t, darkBackground, []string{"COLORTERM=truecolor"}, "-i", "--no-cache", "fakecobra")
 	s.waitFor("?:keys", 15*time.Second)
 	s.send("e")
-	s.waitFor("--verbose", 5*time.Second)
+	s.waitFor("▼ build", 5*time.Second)
 	s.stepDownUntil("fakecobra build", 12)
 	raw := s.raw()
 	if !strings.Contains(raw, dimGrey) {

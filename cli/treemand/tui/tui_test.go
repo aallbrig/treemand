@@ -1855,6 +1855,7 @@ func navigateTo(m *tui.Model, match func(*tui.Selection) bool) bool {
 		m.TreeModel().ToggleSections()
 	}
 	m.TreeModel().ExpandAll()
+	m.TreeModel().Top()
 	for i := 0; i < 200; i++ {
 		sel := m.TreeModel().SelectedItem()
 		if sel != nil && match(sel) {
@@ -2256,6 +2257,7 @@ func TestWorkflow_navigatePickFlagCopy(t *testing.T) {
 	// Enable flat mode and expand all up front.
 	m.TreeModel().ToggleSections()
 	m.TreeModel().ExpandAll()
+	m.TreeModel().Top()
 
 	// Step 1: Navigate to commit.
 	found := false
@@ -2355,6 +2357,7 @@ func TestFlagAddsSubcommandChain(t *testing.T) {
 	// Flat + expanded so we can reach flags directly.
 	m.TreeModel().ToggleSections()
 	m.TreeModel().ExpandAll()
+	m.TreeModel().Top()
 
 	// Confirm preview starts empty (no subcommand chosen yet).
 	if strings.Contains(m.View(), "git commit") {
@@ -2620,6 +2623,7 @@ func TestAccept_AutoChain_positionalModal(t *testing.T) {
 	// Use flat mode to access positionals easily.
 	m.TreeModel().ToggleSections()
 	m.TreeModel().ExpandAll()
+	m.TreeModel().Top()
 
 	// Navigate to the <msg> positional under commit.
 	found := false
@@ -2663,6 +2667,7 @@ func TestAccept_AutoChain_secondFlagPreservesChain(t *testing.T) {
 
 	m.TreeModel().ToggleSections()
 	m.TreeModel().ExpandAll()
+	m.TreeModel().Top()
 
 	// Add --all first (triggers auto-chain → "git commit --all").
 	found := false
@@ -2729,6 +2734,7 @@ func TestAccept_AutoChain_rootFlagNoDoubleBase(t *testing.T) {
 
 	m.TreeModel().ToggleSections()
 	m.TreeModel().ExpandAll()
+	m.TreeModel().Top()
 
 	// Navigate to --version on the root "git" node.
 	found := false
@@ -3037,6 +3043,7 @@ func TestCollapseAll(t *testing.T) {
 	tree := sampleTree()
 	m := tui.NewModel(tree, cfg)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.TreeModel().Top()
 
 	// Expand all first, then collapse all.
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("e")})
@@ -3277,8 +3284,9 @@ func TestEsc_quitsFromRoot(t *testing.T) {
 	cfg := config.DefaultConfig()
 	m := tui.NewModel(sampleTree(), cfg)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.TreeModel().Top()
 
-	// Cursor is on root. Esc should quit since there's nowhere to go back to.
+	// With the cursor on root, Esc should quit since there's nowhere to go back to.
 	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if cmd == nil {
 		t.Error("Esc on root should quit the application")

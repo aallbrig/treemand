@@ -419,7 +419,7 @@ func (t *treeRows) CollapseAll() {
 // When hidden, all child items are shown flat without grouping headers.
 func (t *treeRows) ToggleSections() {
 	t.hideSections = !t.hideSections
-	t.rebuild()
+	t.rebuildKeepingSelection()
 }
 
 // SectionsHidden reports whether section headers are currently hidden.
@@ -464,7 +464,9 @@ func (t *treeRows) ToggleSectionAtY(y int) {
 	}
 	current := t.isSectionExpanded(row.sectionKey, row.sectionDefault)
 	t.sectionExpanded[row.sectionKey] = !current
-	t.rebuild()
+	if !t.rebuildKeepingSelection() {
+		t.rebuildKeepingSection(row.sectionKey)
+	}
 }
 
 // NodeChanged records that discovery filled or refreshed node (merged by
@@ -679,7 +681,12 @@ func (t *treeRows) isSectionExpanded(key string, defaultVal bool) bool {
 	return defaultVal
 }
 
+// scrollIntoView scrolls the least that shows the cursor. A pane without a
+// size yet does not scroll; SetSize does once the size is known.
 func (t *treeRows) scrollIntoView() {
+	if t.height == 0 {
+		return
+	}
 	innerH := t.height - 2
 	if innerH < 1 {
 		innerH = 1

@@ -163,6 +163,7 @@ func (m *Model) cycleStyle() tea.Cmd {
 
 func (m *Model) toggleSections() tea.Cmd {
 	m.tree.ToggleSections()
+	m.syncSelected() // a selected header is gone once they are hidden
 	if m.tree.SectionsHidden() {
 		m.statusMsg = "sections: hidden"
 	} else {

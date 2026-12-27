@@ -403,6 +403,7 @@ func TestHelpPaneFocus_scrollKeys(t *testing.T) {
 	m, root := newModalModel(t)
 	long := root.Children[0]
 	long.HelpText = strings.Repeat("a help line\n", 200)
+	m.helpPane.NodeChanged(long)
 	selectNode(t, m, long)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 20})
 	if !m.showHelpPane {
@@ -445,6 +446,7 @@ func TestHelpPaneFocus_pageAndJumpKeysScrollThePane(t *testing.T) {
 	m, root := newModalModel(t)
 	long := root.Children[0]
 	long.HelpText = strings.Repeat("a help line\n", 200)
+	m.helpPane.NodeChanged(long)
 	selectNode(t, m, long)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 20})
 	if !m.showHelpPane {

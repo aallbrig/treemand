@@ -26,7 +26,7 @@ func TestInteractive_noColorDrawsNoColour(t *testing.T) {
 			s := startOn(t, darkBackground, tc.env, args...)
 			s.waitFor("?:keys", 15*time.Second)
 			s.send("e")
-			s.waitFor("--verbose", 5*time.Second)
+			s.waitFor("▼ build", 5*time.Second)
 			s.stepDownUntil("fakecobra build", 12)
 			raw := s.raw()
 			if c := colour.FindString(raw); c != "" {

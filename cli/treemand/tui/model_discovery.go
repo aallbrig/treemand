@@ -76,11 +76,35 @@ func (m *Model) explainEmptyRoot() tea.Cmd {
 	return m.discoverNode(m.root, true)
 }
 
+// discoverOpening discovers the command the TUI opens on when it is a stub
+// the crawl leaves alone, as moving onto it would, so its help is not blank.
+func (m *Model) discoverOpening() tea.Cmd {
+	sel := m.tree.Selected()
+	if Offline || sel == nil || sel == m.root || !sel.Stub {
+		return nil
+	}
+	if m.crawl != nil && m.crawl.covers(sel, m.root) {
+		return nil
+	}
+	discover := m.discoverNode(sel, false)
+	return func() tea.Msg {
+		msg := discover()
+		if found, ok := msg.(LazyExpandMsg); ok {
+			found.Opening = true
+			return found
+		}
+		return msg
+	}
+}
+
 // reportExpansion merges an expand result and says what came of it: why a
 // root holds nothing (in the status line and the help pane), what a refresh
 // found, or that a node was expanded. The command clears a timed message.
 func (m *Model) reportExpansion(msg LazyExpandMsg) tea.Cmd {
 	m.applyExpansion(msg)
+	if msg.Opening {
+		return nil
+	}
 	node := msg.Stub
 	if node == m.root {
 		if why := discovery.EmptyReason(node, msg.Probes); why != "" {
@@ -142,7 +166,13 @@ func (m *Model) applyExpansion(msg LazyExpandMsg) {
 	} else {
 		exp.Fill(m.root, msg.Stub, msg.Discovered)
 	}
-	m.tree.NodeChanged(msg.Stub)
+	if msg.Opening {
+		m.tree.CountChange()
+		m.rebuildKeepingSelection()
+	} else {
+		m.tree.NodeChanged(msg.Stub)
+	}
+	m.helpPane.NodeChanged(msg.Stub)
 }
 
 // openDocsURL attempts to open a documentation URL for the currently selected
@@ -272,6 +302,7 @@ func (m *Model) handleIndexMsg(im indexMsg) tea.Cmd {
 	if im.msg.Err == nil && im.msg.Discovered != nil {
 		m.nodeExpander(0).Fill(m.root, im.msg.Stub, im.msg.Discovered)
 		m.tree.CountChange()
+		m.helpPane.NodeChanged(im.msg.Stub)
 	}
 	m.sm.indexed++
 	// Re-rank occasionally so results fill in while the user watches.

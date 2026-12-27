@@ -52,9 +52,15 @@ func startWithEnv(t *testing.T, extraEnv []string, args ...string) *session {
 // startOn runs treemand on a pty whose terminal reports background.
 func startOn(t *testing.T, background string, extraEnv []string, args ...string) *session {
 	t.Helper()
+	return startSized(t, &pty.Winsize{Rows: 30, Cols: 100}, background, extraEnv, args...)
+}
+
+// startSized is startOn with the terminal's size.
+func startSized(t *testing.T, size *pty.Winsize, background string, extraEnv []string, args ...string) *session {
+	t.Helper()
 	cmd := exec.Command(binPath, args...)
 	cmd.Env = env(t, extraEnv...)
-	ptmx, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 30, Cols: 100})
+	ptmx, err := pty.StartWithSize(cmd, size)
 	if err != nil {
 		t.Fatalf("starting treemand on a pty: %v", err)
 	}
@@ -125,6 +131,16 @@ func (s *session) send(keys string) {
 	}
 }
 
+// goToTop presses g twice, as two keys: sent together they arrive as one
+// paste-like message the TUI does not bind.
+func (s *session) goToTop() {
+	s.t.Helper()
+	s.send("g")
+	time.Sleep(100 * time.Millisecond)
+	s.send("g")
+	time.Sleep(100 * time.Millisecond)
+}
+
 // exitCode waits for the process to end and returns its exit code.
 func (s *session) exitCode(within time.Duration) int {
 	s.t.Helper()
@@ -156,9 +172,13 @@ func (s *session) appears(text string, d time.Duration) bool {
 	return false
 }
 
-// stepDownUntil presses Down until the status bar names the wanted item.
+// stepDownUntil presses Down until the status bar names the wanted item,
+// which may be the one the TUI opened on.
 func (s *session) stepDownUntil(want string, maxSteps int) {
 	s.t.Helper()
+	if s.appears(want, 400*time.Millisecond) {
+		return
+	}
 	for i := 0; i < maxSteps; i++ {
 		s.send("\x1b[B")
 		if s.appears(want, 400*time.Millisecond) {
@@ -174,12 +194,13 @@ func TestInteractive_navigateAndQuit(t *testing.T) {
 	s.waitFor("deploy", 15*time.Second) // the tree is drawn
 	s.waitFor("fakecobra", time.Second)
 
-	// The status bar names the selected item: first the root's flags (which
-	// include the ones whose descriptions end in a section keyword), then the
-	// subcommands.
-	s.stepDownUntil("fakecobra --verbose", 6)
-	s.stepDownUntil("fakecobra build", 8)
+	// The status bar names the selected item: the first subcommand, then the
+	// ones below it. From the top, the root's flags come first (they include
+	// the ones whose descriptions end in a section keyword).
+	s.stepDownUntil("fakecobra build", 0)
 	s.stepDownUntil("fakecobra deploy", 3)
+	s.goToTop()
+	s.stepDownUntil("fakecobra --verbose", 6)
 
 	s.send("q")
 	if code := s.exitCode(10 * time.Second); code != 0 {
@@ -191,7 +212,9 @@ func TestInteractive_navigateAndQuit(t *testing.T) {
 // must scroll the pane, not move the tree behind it (#311).
 func TestInteractive_helpPaneJumpKeyScrollsThePane(t *testing.T) {
 	s := startInteractive(t, "-i", "--no-cache", "fakelonghelp")
-	s.waitFor("note line 1", 15*time.Second) // the root's help is in the pane
+	s.waitFor("fakelonghelp only", 15*time.Second)
+	s.goToTop()
+	s.waitFor("note line 1", 5*time.Second) // the root's help is in the pane
 
 	s.send("\t")
 	s.waitFor("g/G:top/bottom", 5*time.Second)

@@ -4,6 +4,17 @@ package e2e
 // help style of a real framework, so the whole path (exec, parse, render) is
 // exercised without any real CLI installed.
 var fakeCLIs = map[string]string{
+	// More first-level commands than a Subcommands section opens by itself,
+	// and more flags than a Flags section does.
+	"fakewide": `case "$1" in
+c[0-9]*) printf 'Run %s\n\nUsage:\n  fakewide %s [flags]\n\nFlags:\n  -h, --help   help for %s\n' "$1" "$1" "$1";;
+*) printf 'fakewide has many commands\n\nUsage:\n  fakewide [command]\n\nAvailable Commands:\n'
+  for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do printf '  c%s         Run number %s\n' "$n" "$n"; done
+  printf '\nFlags:\n  -h, --help   help for fakewide\n'
+  for n in a b c d e f; do printf '      --opt-%s   option %s\n' "$n" "$n"; done;;
+esac
+`,
+
 	// The root answers at once; every subcommand takes $FAKE_DELAY seconds,
 	// like a big CLI whose full crawl is slow. Logs to $FAKE_LOG.
 	"fakeslow": `[ -n "$FAKE_LOG" ] && echo "$*" >>"$FAKE_LOG"

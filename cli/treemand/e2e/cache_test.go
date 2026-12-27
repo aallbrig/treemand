@@ -124,9 +124,10 @@ func TestCache_commandsExpandedInTheTUIAreRemembered(t *testing.T) {
 	envs, logPath, _ := cacheEnv(t)
 	// A stub threshold of 2 leaves fakecache's three commands as stubs.
 	s := startWithEnv(t, envs, "-i", "--stub-threshold=2", "fakecache")
-	s.waitFor("alpha", 10*time.Second)
-	s.stepDownUntil("fakecache alpha", 8) // the status bar names the selection; landing on a stub discovers it
-	s.waitFor("expanded: alpha", 10*time.Second)
+	s.waitFor("fakecache alpha", 10*time.Second) // the TUI opens on alpha and discovers it
+	s.waitFor("only for alpha", 10*time.Second)
+	s.stepDownUntil("fakecache beta", 3) // landing on a stub discovers it
+	s.waitFor("expanded: beta", 10*time.Second)
 	s.send("q")
 	if code := s.exitCode(10 * time.Second); code != 0 {
 		t.Fatalf("treemand -i exited %d", code)
@@ -137,12 +138,14 @@ func TestCache_commandsExpandedInTheTUIAreRemembered(t *testing.T) {
 	if n := invocations(t, logPath); n != 0 {
 		t.Errorf("the second run touched the CLI %d times", n)
 	}
-	alpha := child(t, jsonTree(t, res.stdout), "alpha")
-	if alpha.Stub || len(alpha.Children) == 0 {
-		t.Errorf("alpha, expanded in the TUI, came back from the cache as a stub: %+v", alpha)
+	tree := jsonTree(t, res.stdout)
+	for _, name := range []string{"alpha", "beta"} {
+		if n := child(t, tree, name); n.Stub || len(n.Children) == 0 {
+			t.Errorf("%s, discovered in the TUI, came back from the cache as a stub: %+v", name, n)
+		}
 	}
-	if beta := child(t, jsonTree(t, res.stdout), "beta"); !beta.Stub {
-		t.Errorf("beta was never expanded but is no longer a stub")
+	if gamma := child(t, tree, "gamma"); !gamma.Stub {
+		t.Errorf("gamma was never selected but is no longer a stub")
 	}
 }
 

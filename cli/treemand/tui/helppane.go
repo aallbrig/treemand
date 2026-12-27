@@ -57,6 +57,14 @@ func (h *HelpPaneModel) SetNode(node *models.Node) {
 	h.rebuildLines()
 }
 
+// NodeChanged redraws the pane if it shows node, whose help discovery has
+// just filled in or refreshed.
+func (h *HelpPaneModel) NodeChanged(node *models.Node) {
+	if h.mode == helpModeNode && h.node == node {
+		h.rebuildLines()
+	}
+}
+
 // SetNotice shows notice above node's help, which it says is the CLI's
 // output rather than documentation. A nil node clears it.
 func (h *HelpPaneModel) SetNotice(node *models.Node, notice string) {

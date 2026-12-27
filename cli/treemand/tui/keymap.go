@@ -225,9 +225,10 @@ var footerOrder = map[string][]action{
 }
 
 // hintDropOrder lists the tree footer's tokens, by action, in the order they
-// are dropped when the footer is too narrow (least important first).
+// are dropped when the footer is too narrow (least important first). The keys
+// that list every key and quit are never dropped.
 var hintDropOrder = []action{actNextMatch, actBottom, actExec, actExpandSubtree, actExpandAll,
-	actToggleSections, actFlags, actLeft, actSettings}
+	actToggleSections, actFlags, actLeft, actSettings, actToggleHelpPane, actUp, actPick, actFilter}
 
 // hintDropPositions is hintDropOrder as positions in the tree footer.
 func hintDropPositions() []int {
