@@ -30,7 +30,7 @@ var actionFuncs = map[action]func(*Model) tea.Cmd{
 	actClear:           (*Model).clearPreview,
 	actRemoveToken:     (*Model).removeLastToken,
 	actRediscover:      (*Model).forceExpandSelected,
-	actFlags:           func(m *Model) tea.Cmd { m.openFlagModal(); return nil },
+	actFlags:           func(m *Model) tea.Cmd { m.openFlagModal(); return textinput.Blink },
 	actDocs:            (*Model).openDocsURL,
 	actExpandAll:       (*Model).expandAll,
 	actCollapseAll:     (*Model).collapseAll,

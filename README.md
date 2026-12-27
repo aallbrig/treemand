@@ -107,7 +107,7 @@ The preview bar at the top updates live as you build the command.
 | `gg` / `G` | Jump to top / bottom of tree |
 | `Space` | Toggle expand / collapse |
 | `Enter` | Set command in preview / add flag / fill positional |
-| `f` / `F` | Open flag picker modal |
+| `f` / `F` | Open flag picker (type to filter) |
 | `e` / `E` | Expand all / collapse all |
 | `S` | Toggle section headers (Sub commands, Flags, etc.) |
 | `t` / `T` | Cycle display style (default → columns → compact → graph) |

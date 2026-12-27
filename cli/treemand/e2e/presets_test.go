@@ -22,7 +22,8 @@ func TestPresets_saveInTheTUIThenReopenWithPreset(t *testing.T) {
 	s.waitFor("deploy", 15*time.Second)
 	s.stepDownUntil("fakecobra build", 12)
 	s.send("\r")
-	s.waitFor("set: fakecobra build", 5*time.Second)
+	// Not the "set:" message: discovery finishing can replace it before it is drawn.
+	s.waitFor("► fakecobra build", 5*time.Second)
 	s.send("\x0f") // Ctrl+O
 	s.waitFor("Saved Presets", 5*time.Second)
 	s.send("a")

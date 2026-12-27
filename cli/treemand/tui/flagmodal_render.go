@@ -38,22 +38,25 @@ func (m *Model) renderFlagModal() string {
 	inner := modalW - 6
 	st := newFlagModalStyles()
 
-	vp := m.fm.visibleEntries()
-	m.fm.scrollTo(vp)
-
-	// Hint line changes when awaiting a value input.
-	hint := "↑↓/jk navigate · Enter add · Esc close"
-	if m.fm.awaitingValue {
+	// The hint follows what Esc does now.
+	hint := "↑↓ navigate · Enter add · Esc close"
+	switch {
+	case m.fm.awaitingValue:
 		hint = "Type value · Enter confirm · Esc cancel"
+	case m.fm.filtering():
+		hint = "↑↓ navigate · Enter add · Esc clear"
 	}
-	scrollHint := ""
-	if len(m.fm.entries) > vp {
-		scrollHint = fmt.Sprintf(" [%d/%d]", m.fm.cursor+1, len(m.fm.entries))
+	rows, position := m.fm.renderList(st, inner)
+	filter := m.fm.filter
+	filter.Width = inner - 4
+	if m.fm.awaitingValue {
+		filter.Blur() // the value line has the cursor
 	}
 
-	content := st.title.Render("Add Flag"+scrollHint) + "\n" +
-		st.hint.Render(hint) + "\n\n" +
-		strings.Join(m.fm.renderRows(st, vp, inner), "\n") +
+	content := st.title.Render("Add Flag"+position) + "\n" +
+		st.hint.Render(hint) + "\n" +
+		filter.View() + "\n" +
+		strings.Join(rows, "\n") +
 		m.fm.renderValuePrompt(st, inner)
 
 	box := lipgloss.NewStyle().
@@ -63,6 +66,35 @@ func (m *Model) renderFlagModal() string {
 		Width(modalW - 2).
 		Render(content)
 	return centerFullScreen(box, m.width, m.height)
+}
+
+// renderList draws the visible flags and the title's position text. A narrowed
+// list has no global separator, as it is in match order, and is padded to the
+// whole list's height so the box stays still while the user types.
+func (fm *flagModal) renderList(st flagModalStyles, inner int) (rows []string, position string) {
+	shown := fm.matches()
+	vp := fm.visibleEntries()
+	fm.scrollTo(vp)
+	if !fm.filtering() {
+		if len(shown) > vp {
+			position = fmt.Sprintf(" [%d/%d]", fm.cursor+1, len(shown))
+		}
+		return fm.renderRows(st, shown, vp, inner), position
+	}
+	height := vp
+	if fm.hasGlobals() {
+		height += 2
+	}
+	rows = []string{st.hint.Render("no matching flags")}
+	position = fmt.Sprintf(" [0 of %d]", len(fm.entries))
+	if len(shown) > 0 {
+		rows = fm.renderRows(st, shown, height, inner)
+		position = fmt.Sprintf(" [%d/%d of %d]", fm.cursor+1, len(shown), len(fm.entries))
+	}
+	for len(rows) < height {
+		rows = append(rows, "")
+	}
+	return rows, position
 }
 
 // visibleEntries returns how many entries fit in the list, leaving room for
@@ -94,20 +126,20 @@ func (fm *flagModal) scrollTo(vp int) {
 	}
 }
 
-// renderRows draws the visible entries, inserting the "global flags"
+// renderRows draws the visible part of shown, inserting the "global flags"
 // separator before the first global entry that follows a local one (or that
-// opens the viewport).
-func (fm *flagModal) renderRows(st flagModalStyles, vp, inner int) []string {
+// opens the viewport) while the list is in its own order.
+func (fm *flagModal) renderRows(st flagModalStyles, shown []int, vp, inner int) []string {
 	var rows []string
-	prevWasLocal := true
-	for i := fm.offset; i < fm.offset+vp && i < len(fm.entries); i++ {
-		e := fm.entries[i]
+	prevWasLocal := !fm.filtering()
+	for i := fm.offset; i < fm.offset+vp && i < len(shown); i++ {
+		e := fm.entries[shown[i]]
 		if e.global && prevWasLocal {
 			rows = append(rows,
 				st.sep.Render(strings.Repeat("─", inner)),
 				st.sep.Render("  global flags"))
 		}
-		prevWasLocal = !e.global
+		prevWasLocal = !e.global && !fm.filtering()
 		rows = append(rows, renderFlagRow(st, e, i == fm.cursor, inner))
 	}
 	return rows

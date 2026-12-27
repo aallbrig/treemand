@@ -333,7 +333,7 @@ These keys work in every scheme:
 | Key | Action |
 |-----|--------|
 | `Enter` | On a command: set it in the preview. On a flag: add it. On a positional: open input prompt. |
-| `f` | Open flag picker — browse all flags for the current command with search |
+| `f` | Open flag picker — browse all flags for the current command, type to filter |
 | `Backspace` / `Delete` | Remove last token from the preview |
 | `Ctrl+K` | Clear the entire preview bar |
 | `Ctrl+E` | **Copy** the assembled command to your clipboard, or **run** it (asks first; only `y` runs) |
