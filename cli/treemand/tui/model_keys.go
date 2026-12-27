@@ -5,6 +5,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 )
@@ -197,17 +198,31 @@ func (m *Model) openExec(fallbackToSelection bool) {
 	m.modal.active = true
 }
 
+// clearPreview clears the built command, or brings back the one it cleared.
 func (m *Model) clearPreview() tea.Cmd {
-	m.preview.ClearAll()
-	m.tree.SetCmdTokens(nil)
-	m.statusMsg = "cleared command"
+	switch {
+	case m.preview.ClearAll():
+		m.statusMsg = "cleared command (Ctrl+K restores it)"
+	case m.preview.Restore():
+		m.statusMsg = "restored command"
+	default:
+		m.statusMsg = "nothing to clear"
+	}
+	m.tree.SetCmdTokens(m.preview.Tokens())
 	return nil
 }
 
+// maxTokenInMsg is how many columns of a removed token its message shows.
+const maxTokenInMsg = 40
+
 func (m *Model) removeLastToken() tea.Cmd {
-	m.preview.RemoveLastToken()
+	removed := m.preview.RemoveLastToken()
+	if removed == "" {
+		m.statusMsg = "nothing to remove"
+		return nil
+	}
 	m.tree.SetCmdTokens(m.preview.Tokens())
-	m.statusMsg = "removed last token"
+	m.statusMsg = "removed " + ansi.Truncate(removed, maxTokenInMsg, "…")
 	return nil
 }
 

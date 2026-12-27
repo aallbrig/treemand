@@ -20,6 +20,7 @@ type PreviewModel struct {
 	cfg     *config.Config
 	focused bool
 	ti      textinput.Model
+	cleared string // the command ClearAll removed, for Restore
 }
 
 func NewPreviewModel(cfg *config.Config) *PreviewModel {
@@ -73,25 +74,46 @@ func (p *PreviewModel) AppendToken(s string) {
 	p.ti.CursorEnd()
 }
 
-// ClearAll empties the entire preview bar.
-func (p *PreviewModel) ClearAll() {
-	p.ti.SetValue("")
-	p.ti.CursorEnd()
-}
-
-// RemoveLastToken removes the last whitespace-delimited token from the preview.
-func (p *PreviewModel) RemoveLastToken() {
+// ClearAll empties the entire preview bar and keeps its command for Restore.
+// It reports whether there was one.
+func (p *PreviewModel) ClearAll() bool {
 	cur := strings.TrimSpace(p.ti.Value())
 	if cur == "" {
-		return
+		return false
 	}
-	idx := strings.LastIndex(cur, " ")
-	if idx < 0 {
-		p.ti.SetValue("")
-	} else {
-		p.ti.SetValue(cur[:idx])
+	p.cleared = cur
+	p.ti.SetValue("")
+	return true
+}
+
+// CanRestore reports whether the bar is empty and ClearAll emptied one.
+func (p *PreviewModel) CanRestore() bool {
+	return p.cleared != "" && len(p.Tokens()) == 0
+}
+
+// Restore brings back the command ClearAll removed, unless another has been
+// built since. It reports whether it did.
+func (p *PreviewModel) Restore() bool {
+	if !p.CanRestore() {
+		return false
 	}
+	p.ti.SetValue(p.cleared)
 	p.ti.CursorEnd()
+	p.cleared = ""
+	return true
+}
+
+// RemoveLastToken removes the last whitespace-delimited token from the
+// preview and returns it, "" when there is none.
+func (p *PreviewModel) RemoveLastToken() string {
+	tokens := p.Tokens()
+	if len(tokens) == 0 {
+		return ""
+	}
+	last := tokens[len(tokens)-1]
+	p.ti.SetValue(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(p.ti.Value()), last)))
+	p.ti.CursorEnd()
+	return last
 }
 
 // Update forwards tea messages to the textinput when focused.
@@ -128,8 +150,25 @@ func (p *PreviewModel) View(width int) string {
 			preview = palette.Faded("").Render("(no command — navigate tree and press Enter)")
 		}
 		content = label + preview
+		room := width - 4 - lipgloss.Width(content) // border slack(2) + padding(2)
+		if hints := p.hints(); hints != "" && lipgloss.Width(hints)+2 <= room {
+			content += strings.Repeat(" ", room-lipgloss.Width(hints)) + palette.Faded("").Render(hints)
+		}
 	}
 	return style.Render(content)
+}
+
+// hints names the tree pane's keys that take the built command apart, or the
+// one that brings a cleared command back.
+func (p *PreviewModel) hints() string {
+	switch {
+	case p.CanRestore():
+		return restoreHint
+	case len(p.Tokens()) > 1:
+		return hintFor([]string{ModeTree}, actRemoveToken) + "  " + hintFor([]string{ModeTree}, actClear)
+	default:
+		return ""
+	}
 }
 
 // buildColoredPreview renders the current textinput value with color-coded tokens.

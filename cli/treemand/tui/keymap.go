@@ -84,7 +84,8 @@ type Binding struct {
 	// Section, Label and Help make the binding's ? overlay row; a binding
 	// with no Section is documented by another row's Label.
 	Section, Label, Help string
-	// Hint is the binding's footer token, "" when no footer names it.
+	// Hint is the binding's token in the footer or on the preview line, ""
+	// when neither names it.
 	Hint string
 }
 
@@ -156,10 +157,10 @@ var keymap = []Binding{
 		Section: "Building Commands", Label: "Enter", Help: "Set command / add flag / fill positional"},
 	{Mode: ModeTree, Keys: []string{"f", "F"}, action: actFlags, Hint: "f:flags",
 		Section: "Building Commands", Label: "f / F", Help: "Open flag picker (type to filter)"},
-	{Mode: ModeTree, Keys: []string{"backspace", "delete"}, action: actRemoveToken,
+	{Mode: ModeTree, Keys: []string{"backspace", "delete"}, action: actRemoveToken, Hint: "Backspace:undo",
 		Section: "Building Commands", Label: "Backspace / Delete", Help: "Remove last token from preview"},
-	{Mode: ModeTree, Keys: []string{"ctrl+k"}, action: actClear,
-		Section: "Building Commands", Label: "Ctrl+K", Help: "Clear entire preview bar"},
+	{Mode: ModeTree, Keys: []string{"ctrl+k"}, action: actClear, Hint: "Ctrl+K:clear",
+		Section: "Building Commands", Label: "Ctrl+K", Help: "Clear entire preview bar; again to restore it"},
 	{Mode: ModeTree, Keys: []string{"ctrl+e"}, action: actExec, Hint: "Ctrl+E:exec",
 		Section: "Building Commands", Label: "Ctrl+E", Help: "Copy the assembled command, or run it after asking"},
 	{Mode: ModeTree, Keys: []string{"ctrl+r"}, action: actRecents,
@@ -214,6 +215,10 @@ var keymap = []Binding{
 	{Mode: ModeFilter, Keys: []string{"enter"}, action: actFilterKeep, Hint: "Enter:keep"},
 	{Mode: ModeFilter, Keys: []string{"esc"}, action: actFilterClear, Hint: "Esc:clear"},
 }
+
+// restoreHint replaces the clear hint on the preview line after a clear: the
+// same key then restores.
+const restoreHint = "Ctrl+K:restore"
 
 // footerOrder is the footer's token order, by action, for each footer.
 var footerOrder = map[string][]action{

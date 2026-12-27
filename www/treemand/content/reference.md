@@ -335,7 +335,7 @@ These keys work in every scheme:
 | `Enter` | On a command: set it in the preview. On a flag: add it. On a positional: open input prompt. |
 | `f` | Open flag picker — browse all flags for the current command, type to filter |
 | `Backspace` / `Delete` | Remove last token from the preview |
-| `Ctrl+K` | Clear the entire preview bar |
+| `Ctrl+K` | Clear the entire preview bar; press again to restore it |
 | `Ctrl+E` | **Copy** the assembled command to your clipboard, or **run** it (asks first; only `y` runs) |
 | `Ctrl+R` | Recent commands you copied or ran for this CLI; `Enter` loads one into the preview (see [`treemand history`](../commands/history/)) |
 | `Ctrl+O` | Saved presets for this CLI: `Enter` loads one into the preview, `a` saves the assembled command under a name, `x` or `Delete` deletes one (see [`treemand presets`](../commands/presets/)) |

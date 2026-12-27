@@ -202,7 +202,7 @@ Press `c` to copy. Press `r` or `Enter` to run: treemand asks
 | `H` | Toggle help pane |
 | `/` | Fuzzy filter |
 | `Backspace` | Remove last token from preview |
-| `Ctrl+K` | Clear the entire preview bar |
+| `Ctrl+K` | Clear the entire preview bar; press again to restore it |
 | `Ctrl+E` | Copy the assembled command, or run it after asking |
 | `Ctrl+R` | Recent commands; `Enter` loads one into the preview |
 | `Ctrl+O` | Saved presets: `Enter` loads one, `a` saves the assembled command under a name, `x` deletes one |
