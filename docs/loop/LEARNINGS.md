@@ -63,13 +63,12 @@ into the `## Summary` section by the loop.
 - Cycle 117 (#374, v0.27.4): judge demo text size on the real pages (the docs column is 662px); `site:audit`'s `demo-text-size` rule reads `data-text-px` from the `demo` shortcode. Write a loop PR body under `.loop/`: the guard refuses the scratchpad.
 - Cycle 118 (#375, v0.27.5): check a content rule on the rendered page (the site audit's `code-comment` rule reads every `pre` block), not the Markdown, and rewrite many fenced blocks with a throwaway fence-aware script.
 - Cycle 119 (#376, v0.27.6): house style is checked on the rendered site by the site audit's `brand-name`, `heading-case` (sentence case, with a proper-noun allowlist), `heading-font` and `os-picker` rules; the conventions live in the site product design skill. Rewording a heading changes its Hugo anchor, so grep for the old slug. Commit the `.loop/shots` evidence (`git add -u .loop`) before removing the worktree.
+- Cycle 120 (#377, v0.27.7): the site audit's `footer` rule checks the rendered footer (Docs/Project/Community columns, a version, the releases and SECURITY.md links, no sideways scroll), and its links sit in a `nav` so `target-size` covers them. Crop the bottom of a full-page shot with `magick IMG -gravity south -crop WxH+0+0`; `sips` has no offset crop.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 120 - 2026-12-20 - released - #377 v0.27.7
-The footer is checked on the rendered site: the site audit's `footer` rule wants Docs/Project/Community columns, a `vX.Y.Z` version, the releases and SECURITY.md links, and no sideways scroll at every viewport. Footer links sit in a `nav`, so `target-size` covers them. `sips` has no offset crop; crop a full-page shot with `magick IMG -gravity south -crop WxH+0+0` to see the bottom of the page.
 ### Cycle 121 - 2026-12-20 - released - #378 v0.27.8
 The Try page is checked by the site audit's `try` scenario: the terminal fits the viewport at 1280x800 and 390x844, its last row (key hints) is drawn, nothing goes past its right edge, and git's help opens on its description. A help pane's `[NN%]` is the share seen (as in `less`), not its scroll position; a "wrong" pane was a stale Try snapshot, so regenerate one with `scripts/gen-web-trees.sh <cli>` and a fresh build. In a CDP check, wait for `Page.loadEventFired` before `Runtime.evaluate`, or under load it can run in the blank page being replaced.
 
@@ -137,3 +136,6 @@ Footer hints are ranked per context in `hintRank` (`keymap.go`), and `treeHints`
 ### Cycle 149 - 2026-12-27 - released - #406 v0.29.0
 A dialog that takes typing owns every letter: route keys through its text input last, give Esc "clear, then close", and keep `/` and Space harmless while the input is empty. Flag short names differ by case (`-v`, `-V`), so never compare them only with `EqualFold`. Cut text by columns with `ansi.Truncate`, never by bytes: `visual:check` does not open dialogs, and `task tui:ux -- --sizes 80x24 --flows flags` is what showed the broken border.
 In pty tests, wait for the selected command's own flags before pressing `f`: the picker lists what is discovered when it opens. When a test fails, read which test failed in the log before calling it a known flake; the new test was the flaky one. `loop:test-session` can fail beside other lanes, so run it alone after them.
+### Cycle 150 - 2026-12-27 - released - #407 v0.29.1
+A key that destroys work can undo itself: the second press restores, so there is no new key to learn, and its hint changes with the state. Hints about the built command go on the preview line (`PreviewModel.hints`), drawn only when they fit, which leaves the footer's ranking alone. `statusMsg` lasts one render, so anything the user must still see later, such as how to recover, needs a place that stays.
+The first `git push` runs the measurement gate, coverage and the race tests in pre-push (about 4 minutes): run it in the background with the light gates in lanes beside it. `visual:check` rewrites tracked files under `.loop`, so never run it beside `shell:check` or `loop:check`, which read every tracked file.
