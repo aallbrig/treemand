@@ -83,7 +83,7 @@ func (m *Model) discoverOpening() tea.Cmd {
 	if Offline || sel == nil || sel == m.root || !sel.Stub {
 		return nil
 	}
-	if m.crawl != nil && discovery.Pending(sel, m.root, m.crawl.opts.MaxDepth, m.crawl.opts.StubThreshold) {
+	if m.crawl != nil && m.crawl.covers(sel, m.root) {
 		return nil
 	}
 	discover := m.discoverNode(sel, false)

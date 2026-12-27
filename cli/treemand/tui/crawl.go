@@ -127,6 +127,22 @@ func (cr *crawler) enqueue(stubs []*models.Node) {
 	cr.ready.Broadcast() // wake every idle worker, not just one
 }
 
+// covers reports whether the crawl discovers child, a stub under parent.
+func (cr *crawler) covers(child, parent *models.Node) bool {
+	return discovery.Pending(child, parent, cr.opts.MaxDepth, cr.opts.StubThreshold)
+}
+
+// enqueueChildren queues the children of n the crawl covers. UI goroutine only.
+func (cr *crawler) enqueueChildren(n *models.Node) {
+	var pending []*models.Node
+	for _, c := range n.Children {
+		if cr.covers(c, n) {
+			pending = append(pending, c)
+		}
+	}
+	cr.enqueue(pending)
+}
+
 // wait returns the command that delivers the next results: it blocks for one,
 // then takes whatever else is already waiting.
 func (cr *crawler) wait() tea.Cmd {
@@ -164,15 +180,7 @@ func (m *Model) EnableCrawl(opts CrawlOptions) {
 		return
 	}
 	m.crawl = newCrawler(m.root.Name, opts, m.override)
-	m.root.Walk(func(n *models.Node) {
-		var pending []*models.Node
-		for _, c := range n.Children {
-			if discovery.Pending(c, n, opts.MaxDepth, opts.StubThreshold) {
-				pending = append(pending, c)
-			}
-		}
-		m.crawl.enqueue(pending)
-	})
+	m.root.Walk(m.crawl.enqueueChildren)
 	if m.crawl.outstanding == 0 {
 		m.crawl.finished = true
 		m.crawl.stop()
@@ -216,13 +224,7 @@ func (m *Model) handleCrawlBatch(batch crawlBatchMsg) tea.Cmd {
 		cr.exp.Fill(m.root, stub, msg.discovered)
 		m.tree.CountChange()
 		changed = true
-		var next []*models.Node
-		for _, c := range stub.Children {
-			if discovery.Pending(c, stub, cr.opts.MaxDepth, cr.opts.StubThreshold) {
-				next = append(next, c)
-			}
-		}
-		cr.enqueue(next)
+		cr.enqueueChildren(stub)
 		m.helpPane.NodeChanged(stub)
 	}
 	if changed {
