@@ -142,3 +142,26 @@ func TestFilterRank_statusFits(t *testing.T) {
 		t.Errorf("status is %d columns: %q", len([]rune(line)), line)
 	}
 }
+
+// Discovery can turn a weak match into the parent of the best one and move it
+// up the list. The cursor stays on its command, not on its row number.
+func TestFilterRank_discoveryKeepsSelection(t *testing.T) {
+	for name, rebuild := range map[string]func(*Model, *models.Node){
+		"node expanded": func(m *Model, n *models.Node) { m.tree.NodeChanged(n) },
+		"index done":    func(m *Model, _ *models.Node) { m.handleIndexMsg(indexMsg{done: true}) },
+	} {
+		root := &models.Node{Name: "app", FullPath: []string{"app"}, Discovered: true}
+		rankNode(root, "alist", "")
+		zoo := rankNode(root, "zoo", "list the animals")
+		m := rankModel(root)
+		pressKeys(m, typeFilter("list")...)
+		pressKeys(m, "enter")
+		m.tree.moveToCommandRow(zoo, 1)
+
+		rankNode(zoo, "list", "")
+		rebuild(m, zoo)
+		if got := m.tree.Selected(); got != zoo {
+			t.Errorf("%s: the cursor moved from zoo to %+v", name, got)
+		}
+	}
+}

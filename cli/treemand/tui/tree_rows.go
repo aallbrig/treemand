@@ -242,8 +242,9 @@ func (t *treeRows) SelectedCommandDepth() int {
 	return 0
 }
 
-// Rebuild is a public alias for rebuild, used when callers mutate state externally.
-func (t *treeRows) Rebuild() { t.rebuild() }
+// Rebuild refreshes the rows after callers change the tree or its expansion.
+// The cursor stays on its row's command, flag or section, which may move.
+func (t *treeRows) Rebuild() { t.rebuildKeepingSelection() }
 
 // Expand is kept as an alias for Right for backward compatibility.
 func (t *treeRows) Expand() { t.Right() }
@@ -503,7 +504,7 @@ func (t *treeRows) NodeChanged(node *models.Node) {
 	if key := t.findNodeKey(node); key != "" {
 		t.nodeExpanded[key] = true
 	}
-	t.rebuild()
+	t.rebuildKeepingSelection()
 }
 
 // CountChange records a node filled in by background discovery without
