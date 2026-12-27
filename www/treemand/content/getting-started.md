@@ -196,7 +196,7 @@ Press `c` to copy. Press `r` or `Enter` to run: treemand asks
 | `←` or `h` | Collapse a node and stay on it; press again to go to parent |
 | `Shift+→` / `Shift+←` | Expand / collapse entire subtree |
 | `Enter` | Pick a command / add a flag / fill a positional |
-| `f` | Open flag picker (with search) |
+| `f` | Open flag picker (type to filter) |
 | `S` | Toggle section headers (Sub commands, Flags, Inherited flags) |
 | `T` | Cycle display style (default → columns → compact → graph) |
 | `H` | Toggle help pane |

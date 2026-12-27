@@ -393,7 +393,8 @@ type flagEntry struct {
 type flagModal struct {
 	active        bool
 	entries       []flagEntry
-	cursor        int
+	filter        textinput.Model // what was typed to narrow the list
+	cursor        int             // position in matches()
 	offset        int
 	awaitingValue bool // true when prompting the user to type a value
 	awaitingIdx   int  // index of the entry awaiting a value
@@ -471,69 +472,81 @@ func (m *Model) openFlagModal() {
 	vi := textinput.New()
 	vi.CharLimit = 128
 
-	m.fm = flagModal{active: true, entries: entries, valueInput: vi, owner: node}
+	m.fm = flagModal{active: true, entries: entries, filter: newFlagFilter(), valueInput: vi, owner: node}
 }
 
-// updateFlagModal handles keys while the flag picker is open.
+// updateFlagModal handles keys while the flag picker is open: letters narrow
+// the list, so only keys that type nothing move, add and close.
 func (m *Model) updateFlagModal(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	// When awaiting a value, route all keys into the text input.
 	if m.fm.awaitingValue {
-		switch msg.String() {
-		case "ctrl+c", "esc":
-			m.fm.awaitingValue = false
-			m.fm.valueInput.SetValue("")
-			return m, nil
-		case "enter":
-			e := m.fm.entries[m.fm.awaitingIdx]
-			val := strings.TrimSpace(m.fm.valueInput.Value())
-			token := e.flag.Name
-			if val != "" {
-				token += "=" + val
-			}
-			m.ensureCommandBase(m.fm.owner)
-			m.preview.AppendToken(token)
-			m.tree.SetCmdTokens(m.preview.Tokens())
-			m.fm.entries[m.fm.awaitingIdx].added = true
-			m.statusMsg = "added: " + token
-			m.fm.awaitingValue = false
-			m.fm.valueInput.SetValue("")
-			return m, nil
+		return m.updateFlagValue(msg)
+	}
+	if msg.String() == " " && !m.fm.filtering() {
+		return m, m.pickFlag() // a filter never starts with a space
+	}
+	switch msg.String() {
+	case "ctrl+c":
+		m.fm.active = false
+	case "esc":
+		m.fm.active = m.fm.filtering()
+		m.fm.clearFilter()
+	case "up", "ctrl+p":
+		m.fm.cursor = max(0, m.fm.cursor-1)
+	case "down", "ctrl+n":
+		m.fm.cursor = max(0, min(len(m.fm.matches())-1, m.fm.cursor+1))
+	case "enter":
+		return m, m.pickFlag()
+	default:
+		return m, m.fm.typeFilter(msg)
+	}
+	return m, nil
+}
+
+// pickFlag adds the highlighted flag to the preview, or asks for its value
+// first when it takes one.
+func (m *Model) pickFlag() tea.Cmd {
+	i, ok := m.fm.current()
+	if !ok || m.fm.entries[i].added {
+		return nil
+	}
+	flag := m.fm.entries[i].flag
+	if vt := strings.ToLower(flag.ValueType); vt == "" || vt == "bool" {
+		m.addPickedFlag(i, flag.Name)
+		return nil
+	}
+	m.fm.awaitingValue = true
+	m.fm.awaitingIdx = i
+	m.fm.valueInput.Placeholder = "value for " + flag.Name
+	m.fm.valueInput.SetValue("")
+	m.fm.valueInput.Focus()
+	return textinput.Blink
+}
+
+// updateFlagValue handles keys while the picker asks for a flag's value.
+func (m *Model) updateFlagValue(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "ctrl+c", "esc":
+	case "enter":
+		token := m.fm.entries[m.fm.awaitingIdx].flag.Name
+		if val := strings.TrimSpace(m.fm.valueInput.Value()); val != "" {
+			token += "=" + val
 		}
+		m.addPickedFlag(m.fm.awaitingIdx, token)
+	default:
 		var cmd tea.Cmd
 		m.fm.valueInput, cmd = m.fm.valueInput.Update(msg)
 		return m, cmd
 	}
-
-	switch msg.String() {
-	case "ctrl+c", "esc", "q":
-		m.fm.active = false
-	case "up", "k":
-		if m.fm.cursor > 0 {
-			m.fm.cursor--
-		}
-	case "down", "j":
-		if m.fm.cursor < len(m.fm.entries)-1 {
-			m.fm.cursor++
-		}
-	case "enter", " ":
-		e := m.fm.entries[m.fm.cursor]
-		if !e.added {
-			vt := strings.ToLower(e.flag.ValueType)
-			if vt != "" && vt != "bool" {
-				// Non-bool flag: prompt for a value before adding.
-				m.fm.awaitingValue = true
-				m.fm.awaitingIdx = m.fm.cursor
-				m.fm.valueInput.Placeholder = "value for " + e.flag.Name
-				m.fm.valueInput.SetValue("")
-				m.fm.valueInput.Focus()
-				return m, textinput.Blink
-			}
-			m.ensureCommandBase(m.fm.owner)
-			m.preview.AppendToken(e.flag.Name)
-			m.tree.SetCmdTokens(m.preview.Tokens())
-			m.fm.entries[m.fm.cursor].added = true
-			m.statusMsg = "added: " + e.flag.Name
-		}
-	}
+	m.fm.awaitingValue = false
+	m.fm.valueInput.SetValue("")
 	return m, nil
+}
+
+// addPickedFlag appends token, the picker's entry i, to the preview.
+func (m *Model) addPickedFlag(i int, token string) {
+	m.ensureCommandBase(m.fm.owner)
+	m.preview.AppendToken(token)
+	m.tree.SetCmdTokens(m.preview.Tokens())
+	m.fm.entries[i].added = true
+	m.statusMsg = "added: " + token
 }

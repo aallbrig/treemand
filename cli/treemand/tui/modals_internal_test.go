@@ -265,18 +265,18 @@ func TestFlagModal_valueFlagPromptsAndEscCancels(t *testing.T) {
 
 func TestFlagModal_cursorBoundsCloseAndReopen(t *testing.T) {
 	m := openCommitFlags(t)
-	press(m, "up", "k")
+	press(m, "up", "ctrl+p")
 	if m.fm.cursor != 0 {
 		t.Errorf("up at the top: cursor = %d", m.fm.cursor)
 	}
-	press(m, "j", "j", "j", "j", "j")
+	press(m, "down", "ctrl+n", "down", "down", "down")
 	if m.fm.cursor != len(m.fm.entries)-1 {
 		t.Errorf("cursor should stop at the last entry, got %d", m.fm.cursor)
 	}
 	press(m, "enter") // --paginate, a global bool flag
-	press(m, "q")
+	press(m, "esc")
 	if m.fm.active {
-		t.Error("q should close the picker")
+		t.Error("esc should close the picker")
 	}
 	// Reopening marks the flags already in the command.
 	press(m, "f")

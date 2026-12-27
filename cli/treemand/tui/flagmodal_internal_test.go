@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/lipgloss"
@@ -67,6 +68,7 @@ func TestRenderFlagModalGolden(t *testing.T) {
 		offset        int
 		awaiting      bool
 		awaitingIdx   int
+		filter        string
 	}{
 		{name: "top of a list with globals", width: 100, height: 30, entries: all},
 		{name: "cursor on an added flag", width: 100, height: 30, entries: all, cursor: 2},
@@ -77,6 +79,8 @@ func TestRenderFlagModalGolden(t *testing.T) {
 		{name: "medium width selected long row", width: 60, height: 40, entries: all, cursor: 6},
 		{name: "local flags only", width: 80, height: 20, entries: localOnly, cursor: 4},
 		{name: "awaiting a value", width: 80, height: 30, entries: all, cursor: 2, awaiting: true, awaitingIdx: 2},
+		{name: "filtered", width: 80, height: 24, entries: all, cursor: 1, filter: "o"},
+		{name: "nothing matches", width: 80, height: 24, entries: all, filter: "zzz"},
 	}
 
 	var b strings.Builder
@@ -88,8 +92,9 @@ func TestRenderFlagModalGolden(t *testing.T) {
 		vi.SetValue("abc")
 		m.fm = flagModal{
 			active: true, entries: c.entries, cursor: c.cursor, offset: c.offset,
-			awaitingValue: c.awaiting, awaitingIdx: c.awaitingIdx, valueInput: vi,
+			filter: newFlagFilter(), awaitingValue: c.awaiting, awaitingIdx: c.awaitingIdx, valueInput: vi,
 		}
+		m.fm.filter.SetValue(c.filter)
 		out := m.renderFlagModal()
 		fmt.Fprintf(&b, "== %s (offset after=%d)\n", c.name, m.fm.offset)
 		for _, line := range strings.Split(out, "\n") {
@@ -125,5 +130,22 @@ func checkFlagModalGolden(t *testing.T, got string) {
 			}
 		}
 		t.Fatalf("flag modal differs in length: got %d lines, want %d", len(gotLines), len(wantLines))
+	}
+}
+
+// A description is cut between characters, never inside one, and by the
+// columns it takes, so the box's border stays straight.
+func TestFlagRowText_cutsWholeCharacters(t *testing.T) {
+	for _, desc := range []string{strings.Repeat("’", 80), strings.Repeat("世", 80)} {
+		for inner := 12; inner < 60; inner++ {
+			row := newFlagRowText(flagEntry{flag: models.Flag{Name: "--edit", Description: desc}}, inner).plain()
+			if !utf8.ValidString(row) || lipgloss.Width(row) > inner {
+				t.Fatalf("inner %d: row is %d columns, valid=%v: %q", inner, lipgloss.Width(row), utf8.ValidString(row), row)
+			}
+		}
+	}
+	long := flagEntry{flag: models.Flag{Name: "--" + strings.Repeat("é", 40)}}
+	if row := renderFlagRow(newFlagModalStyles(), long, true, 21); !utf8.ValidString(row) {
+		t.Errorf("a long selected name was cut inside a character: %q", row)
 	}
 }

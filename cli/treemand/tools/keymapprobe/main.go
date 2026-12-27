@@ -115,8 +115,8 @@ func DefaultConfig() Config {
 			dialog("preset-name", "updatePresetName", 0, "renderPresetsModal", "Enter save"),
 			dialog("settings", "updateSettingsModal", 0, "renderSettingsModal", "Esc"),
 			dialog("setting-value", "updateSettingValue", 0, "renderSettingsModal", "Enter save"),
-			dialog("flag-value", "updateFlagModal", 0, "renderFlagModal", "Type value"),
-			dialog("flag-picker", "updateFlagModal", 1, "renderFlagModal", "navigate"),
+			dialog("flag-value", "updateFlagValue", 0, "renderFlagModal", "Type value"),
+			dialog("flag-picker", "updateFlagModal", 0, "renderFlagModal", "navigate"),
 			dialog("search", "updateSearchModal", 0, "renderSearchModal", "Esc"),
 		},
 	}

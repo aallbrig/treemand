@@ -155,7 +155,7 @@ var keymap = []Binding{
 	{Mode: ModeArrows, Keys: nil, action: actPick,
 		Section: "Building Commands", Label: "Enter", Help: "Set command / add flag / fill positional"},
 	{Mode: ModeTree, Keys: []string{"f", "F"}, action: actFlags, Hint: "f:flags",
-		Section: "Building Commands", Label: "f / F", Help: "Open flag picker modal"},
+		Section: "Building Commands", Label: "f / F", Help: "Open flag picker (type to filter)"},
 	{Mode: ModeTree, Keys: []string{"backspace", "delete"}, action: actRemoveToken,
 		Section: "Building Commands", Label: "Backspace / Delete", Help: "Remove last token from preview"},
 	{Mode: ModeTree, Keys: []string{"ctrl+k"}, action: actClear,

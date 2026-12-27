@@ -64,7 +64,7 @@ Toggle navigation scheme with **Ctrl+S** (arrows → vim → WASD).
 | Key | Action |
 |-----|--------|
 | `Enter` | Set command / add flag / fill positional |
-| `f` | Open flag picker modal (with search) |
+| `f` | Open flag picker (type to filter) |
 | `Backspace` | Remove last token from preview |
 | `Ctrl+K` | Clear the entire preview bar |
 | `Ctrl+E` | Copy the assembled command, or run it after asking |

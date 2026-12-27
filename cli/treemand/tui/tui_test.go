@@ -1111,12 +1111,12 @@ func TestModel_FlagModal_navigation(t *testing.T) {
 	// Open flag modal with 'f'
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("f")})
 	// Navigate down
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	// Toggle selection
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(" ")})
 	// Navigate up
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("k")})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	// Confirm
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if updated == nil {
