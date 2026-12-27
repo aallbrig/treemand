@@ -58,16 +58,13 @@ into the `## Summary` section by the loop.
 - Cycles 111-112 (#358 v0.26.0, #359 v0.27.0): new renderers (`--output=mermaid`, `--output=usage`) build on the Markdown renderer's `mdTree`. Their output is checked by the real tools (`task mermaid:check`, `task usage:check`) on all 69 corpus fixtures, not just the goldens. Before writing a renderer, run its validator on hand-written edge cases. `cognitive_avg` counts test functions, so parse output into a struct rather than writing a long structure test. A new branch in `cmd` needs a unit test, because e2e tests do not count toward coverage.
 - Cycle 113 (#370, v0.27.1): `task demos` records every site demo from a tagged build with an empty HOME, and `scripts/demos/check.sh` gates them on the VHS text output, comparing whole lines (frames split on exactly 80 `─`; macOS awk needs `LC_ALL=C` to tell `─` lines apart). A workflow-only change misses the path filter, so prove it with `gh workflow run`.
 - Cycle 114 (#371, idle): check an issue's done-when against `main` before planning; when a blocker already delivered the work, close the issue with evidence instead of shipping an empty change.
+- Cycle 115 (#372, v0.27.2): site version examples come from the `release` partial and shortcode, which read the newest changelog entry; `site:check` fails on any other version in an example. Never put a merge after a `;` that follows a commit that might fail.
+- Cycle 116 (#373, v0.27.3): site tables stack as labelled cards below 600px (`render-table.html` sets `data-label`), guarded by `site:audit`'s `narrow-table` rule; put a site layout test in `scripts/site_audit.mjs`, red on `main` first. When `pr:merge` outruns the foreground limit, wait on the PR state.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 115 - 2026-12-20 - released - #372 v0.27.2
-Site version examples come from the `release` partial and shortcode (`{{< release >}}`, `{{< release 1 >}}`, `{{< release 0 "date" >}}`), which read the newest changelog entry by date at build time. `llms-full.txt` expands them from RawContent with `replaceRE`, and `site:check` fails on any other version in an example. `.loop/` is gitignored, so `git add -A .loop` is refused: use `git add -u .loop` for the tracked visual evidence, and never put a merge after a `;` that follows a commit that might fail.
-
-### Cycle 116 - 2026-12-20 - released - #373 v0.27.3
-Site tables stack as labelled cards below 600px: `render-table.html` puts each column header on its cells as `data-label`, and CSS shows it above the value. `task site:audit` has a `narrow-table` rule at the mobile viewports, so a test for a site layout bug belongs in `scripts/site_audit.mjs`, red on `main` first. `task pr:merge` can outrun the 600s foreground limit: wait on the PR state instead of re-running it.
 ### Cycle 117 - 2026-12-20 - released - #374 v0.27.4
 A demo check is only as good as its column: command pages draw GIFs in a 662px docs column, not 796px, so a check that passed on paper rendered 10.3px text. The site audit's `demo-text-size` rule now measures the real pages (`data-text-px` on the `demo` shortcode). Command tapes are 17px at 900x510, and the frame scrolls sideways on phones. A loop PR body belongs under `.loop/`: the guard refuses writes to the scratchpad.
 ### Cycle 118 - 2026-12-20 - released - #375 v0.27.5
@@ -132,3 +129,5 @@ An active flag belongs to the deepest command on the command line's path that de
 ### Cycle 145 - 2026-12-27 - released - #402 v0.28.10
 Bubble Tea calls `View` once, and can deliver messages, before the first `WindowSizeMsg`, so a tree that scrolls while unsized hides its top rows; unit tests that send the size first cannot see it, so capture a real frame (`tmux capture-pane`) of git and aws. Changing where the cursor starts changes every "nothing selected yet" path: help redraw, assembled command, footer width, stub discovery with its depth limit. In e2e tests, keys sent back to back arrive as one message (`eq`, `gg`), so wait for lasting screen content between keys, not a one-frame status.
 `site:audit` drives the Try page's TUI, and its "did not render" also means the footer hints it looks for were cut off. `task visual:check` rewrites files under `.loop/` that are tracked in git although ignored, so `git add -A` afterwards stages 24 MB binaries: add paths by name.
+### Cycle 146 - 2026-12-27 - released - #403 v0.28.11
+The status line shows one thing, chosen by the order of the `switch` in `renderStatusBar`: an open input line must rank above one-shot and timed messages, and a one-shot message waits because only its own case clears it. The e2e test cache does not see the binary `TestMain` builds, so run `go test -count=1 ./e2e` when checking that a test fails without the fix; a cached pass looked like a useless test. A prompt hidden by a 3s message needs a `waitFor` shorter than 3s, or the test passes once the message expires.
