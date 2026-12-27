@@ -62,7 +62,7 @@ into the `## Summary` section by the loop.
 - Cycle 116 (#373, v0.27.3): site tables stack as labelled cards below 600px (`render-table.html` sets `data-label`), guarded by `site:audit`'s `narrow-table` rule; put a site layout test in `scripts/site_audit.mjs`, red on `main` first. When `pr:merge` outruns the foreground limit, wait on the PR state.
 - Cycle 117 (#374, v0.27.4): judge demo text size on the real pages (the docs column is 662px); `site:audit`'s `demo-text-size` rule reads `data-text-px` from the `demo` shortcode. Write a loop PR body under `.loop/`: the guard refuses the scratchpad.
 - Cycle 118 (#375, v0.27.5): check a content rule on the rendered page (the site audit's `code-comment` rule reads every `pre` block), not the Markdown, and rewrite many fenced blocks with a throwaway fence-aware script.
-- Cycle 119 (#376, v0.27.6): house style is checked on the rendered site by the site audit's `brand-name`, `heading-case` (sentence case, with a proper-noun allowlist), `heading-font` and `os-picker` rules; the conventions live in the site product design skill.
+- Cycle 119 (#376, v0.27.6): house style is checked on the rendered site by the site audit's `brand-name`, `heading-case` (sentence case, with a proper-noun allowlist), `heading-font` and `os-picker` rules; the conventions live in the site product design skill. Rewording a heading changes its Hugo anchor, so grep for the old slug. Commit the `.loop/shots` evidence (`git add -u .loop`) before removing the worktree.
 
 ## Recent cycles
 
