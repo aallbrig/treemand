@@ -48,6 +48,26 @@ func TestFlagFilter_narrowsAndRanks(t *testing.T) {
 	}
 }
 
+// -v and -V are different flags: the one typed comes first.
+func TestFlagFilter_shortNameCase(t *testing.T) {
+	for filter, want := range map[string]string{
+		"-V": "--version --verbose",
+		"-v": "--verbose --version",
+		"-X": "--exec", // the other case still finds a flag
+	} {
+		m, root := newModalModel(t)
+		root.Flags = []models.Flag{
+			{Name: "--verbose", ShortName: "v"}, {Name: "--version", ShortName: "V"}, {Name: "--exec", ShortName: "x"},
+		}
+		selectNode(t, m, root)
+		press(m, "f")
+		typeText(m, filter)
+		if got := shownFlags(m); got != want {
+			t.Errorf("filter %q lists %q, want %q", filter, got, want)
+		}
+	}
+}
+
 func TestFlagFilter_enterAddsTheMatch(t *testing.T) {
 	m := openCommitFlags(t)
 	typeText(m, "pag")

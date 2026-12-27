@@ -24,7 +24,7 @@ func newFlagFilter() textinput.Model {
 // matches returns the indices in entries of the flags the filter leaves, best
 // match first; with no filter, every flag in its own order.
 func (fm *flagModal) matches() []int {
-	terms := strings.Fields(strings.ToLower(fm.filter.Value()))
+	terms := strings.Fields(fm.filter.Value())
 	ranks := make(map[int]int, len(fm.entries))
 	var out []int
 	for i, e := range fm.entries {
@@ -37,18 +37,20 @@ func (fm *flagModal) matches() []int {
 	return out
 }
 
-// rankFlag ranks a flag as the tree's filter ranks a command: every lower-case
-// term must match its name, typed with or without the dashes, or its
-// description. Its short name counts as an exact match.
+// rankFlag ranks a flag as the tree's filter ranks a command: every term must
+// match its name, typed with or without the dashes, or its description.
 func rankFlag(f models.Flag, terms []string) (int, bool) {
 	name := strings.ToLower(strings.TrimLeft(f.Name, "-"))
 	sum := 0
 	for _, term := range terms {
 		term = strings.TrimLeft(term, "-")
-		if term != "" && strings.EqualFold(term, f.ShortName) {
-			continue // rankExact
+		if term != "" && term == f.ShortName {
+			continue // rankExact; case counts, as -v and -V are different flags
 		}
-		rank, ok := rankTerm(name, f.Description, term)
+		rank, ok := rankTerm(name, f.Description, strings.ToLower(term))
+		if term != "" && strings.EqualFold(term, f.ShortName) {
+			rank, ok = rankPrefix, true
+		}
 		if !ok {
 			return 0, false
 		}
