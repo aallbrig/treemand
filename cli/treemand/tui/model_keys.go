@@ -250,15 +250,23 @@ func (m *Model) jumpMatch(step func(string) bool) {
 	}
 }
 
+// keepFilter closes the filter line, leaves the tree narrowed and puts the
+// cursor on the best match.
 func (m *Model) keepFilter() tea.Cmd {
 	m.filtering = false
 	m.filter.Blur()
 	if v := m.filter.Value(); v != "" {
 		m.lastSearch = v
+		m.timedMsg = "" // from before the filter opened; it would hide the match count
 	}
 	m.tree.SetFilter(m.filter.Value())
-	m.syncSelected()
-	return nil
+	m.tree.SelectBestMatch()
+	pending := m.statusMsg
+	cmd := m.afterNav()
+	if pending != "" {
+		m.statusMsg = pending // arrived while the filter line hid it
+	}
+	return cmd
 }
 
 func (m *Model) clearFilter() tea.Cmd {

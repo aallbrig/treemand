@@ -28,7 +28,6 @@ expand||07_deep|PageDown PageDown
 expand||08_collapse_all|E
 flags|git|01_opened|
 flags||02_filtered|/ lit:commit Enter
-flags||03_on_commit|Right Down Down Down
 flags||04_expanded_in_filter|Right
 flags||05_filter_cleared|/ Escape
 flags||06_flag_rows|Down Down
@@ -36,7 +35,7 @@ flags||07_flag_picker|f
 flags||08_picker_scrolled|Down Down Down Down Down
 flags||09_picker_closed|Escape
 assemble|git|01_opened|
-assemble||02_on_commit|/ lit:commit Enter Right Down Down Down
+assemble||02_on_commit|/ lit:commit Enter
 assemble||03_pick_command|Enter
 assemble||04_flag_picker|f
 assemble||05_add_bool_flag|Enter

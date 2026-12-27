@@ -316,7 +316,7 @@ These keys work in every scheme:
 
 | Key | Action |
 |-----|--------|
-| `/` | Fuzzy filter tree nodes |
+| `/` | Fuzzy filter tree nodes, best match first; `Enter` goes to the best match, `Esc` clears |
 | `Ctrl+F` | Global fuzzy find across commands, flags, arguments and help text (`Tab` inside indexes undiscovered nodes in the background) |
 | `n` / `N` | Jump to next / previous search match (after `/` search) |
 | `gg` | Jump to top of tree |

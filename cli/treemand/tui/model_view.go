@@ -134,10 +134,15 @@ func (m *Model) renderStatusBar() string {
 	// message waits until it closes) > one-shot statusMsg > timed message (e.g. style name) > contextual hints.
 	var hint string
 	var hintStyle lipgloss.Style
+	progress := ""
+	if p := m.crawlProgress(); p != "" {
+		// Background discovery stays visible however the hints change.
+		progress = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  "
+	}
 	schemeIndicator := "[" + schemeName(m.scheme) + "] "
 	switch {
 	case m.filtering:
-		hint = m.filter.View() + "  " + Footer(ModeFilter)
+		hint = m.filterPrompt(m.width - lipgloss.Width(left+progress) - 3)
 		hintStyle = palette.Faded("")
 	case m.statusMsg != "":
 		hint = m.statusMsg
@@ -153,20 +158,27 @@ func (m *Model) renderStatusBar() string {
 		hint = Footer(ModeHelpPane)
 		hintStyle = palette.Faded("")
 	default:
-		hint = schemeIndicator + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(schemeIndicator))
+		lead := strings.TrimLeft(m.tree.MatchCount()+"  "+schemeIndicator, " ")
+		hint = lead + fitHints(Footer(schemeMode(m.scheme)), m.width-lipgloss.Width(left)-3-len(lead))
 		hintStyle = palette.Faded("")
 	}
-	right := hintStyle.Render(hint)
-	if p := m.crawlProgress(); p != "" {
-		// Background discovery stays visible however the hints change.
-		right = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  " + right
-	}
+	right := progress + hintStyle.Render(hint)
 
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 2
 	if gap < 1 {
 		gap = 1
 	}
 	return left + strings.Repeat(" ", gap) + right
+}
+
+// filterPrompt is the open filter line: what is typed, how many commands it
+// matches, and its keys when they fit in avail columns.
+func (m *Model) filterPrompt(avail int) string {
+	prompt := strings.TrimRight(m.filter.View()+"  "+m.tree.MatchCount(), " ")
+	if full := prompt + "  " + Footer(ModeFilter); lipgloss.Width(full) <= avail {
+		return full
+	}
+	return prompt
 }
 
 // fitHints removes whole hint tokens (double-space separated) until the text

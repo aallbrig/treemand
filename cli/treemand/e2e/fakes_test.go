@@ -15,6 +15,14 @@ c[0-9]*) printf 'Run %s\n\nUsage:\n  fakewide %s [flags]\n\nFlags:\n  -h, --help
 esac
 `,
 
+	// Commands whose descriptions name "commit" come before commit itself,
+	// as in git.
+	"fakerank": `case "$1" in
+bisect|commit|diff|log|push) printf 'Usage:\n  fakerank %s [flags]\n\nFlags:\n  -h, --help   help for %s\n' "$1" "$1";;
+*) printf 'fakerank keeps history\n\nUsage:\n  fakerank [command]\n\nAvailable Commands:\n  bisect      Find the commit that broke it\n  diff        Show changes between commits\n  log         Show commit logs\n  commit      Record changes\n  push        Update the remote\n\nFlags:\n  -h, --help   help for fakerank\n';;
+esac
+`,
+
 	// The root answers at once; every subcommand takes $FAKE_DELAY seconds,
 	// like a big CLI whose full crawl is slow. Logs to $FAKE_LOG.
 	"fakeslow": `[ -n "$FAKE_LOG" ] && echo "$*" >>"$FAKE_LOG"
