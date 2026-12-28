@@ -43,6 +43,17 @@ alpha|beta)
 esac
 `,
 
+	// The root waits for $FAKE_ROOT_GATE to exist, when set, and "waits" for
+	// $FAKE_GATE; "quick" answers at once and "broken" prints nothing.
+	"fakestream": `hold() { i=0; while [ -n "$1" ] && [ ! -e "$1" ] && [ $i -lt 90 ]; do sleep 0.05; i=$((i+1)); done; }
+case "$1" in
+quick) printf 'Answer at once\n\nUsage:\n  fakestream quick [flags]\n\nFlags:\n  -h, --help        help for quick\n      --quick-flag  only for quick\n';;
+waits) hold "$FAKE_GATE"; printf 'Answer late\n\nUsage:\n  fakestream waits [flags]\n\nFlags:\n  -h, --help        help for waits\n      --late-flag   only for waits\n';;
+broken|help) exit 2;;
+*) hold "$FAKE_ROOT_GATE"; printf 'fakestream answers bit by bit\n\nUsage:\n  fakestream [command]\n\nAvailable Commands:\n  quick       Listed as quick\n  waits       Listed as waits\n  broken      Listed as broken\n\nFlags:\n  -h, --help   help for fakestream\n';;
+esac
+`,
+
 	// Its "sprout" command gains --grown-flag once the file $FAKE_GROWN exists,
 	// like a CLI upgraded while the TUI is open.
 	"fakegrow": `case "$1" in

@@ -49,6 +49,10 @@ func (m *Model) forceExpandSelected() tea.Cmd {
 		m.statusMsg = offlineMsg
 		return nil
 	}
+	if m.Loading() {
+		m.statusMsg = "still discovering " + m.root.Name + "; refresh once it finishes"
+		return nil
+	}
 	m.statusMsg = "discovering " + sel.Node.Name + "…"
 	return m.discoverNode(sel.Node, true)
 }
@@ -102,6 +106,7 @@ func (m *Model) discoverOpening() tea.Cmd {
 // found, or that a node was expanded. The command clears a timed message.
 func (m *Model) reportExpansion(msg LazyExpandMsg) tea.Cmd {
 	m.applyExpansion(msg)
+	m.noteOutcome()
 	if msg.Opening {
 		return nil
 	}
@@ -294,6 +299,7 @@ func waitIndex(ch <-chan LazyExpandMsg, total int) tea.Cmd {
 func (m *Model) handleIndexMsg(im indexMsg) tea.Cmd {
 	if im.done {
 		m.sm.indexing = false
+		m.noteOutcome()
 		m.tree.Rebuild()
 		m.refreshSearch()
 		m.statusMsg = fmt.Sprintf("indexed %d commands", im.total)

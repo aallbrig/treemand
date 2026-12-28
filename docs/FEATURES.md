@@ -101,14 +101,16 @@ Keyboard-driven TUI to explore commands, pick flags, and build CLI invocations:
 - Open docs URL in browser with `d` / `D`
 - Show all key bindings with `?` (scrollable overlay)
 - Mouse support (click, scroll)
-- `⚠` indicator on nodes where discovery partially failed
+- `⚠` indicator on nodes where discovery partially failed, with the reason in the
+  help pane and a `partial tree` label in the status bar
 ```bash
 treemand -i git
 ```
 
 ### 13. Discovery Progress Spinner
 A braille-frame spinner is shown on stderr while discovery runs (TTY only —
-no output when piped or in CI).
+no output when piped or in CI). The TUI shows progress in its own status bar
+instead: it opens at once and the tree grows as commands are read.
 
 ### 14. Discovery Error Indicator
 Nodes whose children could not be fully discovered display a `⚠` prefix (styled

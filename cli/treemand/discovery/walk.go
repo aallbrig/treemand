@@ -165,7 +165,7 @@ func (h *HelpDiscoverer) discoverWithHelp(ctx context.Context, cliName string, a
 		h.publishStubs(ctx, node.Children)
 		return node, nil
 	}
-	Publish(ctx, NodeDiscovered{Path: fullPath, Children: parsed.Subcommands, Flags: len(node.Flags)})
+	Publish(ctx, NodeDiscovered{Path: fullPath, Children: parsed.Subcommands, Flags: len(node.Flags), Description: node.Description})
 	walk := childWalk{cliName: cliName, args: args, fullPath: fullPath, depth: depth, parentHelp: helpText,
 		globalFlags: forAnyCommand}
 	node.Children = h.discoverChildren(ctx, walk, parsed)

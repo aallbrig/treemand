@@ -58,7 +58,7 @@ func TestCrawl_resultsFillTheTreeQueueNewStubsAndFinish(t *testing.T) {
 	if m.Crawling() {
 		t.Fatalf("crawl should be finished, %d outstanding", m.crawl.outstanding)
 	}
-	if !strings.HasPrefix(m.timedMsg, "discovered 3 commands") || !strings.HasSuffix(m.timedMsg, "1 could not be read (⚠)") || m.crawlProgress() != "" {
+	if !strings.HasPrefix(m.timedMsg, "discovered 3 commands") || m.crawlProgress() != "" {
 		t.Errorf("finish not reported: %q (progress %q)", m.timedMsg, m.crawlProgress())
 	}
 	if m.tree.Patches() != 2 {

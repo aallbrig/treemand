@@ -20,7 +20,6 @@ import (
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/discovery"
 	"github.com/aallbrig/treemand/cli/treemand/models"
-	"github.com/aallbrig/treemand/cli/treemand/overrides"
 	"github.com/aallbrig/treemand/cli/treemand/presets"
 	"github.com/aallbrig/treemand/cli/treemand/render"
 	"github.com/aallbrig/treemand/cli/treemand/treeload"
@@ -208,6 +207,9 @@ func runRoot(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	if cfgInteractive {
+		return runTUI(cmd, req, cfg)
+	}
 	ctx, cancel := discoveryContext(cfgTimeout)
 	defer cancel()
 	ctx = withDebugEvents(ctx)
@@ -215,7 +217,25 @@ func runRoot(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return output(cmd, res.Tree, cfg, res.Save, req.Override)
+	return output(cmd, res.Tree, cfg)
+}
+
+// runTUI opens the TUI, which loads the tree itself so that it shows what
+// discovery finds as it finds it.
+func runTUI(cmd *cobra.Command, req treeload.Request, cfg *config.Config) error {
+	req.Progress = nil // the TUI shows progress, and owns the screen
+	defer logs.hold()()
+	return tui.RunWithOptions(req.CLI, cfg, tui.RunOptions{
+		Load: func(ctx context.Context) (tui.Loaded, error) {
+			ctx, cancel := withTimeLimit(ctx, cfgTimeout)
+			defer cancel()
+			res, err := treeload.Load(withDebugEvents(ctx), req)
+			return tui.Loaded{Tree: res.Tree, Save: res.Save}, err
+		},
+		Crawl:   &tui.CrawlOptions{MaxDepth: treeload.CrawlDepth(cfg.Depth), StubThreshold: cfg.StubThreshold},
+		History: historyStore(cfg, req.CLI), Presets: tuiPresets(req.CLI), Preset: startPreset,
+		Override: overrideFunc(req.Override), Settings: configSettings(cmd),
+	})
 }
 
 // loadRequest reads the run's flags into a tree load request for cliName:
@@ -289,10 +309,15 @@ func checkTarget(root *cobra.Command, cliName string) error {
 // discoveryContext bounds a run by --timeout seconds. Zero means no overall
 // limit; each help command is still bounded by its own timeout.
 func discoveryContext(seconds int) (context.Context, context.CancelFunc) {
+	return withTimeLimit(context.Background(), seconds)
+}
+
+// withTimeLimit is discoveryContext below ctx.
+func withTimeLimit(ctx context.Context, seconds int) (context.Context, context.CancelFunc) {
 	if seconds == 0 {
-		return context.WithCancel(context.Background())
+		return context.WithCancel(ctx)
 	}
-	return context.WithTimeout(context.Background(), time.Duration(seconds)*time.Second)
+	return context.WithTimeout(ctx, time.Duration(seconds)*time.Second)
 }
 
 // setupLogging sends logs to stderr at warn level, or debug with --debug.
@@ -301,7 +326,8 @@ func setupLogging() {
 	if cfgDebug {
 		logLevel = zerolog.DebugLevel
 	}
-	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr}).Level(logLevel)
+	logs.to(os.Stderr)
+	log.Logger = log.Output(zerolog.ConsoleWriter{Out: logs}).Level(logLevel)
 }
 
 // withDebugEvents logs every discovery event with --debug.
@@ -361,18 +387,7 @@ func withSpinner(msg string, fn func()) {
 	spin.Stop()
 }
 
-func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func(*models.Node) error, ov *overrides.Override) error {
-	if cfgInteractive {
-		var crawl *tui.CrawlOptions
-		if !tui.Offline {
-			crawl = &tui.CrawlOptions{MaxDepth: treeload.CrawlDepth(cfg.Depth), StubThreshold: cfg.StubThreshold}
-		}
-		return tui.RunWithOptions(node, cfg, tui.RunOptions{
-			Save: save, Crawl: crawl, History: historyStore(cfg, node.Name),
-			Presets: tuiPresets(node.Name), Preset: startPreset,
-			Override: overrideFunc(ov), Settings: configSettings(cmd),
-		})
-	}
+func output(cmd *cobra.Command, node *models.Node, cfg *config.Config) error {
 	opts := render.Options{
 		MaxDepth:       cfg.Depth,
 		Filter:         cfgFilter,

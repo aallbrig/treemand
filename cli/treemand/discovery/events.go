@@ -64,6 +64,8 @@ type NodeDiscovered struct {
 	Path     []string
 	Children []string // the subcommands the tree gets from it, by name
 	Flags    int
+	// Description is what the command's own help says it does.
+	Description string
 	// Unread says why the command's help could not be read; "" when it was.
 	Unread string
 }
@@ -151,7 +153,7 @@ func Publish(ctx context.Context, e Event) {
 
 // publishNode publishes n, a node discovery is done with, as discovered.
 func publishNode(ctx context.Context, n *models.Node) {
-	e := NodeDiscovered{Path: n.FullPath, Flags: len(n.Flags), Unread: n.DiscoveryErr}
+	e := NodeDiscovered{Path: n.FullPath, Flags: len(n.Flags), Description: n.Description, Unread: n.DiscoveryErr}
 	for _, c := range n.Children {
 		e.Children = append(e.Children, c.Name)
 	}

@@ -2,6 +2,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -94,18 +95,22 @@ type Model struct {
 	commandToRun string // set when user picks "Run" in the modal
 	fm           flagModal
 	vm           valueInputModal
-	kb           keybindModal        // ? key overlay
-	sm           searchModal         // Ctrl+F fuzzy finder
-	pendingG     bool                // true after first 'g' press, waiting for second 'g'
-	lastSearch   string              // last filter/search term for n/N cycling
-	crawl        *crawler            // background discovery, when enabled
-	override     func(*models.Node)  // re-applies the CLI's override after a merge
-	hist         *history.Store      // command history; nil when off
-	rm           recentsModal        // Ctrl+R recent commands
-	saved        *savedpresets.Store // saved presets; nil when unavailable
-	pm           presetsModal        // Ctrl+O saved presets
-	settings     *config.Settings    // the config file; nil when unavailable
-	st           settingsModal       // , settings screen
+	kb           keybindModal             // ? key overlay
+	sm           searchModal              // Ctrl+F fuzzy finder
+	pendingG     bool                     // true after first 'g' press, waiting for second 'g'
+	lastSearch   string                   // last filter/search term for n/N cycling
+	load         *treeLoad                // the tree load still running, or nil
+	loadErr      error                    // why the load found no tree
+	save         func(*models.Node) error // keeps what the session discovers; nil when off
+	unread       int                      // commands a partial tree lacks, as of the last change
+	crawl        *crawler                 // background discovery, when enabled
+	override     func(*models.Node)       // re-applies the CLI's override after a merge
+	hist         *history.Store           // command history; nil when off
+	rm           recentsModal             // Ctrl+R recent commands
+	saved        *savedpresets.Store      // saved presets; nil when unavailable
+	pm           presetsModal             // Ctrl+O saved presets
+	settings     *config.Settings         // the config file; nil when unavailable
+	st           settingsModal            // , settings screen
 }
 
 // clearTimedMsgMsg is fired by a tea.Tick to clear a timed status message.
@@ -137,12 +142,24 @@ func NewModel(root *models.Node, cfg *config.Config) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
-	cmds := []tea.Cmd{tea.EnableMouseAllMotion}
-	if m.Crawling() {
-		cmds = append(cmds, m.crawl.wait())
+	next := m.begin
+	if m.Loading() {
+		next = m.load.wait
 	}
+	cmds := []tea.Cmd{tea.EnableMouseAllMotion, next()}
 	if m.timedMsg != "" {
 		cmds = append(cmds, m.timedMsgCmd())
+	}
+	return tea.Batch(cmds...)
+}
+
+// begin starts what follows once the tree is there: background discovery,
+// the reason an empty root is empty, and the help of the opening command.
+func (m *Model) begin() tea.Cmd {
+	m.noteOutcome()
+	var cmds []tea.Cmd
+	if m.Crawling() {
+		cmds = append(cmds, m.crawl.wait())
 	}
 	if explain := m.explainEmptyRoot(); explain != nil {
 		m.statusMsg = "found nothing in " + m.root.Name + "; checking why…"
@@ -163,6 +180,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Same for background discovery results.
 	if cb, ok := msg.(crawlBatchMsg); ok {
 		return m, m.handleCrawlBatch(cb)
+	}
+	if lm, ok := msg.(loadMsg); ok {
+		return m, m.handleLoad(lm)
+	}
+	if _, ok := msg.(tea.KeyMsg); ok && m.Loading() {
+		m.load.touched = true
 	}
 
 	// An open dialog (or the fuzzy finder) owns the input: keys go to it and
@@ -315,8 +338,9 @@ func max(a, b int) int {
 
 // RunOptions configures RunWithOptions.
 type RunOptions struct {
-	// Save receives the tree on exit when the session discovered anything.
-	Save func(*models.Node) error
+	// Load gets the tree. The TUI opens while it runs and follows the
+	// discovery events it publishes to its context.
+	Load func(context.Context) (Loaded, error)
 	// Crawl, when set, discovers pending stubs in the background while the
 	// TUI is open (see EnableCrawl).
 	Crawl *CrawlOptions
@@ -336,21 +360,20 @@ type RunOptions struct {
 	Override func(root *models.Node)
 }
 
-// RunWithOptions starts the TUI with the given options.
-func RunWithOptions(root *models.Node, cfg *config.Config, opts RunOptions) error {
-	save := opts.Save
-	m := NewModel(root, cfg)
+// RunWithOptions opens the TUI on cliName and loads its tree. A load that
+// fails closes the TUI, or never opens it, and returns the load's error.
+func RunWithOptions(cliName string, cfg *config.Config, opts RunOptions) error {
+	m := NewModel(&models.Node{Name: cliName, FullPath: []string{cliName}}, cfg)
 	m.override = opts.Override
-	if opts.Crawl != nil {
-		m.EnableCrawl(*opts.Crawl)
-	}
 	m.SetHistory(opts.History)
 	m.SetSavedPresets(opts.Presets)
 	m.SetSettings(opts.Settings)
 	if opts.Preset != nil {
 		m.loadStartPreset(*opts.Preset)
 	}
+	m.startLoad(opts.Load, opts.Crawl)
 	defer func() {
+		m.stopLoad()
 		if m.crawl != nil {
 			m.crawl.stop()
 		}
@@ -362,28 +385,34 @@ func RunWithOptions(root *models.Node, cfg *config.Config, opts RunOptions) erro
 	if cfg.NoColor {
 		palette.KeepAttributes()
 	}
+	if load := m.load; load.finishedWithin(openGrace) {
+		if load.err != nil {
+			return load.err
+		}
+		m.adoptLoaded()
+	}
 	p := tea.NewProgram(m,
 		tea.WithAltScreen(),
 		tea.WithMouseAllMotion(),
 	)
-	finalModel, err := p.Run()
-	if err != nil {
+	if _, err := p.Run(); err != nil {
 		return err
 	}
-	if fm, ok := finalModel.(*Model); ok && save != nil && fm.tree.Patches() > 0 {
-		if serr := save(fm.root); serr != nil {
-			fmt.Fprintf(os.Stderr, "treemand: could not save discovered commands to the cache: %v\n", serr)
+	if m.loadErr != nil {
+		return m.loadErr
+	}
+	m.stopLoad() // before running a command, and so it never caches a cut-short tree
+	if m.save != nil && m.tree.Patches() > 0 {
+		if err := m.save(m.root); err != nil {
+			fmt.Fprintf(os.Stderr, "treemand: could not save discovered commands to the cache: %v\n", err)
 		}
 	}
-	if fm, ok := finalModel.(*Model); ok && fm.commandToRun != "" {
-		parts := strings.Fields(fm.commandToRun)
-		if len(parts) > 0 {
-			c := exec.Command(parts[0], parts[1:]...)
-			c.Stdin = os.Stdin
-			c.Stdout = os.Stdout
-			c.Stderr = os.Stderr
-			return c.Run()
-		}
+	if parts := strings.Fields(m.commandToRun); len(parts) > 0 {
+		c := exec.Command(parts[0], parts[1:]...)
+		c.Stdin = os.Stdin
+		c.Stdout = os.Stdout
+		c.Stderr = os.Stderr
+		return c.Run()
 	}
 	return nil
 }

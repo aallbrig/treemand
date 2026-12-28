@@ -3,6 +3,9 @@
 package e2e
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -64,6 +67,75 @@ func TestStream_quittingMidCrawlStillGivesCompleteOutputLater(t *testing.T) {
 		t.Errorf("the pending subcommands were never discovered")
 	}
 	assertComplete(t, res.stdout)
+}
+
+// openGate creates the file a fakestream command waits for.
+func openGate(t *testing.T, path string) {
+	t.Helper()
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestStream_theTreeGrowsWhileDiscoveryRuns is issue #420: discovering every
+// command up front (two strategies), the TUI lists the root's commands and
+// takes keys while one of them has not answered, and labels the partial tree
+// once discovery finishes.
+func TestStream_theTreeGrowsWhileDiscoveryRuns(t *testing.T) {
+	gate := filepath.Join(t.TempDir(), "gate")
+	s := startWithEnv(t, []string{"FAKE_GATE=" + gate}, "-i", "--no-cache", "--strategy=help,man", "fakestream")
+	s.waitFor("waits", 10*time.Second)
+	s.waitFor("discovering…", 2*time.Second)
+	s.waitFor("Answer at once", 2*time.Second) // quick's own help is in
+	s.waitFor("could not get help", 5*time.Second)
+	s.stepDownUntil("fakestream waits", 4)
+	if strings.Contains(s.screen(), "partial tree") {
+		t.Errorf("the tree was called partial before discovery finished:\n%s", s.screen())
+	}
+
+	openGate(t, gate)
+	s.waitFor("partial tree", 10*time.Second)
+	s.waitFor("--late-flag", 5*time.Second) // the selection stayed on waits
+	s.stepDownUntil("fakestream broken", 4)
+	s.waitFor("Its help could not be read", 5*time.Second)
+	s.send("q")
+	if code := s.exitCode(10 * time.Second); code != 0 {
+		t.Errorf("exit %d", code)
+	}
+}
+
+// TestStream_theTUIOpensBeforeTheRootAnswers: a CLI whose own help is slow
+// opens at once on its name, takes keys, and fills in when it answers.
+func TestStream_theTUIOpensBeforeTheRootAnswers(t *testing.T) {
+	gate := filepath.Join(t.TempDir(), "gate")
+	s := startWithEnv(t, []string{"FAKE_ROOT_GATE=" + gate}, "-i", "--no-cache", "fakestream")
+	s.waitFor("Discovering fakestream", 3*time.Second)
+	s.send("?")
+	s.waitFor("Key", 3*time.Second)
+	s.send("?")
+	openGate(t, gate)
+	s.waitFor("quick", 10*time.Second)
+	s.send("q")
+	if code := s.exitCode(10 * time.Second); code != 0 {
+		t.Errorf("exit %d", code)
+	}
+}
+
+// TestStream_quittingDuringDiscoveryCachesNothing: a tree cut short by the
+// user leaving must not pass for the CLI's tree on the next run.
+func TestStream_quittingDuringDiscoveryCachesNothing(t *testing.T) {
+	envs, _, _ := cacheEnv(t)
+	gate := filepath.Join(t.TempDir(), "gate")
+	envs = append(envs, "FAKE_GATE="+gate)
+	s := startWithEnv(t, envs, "-i", "--strategy=help,man", "fakestream")
+	s.waitFor("waits", 10*time.Second)
+	s.send("q")
+	if code := s.exitCode(5 * time.Second); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	openGate(t, gate)
+	res := run(t, 30*time.Second, envs, "--output=json", "--strategy=help,man", "fakestream")
+	mustContain(t, "stdout", res.stdout, "--late-flag")
 }
 
 func assertComplete(t *testing.T, out string) {

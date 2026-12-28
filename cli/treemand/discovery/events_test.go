@@ -65,7 +65,7 @@ func TestEvents_aNodeIsAttemptedThenDiscoveredAndParentsComeFirst(t *testing.T) 
 	wantEvents(t, "the root", about(events, root...),
 		HelpAttempted{Path: root, Form: "--help", Outcome: AttemptRejected},
 		HelpAttempted{Path: root, Form: "-h", Outcome: AttemptRead},
-		NodeDiscovered{Path: root, Children: []string{"alpha", "beta", "gamma"}},
+		NodeDiscovered{Path: root, Children: []string{"alpha", "beta", "gamma"}, Description: "alpha first"},
 	)
 	alpha := []string{"formcli", "alpha"}
 	wantEvents(t, "alpha", about(events, alpha...),

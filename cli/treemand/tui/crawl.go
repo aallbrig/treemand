@@ -196,7 +196,13 @@ func (m *Model) crawlProgress() string {
 		return ""
 	}
 	done, unread := m.crawl.tally.Nodes()
-	s := fmt.Sprintf("discovering… %d/%d", done, m.crawl.queued)
+	return progressText(done, m.crawl.queued, unread)
+}
+
+// progressText says how many of the commands discovery knows of it is done
+// with, and how many of those it could not read.
+func progressText(done, total, unread int) string {
+	s := fmt.Sprintf("discovering… %d/%d", done, total)
 	if unread > 0 {
 		s += fmt.Sprintf(" ⚠%d", unread)
 	}
@@ -240,20 +246,18 @@ func (m *Model) handleCrawlBatch(batch crawlBatchMsg) tea.Cmd {
 		cr.finished = true
 		cr.stop()
 		m.tree.Rebuild()
-		m.setTimedMsg(cr.summary())
+		m.noteOutcome()
+		done, _ := cr.tally.Nodes()
+		m.setTimedMsg(discoveredSummary(done, cr.started))
 		return m.timedMsgCmd()
 	}
 	return cr.wait()
 }
 
-// summary is the status line's account of a finished crawl.
-func (cr *crawler) summary() string {
-	done, unread := cr.tally.Nodes()
-	s := fmt.Sprintf("discovered %d commands in %.1fs", done, time.Since(cr.started).Seconds())
-	if unread > 0 {
-		s += fmt.Sprintf(", %d could not be read (⚠)", unread)
-	}
-	return s
+// discoveredSummary is the status line's account of a finished discovery. The
+// partial-tree label beside it says what could not be read.
+func discoveredSummary(done int, started time.Time) string {
+	return fmt.Sprintf("discovered %d commands in %.1fs", done, time.Since(started).Seconds())
 }
 
 // rebuildKeepingSelection rebuilds the rows and puts the cursor back on the
