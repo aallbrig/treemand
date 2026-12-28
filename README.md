@@ -71,7 +71,7 @@ Cycle through styles interactively with **T** inside the TUI, or set one from
 the command line:
 
 ```bash
-treemand --tree-style=default git     # icon-prefixed tree with inline flag pills (baseline)
+treemand --tree-style=default git     # icons, description and flag count (baseline)
 treemand --tree-style=columns git     # name · description — table-like alignment
 treemand --tree-style=compact git     # no icons, no flags — maximum density
 treemand --tree-style=graph git       # ├──/└── connectors like the `tree` command

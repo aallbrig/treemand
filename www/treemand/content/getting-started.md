@@ -69,7 +69,7 @@ The interactive TUI (below) draws its tree in four styles. Pick one with
 them. Printed output (without `-i`) always uses the tree shown above.
 
 ```bash
-# ▼/▶/• icons with inline flag pills
+# ▼/▶ icons, name · description [n flags]
 treemand -i --tree-style=default git
 
 # name · description — table alignment

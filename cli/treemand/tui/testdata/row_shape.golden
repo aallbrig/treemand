@@ -1,0 +1,60 @@
+== default, 44 columns
+╭──────────────────────────────────────────╮
+│▼ app                                     │
+│  ▽ Subcommands (9)                       │
+│  ▶ clone  ·  Clone a repo… [32 flags]    │
+│  ▶ mv  ·  Move or rename a… [4 flags]    │
+│  ▶ bisect  ·  Use binary s… [5 flags]    │
+│  ▶ sync  ·  Sync things [1 flag]         │
+│  version  ·  Show the version            │
+│  ▶ quiet  ·  no description [3 flags]    │
+│  bare  ·  no description                 │
+│  later  ·  not discovered                │
+│  ⚠ broken  ·  no description             │
+│                                          │
+╰──────────────────────────────────────────╯
+== default, 90 columns
+╭────────────────────────────────────────────────────────────────────────────────────────╮
+│▼ app                                                                                   │
+│  ▽ Subcommands (9)                                                                     │
+│  ▶ clone  ·  Clone a repository into a new directory [32 flags]                        │
+│  ▶ mv  ·  Move or rename a file, a directory, or a symlink [4 flags]                   │
+│  ▶ bisect  ·  Use binary search to find a bug [5 flags]                                │
+│  ▶ sync  ·  Sync things [1 flag]                                                       │
+│  version  ·  Show the version                                                          │
+│  ▶ quiet  ·  no description [3 flags]                                                  │
+│  bare  ·  no description                                                               │
+│  later  ·  not discovered                                                              │
+│  ⚠ broken  ·  no description                                                           │
+│                                                                                        │
+╰────────────────────────────────────────────────────────────────────────────────────────╯
+== columns, 44 columns
+╭──────────────────────────────────────────╮
+│▼ app  ·  An app                          │
+│  ▽ Subcommands (9)                       │
+│  ▶ clone  ·  Clone a repository into…    │
+│  ▶ mv  ·  Move or rename a file, a d…    │
+│  ▶ bisect  ·  Use binary search to f…    │
+│  ▶ sync  ·  Sync things                  │
+│  version  ·  Show the version            │
+│  ▶ quiet  ·  no description              │
+│  bare  ·  no description                 │
+│  later  ·  not discovered                │
+│  ⚠ broken  ·  no description             │
+│                                          │
+╰──────────────────────────────────────────╯
+== columns, 90 columns
+╭────────────────────────────────────────────────────────────────────────────────────────╮
+│▼ app  ·  An app                                                                        │
+│  ▽ Subcommands (9)                                                                     │
+│  ▶ clone  ·  Clone a repository into a new directory                                   │
+│  ▶ mv  ·  Move or rename a file, a directory, or a symlink                             │
+│  ▶ bisect  ·  Use binary search to find a bug                                          │
+│  ▶ sync  ·  Sync things                                                                │
+│  version  ·  Show the version                                                          │
+│  ▶ quiet  ·  no description                                                            │
+│  bare  ·  no description                                                               │
+│  later  ·  not discovered                                                              │
+│  ⚠ broken  ·  no description                                                           │
+│                                                                                        │
+╰────────────────────────────────────────────────────────────────────────────────────────╯

@@ -36,7 +36,7 @@ treemand --commands-only kubectl
 Four styles, switchable with `--tree-style` or **T** inside the TUI:
 
 ```bash
-# ▼/▶/• icons with inline flag pills
+# ▼/▶ icons, name · description [n flags]
 treemand --tree-style=default git
 
 # name · description alignment
