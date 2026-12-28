@@ -32,6 +32,12 @@ func (m *Model) lazyExpandIfStub() tea.Cmd {
 		m.statusMsg = offlineMsg
 		return nil
 	}
+	if m.Loading() {
+		// Expanding needs the parent's help and flags to compare with; the
+		// selected stub is discovered when the load ends (discoverOpening).
+		m.statusMsg = sel.Node.Name + " is read once " + m.root.Name + " is discovered"
+		return nil
+	}
 	stub := sel.Node
 	m.statusMsg = "discovering " + stub.Name + "…"
 	return m.discoverNode(stub, false)
@@ -87,7 +93,7 @@ func (m *Model) discoverOpening() tea.Cmd {
 	if Offline || sel == nil || sel == m.root || !sel.Stub {
 		return nil
 	}
-	if m.crawl != nil && m.crawl.covers(sel, m.root) {
+	if chain := pathTo(m.root, sel); m.crawl != nil && len(chain) > 1 && m.crawl.covers(sel, chain[len(chain)-2]) {
 		return nil
 	}
 	discover := m.discoverNode(sel, false)
@@ -253,6 +259,10 @@ const indexWorkers = 16
 func (m *Model) indexAllStubs() tea.Cmd {
 	if Offline {
 		m.statusMsg = offlineMsg
+		return nil
+	}
+	if m.Loading() {
+		m.statusMsg = "still discovering " + m.root.Name + "; index once it finishes"
 		return nil
 	}
 	var stubs []*models.Node

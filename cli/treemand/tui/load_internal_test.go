@@ -104,18 +104,74 @@ func TestLoad_eventsGrowAndLabelTheTree(t *testing.T) {
 	}
 }
 
-// TestLoad_whatTheUserExpandedIsKept: a stub expanded during the load keeps
-// its commands when the loaded tree still has it as a stub.
-func TestLoad_whatTheUserExpandedIsKept(t *testing.T) {
+// TestLoad_aStubIsReadOnceTheLoadEnds: expanding a stub needs its parent's
+// help and flags, which only the loaded tree has.
+func TestLoad_aStubIsReadOnceTheLoadEnds(t *testing.T) {
 	m, end := loadingModel(t)
 	happen(m, listed("alpha"), discovery.NodeStubbed{Path: []string{"tool", "alpha"}})
-	alpha := m.root.Find("alpha")
-	m.Update(LazyExpandMsg{Stub: alpha, Discovered: &models.Node{Name: "alpha", FullPath: []string{"tool", "alpha"}, HelpText: "h",
-		Children: []*models.Node{{Name: "deep", FullPath: []string{"tool", "alpha", "deep"}, Stub: true}}}})
+	if cmd := m.lazyExpandIfStub(); cmd != nil || m.statusMsg == "" {
+		t.Errorf("a stub was expanded during the load (%q)", m.statusMsg)
+	}
+	if cmd := m.indexAllStubs(); cmd != nil {
+		t.Error("stubs were indexed during the load")
+	}
 	finish(m, end, Loaded{Tree: &models.Node{Name: "tool", FullPath: []string{"tool"}, Discovered: true, HelpText: "h",
 		Children: []*models.Node{{Name: "alpha", FullPath: []string{"tool", "alpha"}, Stub: true}}}})
-	if got := m.root.Find("alpha"); got != alpha || got.Find("deep") == nil || m.tree.Patches() == 0 {
-		t.Errorf("the user's expansion was lost: %+v", got)
+	if m.discoverOpening() == nil {
+		t.Error("the selected stub is not discovered after the load")
+	}
+}
+
+// TestLoad_anOverriddenCommandShowsOnce: the override adds "alpha sub" before
+// discovery lists it.
+func TestLoad_anOverriddenCommandShowsOnce(t *testing.T) {
+	m, _ := loadingModel(t)
+	m.override = func(root *models.Node) {
+		if a := root.Find("alpha"); a != nil && a.Find("sub") == nil {
+			a.Children = append(a.Children, &models.Node{Name: "sub", FullPath: []string{"tool", "alpha", "sub"}, Description: "mine"})
+		}
+	}
+	happen(m, listed("alpha"))
+	happen(m, discovery.NodeDiscovered{Path: []string{"tool", "alpha"}, Children: []string{"sub"}})
+	if kids := m.root.Find("alpha").Children; len(kids) != 1 || kids[0].Description != "mine" {
+		t.Errorf("want one overridden sub, got %d: %+v", len(kids), kids)
+	}
+}
+
+// TestLoad_aClickKeepsTheSelection: a click on the root is as much a choice as
+// a key press; moving the mouse is not.
+func TestLoad_aClickKeepsTheSelection(t *testing.T) {
+	for _, tc := range []struct {
+		action tea.MouseAction
+		want   string
+	}{{tea.MouseActionPress, "tool"}, {tea.MouseActionMotion, "alpha"}} {
+		m, _ := loadingModel(t)
+		m.Update(tea.MouseMsg{Action: tc.action, Button: tea.MouseButtonLeft, X: 3, Y: 3})
+		happen(m, listed("alpha"))
+		if sel := m.tree.Selected(); sel == nil || sel.Name != tc.want {
+			t.Errorf("mouse action %v: selected %v, want %s", tc.action, sel, tc.want)
+		}
+	}
+}
+
+// TestLoad_theSummaryGoesAway: the message a finished load leaves is cleared
+// by a timer, so the key hints come back.
+func TestLoad_theSummaryGoesAway(t *testing.T) {
+	m, end := loadingModel(t)
+	m.cfg.StatusMsgTimeout = 1
+	happen(m, listed("alpha"), discovery.NodeDiscovered{Path: []string{"tool", "alpha"}})
+	cmd := finish(m, end, Loaded{Tree: &models.Node{Name: "tool", FullPath: []string{"tool"}, Discovered: true, HelpText: "h",
+		Children: []*models.Node{{Name: "alpha", FullPath: []string{"tool", "alpha"}, Discovered: true}}}})
+	if !strings.HasPrefix(m.timedMsg, "discovered 2 commands") || cmd == nil {
+		t.Fatalf("message %q, command %v", m.timedMsg, cmd)
+	}
+	msg := cmd()
+	if batch, ok := msg.(tea.BatchMsg); ok {
+		msg = batch[len(batch)-1]()
+	}
+	m.Update(msg)
+	if m.timedMsg != "" {
+		t.Errorf("the message stayed: %q", m.timedMsg)
 	}
 }
 

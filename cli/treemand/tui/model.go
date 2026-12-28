@@ -184,8 +184,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if lm, ok := msg.(loadMsg); ok {
 		return m, m.handleLoad(lm)
 	}
-	if _, ok := msg.(tea.KeyMsg); ok && m.Loading() {
-		m.load.touched = true
+	if m.Loading() {
+		m.load.noteInput(msg)
 	}
 
 	// An open dialog (or the fuzzy finder) owns the input: keys go to it and

@@ -48,7 +48,7 @@ type treeLoad struct {
 
 	// UI-goroutine state.
 	growth  growth
-	touched bool // a key was pressed, so the selection is the user's
+	touched bool // a key or the mouse was used, so the selection is the user's
 }
 
 // loadMsg delivers the events that were waiting, and the end of the load.
@@ -111,6 +111,17 @@ func (l *treeLoad) finishedWithin(d time.Duration) bool {
 	}
 }
 
+// noteInput records that the user has taken over the selection. Moving the
+// mouse over the screen does not count.
+func (l *treeLoad) noteInput(msg tea.Msg) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		l.touched = true
+	case tea.MouseMsg:
+		l.touched = l.touched || msg.Action == tea.MouseActionPress
+	}
+}
+
 // Loading reports whether the tree is still being loaded.
 func (m *Model) Loading() bool { return m.load != nil }
 
@@ -133,8 +144,13 @@ func (m *Model) handleLoad(msg loadMsg) tea.Cmd {
 		m.quitting = true
 		return tea.Quit
 	}
+	hadMsg := m.timedMsg != ""
 	m.adoptLoaded()
-	return m.begin()
+	next := m.begin()
+	if m.timedMsg != "" && !hadMsg {
+		return tea.Batch(next, m.timedMsgCmd())
+	}
+	return next
 }
 
 // treeGrew shows what discovery events or the loaded tree added.
@@ -186,12 +202,8 @@ func (m *Model) stopLoad() {
 
 // adoptTree makes shown, a node on screen, what loaded is, matching children
 // by name. Nodes keep their identity, so the selection and what is expanded
-// stay. A command the user expanded meanwhile keeps what that found when the
-// load did not look into it.
+// stay.
 func adoptTree(shown, loaded *models.Node) {
-	if shown.HelpText != "" && (loaded.Stub || len(loaded.Children) == 0) {
-		return
-	}
 	known := make(map[string]*models.Node, len(shown.Children))
 	for _, c := range shown.Children {
 		known[c.Name] = c
@@ -244,7 +256,7 @@ func (g *growth) apply(events []discovery.Event) bool {
 // discovered records what e says of its command and lists its children.
 func (g *growth) discovered(e discovery.NodeDiscovered) bool {
 	n := g.nodes[pathKey(e.Path)]
-	if n == nil || n.HelpText != "" { // the user's own expansion knows more
+	if n == nil {
 		return false
 	}
 	if !n.Discovered {
@@ -265,11 +277,16 @@ func (g *growth) discovered(e discovery.NodeDiscovered) bool {
 	}
 	for _, name := range e.Children {
 		path := append(append([]string(nil), e.Path...), name)
-		if key := pathKey(path); g.nodes[key] == nil {
-			c := &models.Node{Name: name, FullPath: path}
-			g.nodes[key] = c
+		key := pathKey(path)
+		if g.nodes[key] != nil {
+			continue
+		}
+		c := n.Find(name) // the override may have added it already
+		if c == nil {
+			c = &models.Node{Name: name, FullPath: path}
 			n.Children = append(n.Children, c)
 		}
+		g.nodes[key] = c
 	}
 	return true
 }
