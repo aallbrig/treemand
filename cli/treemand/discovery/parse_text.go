@@ -436,7 +436,7 @@ var (
 	kingpinRowRe = regexp.MustCompile(`^([a-z][a-z0-9_-]*)(?: [a-z][a-z0-9_-]*)*(?: [\[<-].*)?$`)
 	// dashRowRe is a flush-left "name   - description" command row
 	// (netsh, whose list opens with "?").
-	dashRowRe = regexp.MustCompile(`^([a-z0-9][a-z0-9_-]*|\?)\s+- (\S.*)$`)
+	dashRowRe = regexp.MustCompile(`^([0-9]*[a-z][a-z0-9_-]*|\?)\s+- (\S.*)$`)
 	// thorRowRe is a thor row: "  <program> <command> [ARGS]  # description".
 	thorRowRe = regexp.MustCompile(`^\s+(\S+)\s+([a-z][a-z0-9_:-]*)\b[^#]*#\s*(.*)$`)
 	// manRefRowRe is a man-page command reference: "bundle install(1) …".

@@ -106,9 +106,11 @@ treemand --icons=ascii git
 # Nerd Font icons (requires patched font)
 treemand --icons=nerd git
 
-# read a help text instead of running the CLI (in PowerShell, Get-Help works too:
-# Get-Help Get-ChildItem | treemand --stdin Get-ChildItem)
+# read a help text instead of running the CLI
 docker --help | treemand --stdin docker
+
+# the same for a PowerShell command
+Get-Help Get-ChildItem | treemand --stdin Get-ChildItem
 
 # bypass the discovery cache
 treemand --no-cache git
