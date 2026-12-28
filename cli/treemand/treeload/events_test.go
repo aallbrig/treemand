@@ -130,7 +130,7 @@ func TestLoadEvents_theSequenceOverAFakeCLI(t *testing.T) {
 	}
 	requested := discovery.Requested{CLI: cli, Strategies: []string{"help"}, Depth: 2}
 	missed := discovery.CacheMissed{CLI: cli, Reason: "no entry"}
-	root := discovery.NodeDiscovered{Path: []string{cli}, Children: []string{"alpha"}, Flags: 1}
+	root := discovery.NodeDiscovered{Path: []string{cli}, Children: []string{"alpha"}, Flags: 1, Description: "x does things"}
 	merged := discovery.StrategiesMerged{Strategies: []string{"help"}}
 	finished := func(status string, unread ...models.UnreadCommand) discovery.Event {
 		return discovery.Finished{CLI: cli, Outcome: models.Outcome{Status: status, Unread: unread}}

@@ -32,6 +32,12 @@ func (m *Model) lazyExpandIfStub() tea.Cmd {
 		m.statusMsg = offlineMsg
 		return nil
 	}
+	if m.Loading() {
+		// Expanding needs the parent's help and flags to compare with; the
+		// selected stub is discovered when the load ends (discoverOpening).
+		m.statusMsg = sel.Node.Name + " is read once " + m.root.Name + " is discovered"
+		return nil
+	}
 	stub := sel.Node
 	m.statusMsg = "discovering " + stub.Name + "…"
 	return m.discoverNode(stub, false)
@@ -47,6 +53,10 @@ func (m *Model) forceExpandSelected() tea.Cmd {
 	}
 	if Offline {
 		m.statusMsg = offlineMsg
+		return nil
+	}
+	if m.Loading() {
+		m.statusMsg = "still discovering " + m.root.Name + "; refresh once it finishes"
 		return nil
 	}
 	m.statusMsg = "discovering " + sel.Node.Name + "…"
@@ -83,7 +93,7 @@ func (m *Model) discoverOpening() tea.Cmd {
 	if Offline || sel == nil || sel == m.root || !sel.Stub {
 		return nil
 	}
-	if m.crawl != nil && m.crawl.covers(sel, m.root) {
+	if chain := pathTo(m.root, sel); m.crawl != nil && len(chain) > 1 && m.crawl.covers(sel, chain[len(chain)-2]) {
 		return nil
 	}
 	discover := m.discoverNode(sel, false)
@@ -102,6 +112,7 @@ func (m *Model) discoverOpening() tea.Cmd {
 // found, or that a node was expanded. The command clears a timed message.
 func (m *Model) reportExpansion(msg LazyExpandMsg) tea.Cmd {
 	m.applyExpansion(msg)
+	m.noteOutcome()
 	if msg.Opening {
 		return nil
 	}
@@ -250,6 +261,10 @@ func (m *Model) indexAllStubs() tea.Cmd {
 		m.statusMsg = offlineMsg
 		return nil
 	}
+	if m.Loading() {
+		m.statusMsg = "still discovering " + m.root.Name + "; index once it finishes"
+		return nil
+	}
 	var stubs []*models.Node
 	m.root.Walk(func(n *models.Node) {
 		if n.Stub && len(n.FullPath) > 1 {
@@ -294,6 +309,7 @@ func waitIndex(ch <-chan LazyExpandMsg, total int) tea.Cmd {
 func (m *Model) handleIndexMsg(im indexMsg) tea.Cmd {
 	if im.done {
 		m.sm.indexing = false
+		m.noteOutcome()
 		m.tree.Rebuild()
 		m.refreshSearch()
 		m.statusMsg = fmt.Sprintf("indexed %d commands", im.total)

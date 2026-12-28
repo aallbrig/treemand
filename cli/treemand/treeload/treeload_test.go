@@ -3,6 +3,7 @@ package treeload_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -260,4 +261,32 @@ func TestLoad_saveWorksAfterLoadReturns(t *testing.T) {
 	if again := h.load(t, req); again.Tree.Children[0].Description != "crawled" {
 		t.Fatalf("the saved tree was not kept: %+v", again.Tree.Children[0])
 	}
+}
+
+// TestLoad_aCancelledLoadCachesNothing: the TUI was closed mid-discovery, so
+// the tree is cut short and must not be the next run's.
+func TestLoad_aCancelledLoadCachesNothing(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	l := treeload.Loader{NewDiscoverers: func(treeload.Request, bool) []discovery.Discoverer {
+		return []discovery.Discoverer{cancelling{cancel}}
+	}}
+	var events []string
+	ctx = discovery.WithListener(ctx, func(e discovery.Event) { events = append(events, e.EventName()) })
+	res, err := l.Load(ctx, treeload.Request{CLI: "sh", Strategies: []string{"help"}, CacheDir: t.TempDir()})
+	if !errors.Is(err, context.Canceled) || res.Tree != nil {
+		t.Errorf("tree %v, err %v; want no tree and a cancellation", res.Tree, err)
+	}
+	if slices.Contains(events, "tree_cached") {
+		t.Errorf("a cut-short tree was cached: %v", events)
+	}
+}
+
+// cancelling returns a tree after its caller gave up.
+type cancelling struct{ cancel func() }
+
+func (cancelling) Name() string { return "help" }
+
+func (c cancelling) Discover(context.Context, string, []string) (*models.Node, error) {
+	c.cancel()
+	return &models.Node{Name: "sh", FullPath: []string{"sh"}, Discovered: true}, nil
 }

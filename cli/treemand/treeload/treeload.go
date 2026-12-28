@@ -147,6 +147,11 @@ func (l Loader) load(ctx context.Context, req Request) (Result, error) {
 			}, nil)
 		})
 	}
+	if errors.Is(ctx.Err(), context.Canceled) {
+		// The caller gave up (the TUI was closed): what was read so far is
+		// not the CLI's tree, so it must not be cached.
+		return res, fmt.Errorf("discovery stopped: %w", ctx.Err())
+	}
 	res.Tree = node
 	res.OverrideChanges = applyOverride(req.Override, node)
 	entry.put(ctx, node, versionCh)

@@ -405,6 +405,9 @@ func (h *HelpPaneModel) rebuildNodeLines() {
 	if h.node.Description != "" {
 		sb.WriteString(h.node.Description + "\n\n")
 	}
+	if why := h.node.DiscoveryErr; why != "" {
+		sb.WriteString("⚠ Its help could not be read: " + strings.TrimPrefix(why, models.UnreadPrefix) + "\nPress R to try again.\n\n")
+	}
 	writeHelpFlags(&sb, h.node.Flags)
 	writeHelpPositionals(&sb, h.node.Positionals)
 	writeHelpSubcommands(&sb, h.node.Children)

@@ -138,8 +138,8 @@ func (m *Model) renderStatusBar() string {
 	var hint string
 	var hintStyle lipgloss.Style
 	progress := ""
-	if p := m.crawlProgress(); p != "" {
-		// Background discovery stays visible however the hints change.
+	if p := m.discoveryStatus(); p != "" {
+		// Discovery, and that the tree is partial, stay visible however the hints change.
 		progress = lipgloss.NewStyle().Foreground(palette.Color("#8BE9FD")).Render(p) + "  "
 	}
 	switch {

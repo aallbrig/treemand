@@ -20,7 +20,7 @@ treemand -i kubectl
 treemand -i docker
 ```
 
-The TUI opens as soon as the CLI's top-level help is read, usually in well under a second, even for CLIs with hundreds of subcommands. It starts with the first level of commands listed and the first one selected; `gg` goes to the CLI itself, for its own help and flags. The rest is discovered in the background: the status bar shows `discovering… 37/233`, and commands fill in without moving your selection. Everything discovered is cached, so the next run opens complete. If you quit early, the next run picks up where this one stopped.
+The TUI opens at once, even when the CLI is slow to answer, and the tree grows as discovery reads each command; you can browse, filter and search what is already there. It starts with the first level of commands listed and the first one selected; `gg` goes to the CLI itself, for its own help and flags. The rest is discovered in the background: the status bar shows `discovering… 37/233`, and commands fill in without moving your selection. A command whose help could not be read is marked `⚠`, the help pane says why, and the status bar keeps a `partial tree ⚠1` label with the number of them; press `R` on one to try it again. Everything discovered is cached, so the next run opens complete. If you quit early, the next run picks up where this one stopped.
 
 ## Workflow
 
