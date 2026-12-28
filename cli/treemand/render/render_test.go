@@ -227,6 +227,11 @@ func TestRenderNode_discoveryErr(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ToString error: %v", err)
 	}
+	// A stub the time limit cut off was asked for: it is unread, not lazy.
+	root.Children[0].Stub = true
+	if cut, err := render.ToString(root, opts); err != nil || cut != got {
+		t.Errorf("an unread stub renders %q (err %v), want %q", cut, err, got)
+	}
 	// Should show subtle (?) indicator, NOT the full error text.
 	if strings.Contains(got, "could not get help") {
 		t.Error("full error text should not appear in rendered output")

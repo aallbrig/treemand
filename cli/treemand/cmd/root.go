@@ -460,11 +460,11 @@ func unreadNote(o models.Outcome) string {
 }
 
 // countStubs returns how many nodes below root were not discovered (lazily
-// created, shown as (…) in text output).
+// created, shown as (…) in text output; one asked for in vain shows as (?)).
 func countStubs(root *models.Node) int {
 	n := 0
 	root.Walk(func(x *models.Node) {
-		if x.Stub && x != root {
+		if x.Stub && x.DiscoveryErr == "" && x != root {
 			n++
 		}
 	})

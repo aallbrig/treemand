@@ -264,10 +264,10 @@ func (r *Renderer) description(node *models.Node) string {
 // suffix marks stub and discovery-error nodes.
 func (r *Renderer) suffix(node *models.Node) string {
 	switch {
+	case node.DiscoveryErr != "": // a stub too, when it was asked for in vain
+		return "  " + r.styles.dim.Render("(?)")
 	case node.Stub:
 		return "  " + r.styles.dim.Render("(…)")
-	case node.DiscoveryErr != "":
-		return "  " + r.styles.dim.Render("(?)")
 	default:
 		return ""
 	}
