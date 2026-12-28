@@ -212,6 +212,10 @@ const pageChecks = () => {
     const caps = words.slice(1).filter((w, i) => /^[A-Z][a-z]/.test(w) && !proper.has(w.replace(/[^\w]/g, "")) && !/[:—–?!.]$/.test(words[i]));
     if (caps.length) bad("heading-case", `not sentence case (${caps.join(", ")}): "${el.textContent.trim().slice(0, 50)}"`);
   }
+  // The mark is icon.svg: an emoji is drawn differently on every platform
+  // (issue #570). Read from the DOM, so a heading hidden at one width counts.
+  for (const el of document.querySelectorAll("h1, h2, h3, h4, h5, h6"))
+    if (/\p{Emoji_Presentation}|\uFE0F/u.test(el.textContent)) bad("heading-emoji", `emoji in a heading, use icon.svg: "${el.textContent.trim().slice(0, 50)}"`);
   for (const h1 of document.querySelectorAll("h1")) {
     const font = getComputedStyle(h1).fontFamily;
     const odd = [...h1.querySelectorAll("*")].find((x) => getComputedStyle(x).fontFamily !== font);

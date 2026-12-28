@@ -1,4 +1,4 @@
-# 🌲 treemand — explore CLIs as trees, build commands interactively
+# <img src="www/treemand/static/icon.svg" alt="" width="28" height="28"> treemand — explore CLIs as trees, build commands interactively
 
 [![Latest release](https://img.shields.io/github/v/release/aallbrig/treemand?sort=semver)](https://github.com/aallbrig/treemand/releases/latest)
 [![Go version](https://img.shields.io/badge/go-1.25%2B-blue)](https://go.dev/dl/)
