@@ -89,6 +89,10 @@ echo readme >README.md
 merge release:minor "minor without new surface" #8
 echo more >>README.md
 merge "" "docs without a label" #9
+grep -v '"stdin"' "$cmd/root.go" >"$tmp/x" && mv "$tmp/x" "$cmd/root.go"
+merge "" "flag removed without a label" #10
+rm "$cmd/presets.go"
+merge release:patch "Revert abc1234: failed production verification" #11
 
 run() { python3 -I "$probe" "$@" >"$tmp/out.json" 2>"$tmp/err"; }
 run || { echo "FAIL  probe exited non-zero"; cat "$tmp/err"; exit 1; }
@@ -101,10 +105,12 @@ check "moved code, help wording, a flag registered twice, tests and gendocs add 
 check "a removed flag under release:patch is a breaking change" 'd[7]["removed"] == ["flag --old"] and d[7]["verdict"] == "patch_removes_surface"'
 check "release:minor without new surface is listed for a reader" 'd[8]["verdict"] == "minor_without_surface"'
 check "an unlabelled change without new surface agrees" '9 not in d'
-check "the metrics count each kind" 'm == {"pulls_checked": 9, "patch_adds_surface": 3, "patch_removes_surface": 1, "unlabelled_adds_surface": 1, "minor_without_surface": 1}'
+check "a removed flag without a release label is reported" 'd[10]["removed"] == ["flag --stdin"] and d[10]["verdict"] == "unlabelled_removes_surface"'
+check "a rollback is release:patch whatever it takes back" '11 not in d'
+check "the metrics count each kind" 'm == {"pulls_checked": 11, "patch_adds_surface": 3, "patch_removes_surface": 1, "unlabelled_adds_surface": 1, "unlabelled_removes_surface": 1, "minor_without_surface": 1}'
 
-run --last 2
-check "--last keeps the most recently merged pull requests" 'm["pulls_checked"] == 2 and list(d) == [8]'
+run --last 4
+check "--last keeps the most recently merged pull requests" 'm["pulls_checked"] == 4 and list(d) == [10, 8]'
 
 git clone -q --depth 1 "file://$tmp/repo" "$tmp/shallow"
 if RELEASE_LABELS_ROOT="$tmp/shallow" run; then

@@ -160,7 +160,8 @@
     "pulls_checked":           {"budget": {"min": 1}},
     "patch_adds_surface":      {"budget": {"max": 0}, "ratchet": "lower"},
     "patch_removes_surface":   {"budget": {"max": 0}, "ratchet": "lower"},
-    "unlabelled_adds_surface": {"budget": {"max": 0}, "ratchet": "lower"}
+    "unlabelled_adds_surface": {"budget": {"max": 0}, "ratchet": "lower"},
+    "unlabelled_removes_surface": {"budget": {"max": 0}, "ratchet": "lower"}
   },
   "test-effectiveness": {
     "mutation_score.*":      {"ratchet": "higher", "min_delta": 5},

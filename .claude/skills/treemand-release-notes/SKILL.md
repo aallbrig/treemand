@@ -38,14 +38,15 @@ Done when the section holds exactly one sentence that passes step 3, or `none`,
 
 ## The bump rule: patch or minor
 
-The label decides the version Auto Release tags. Take the first row that fits:
+The label decides the version Auto Release tags. Take the first row that fits
+(a rollback is always the last one):
 
 | Label | When the PR |
 | --- | --- |
 | neither | changes nothing in what users install or run: tests, CI, tooling, skills, docs. |
 | `release:minor` | adds a **command**, **flag** (a shorthand such as `-o` counts), **output format** or **audience surface** (a new way in for a group of users, such as `treemand mcp` for agents or an installer for another platform). |
 | `release:minor` | breaks something: a command, flag or format is removed or renamed, or a script that worked stops working. |
-| `release:patch` | fixes or improves what exists, however large the change. |
+| `release:patch` | fixes or improves what exists, however large the change; or is a rollback (`scripts/loop/rollback.sh`), whatever it takes back. |
 
 `1.0.0` and every later major version are the maintainer's decision alone;
 `scripts/release/plan.sh` refuses to reach them.
@@ -71,8 +72,8 @@ and MCP tools before and after each of the last 100 merged PRs, and lists those
 whose label disagrees with the rule. For the whole history run
 `python3 -I scripts/metrics/release_labels.py --all`.
 
-- `patch_adds_surface`, `patch_removes_surface`, `unlabelled_adds_surface`: the
-  label was wrong. A published version is never retagged: tell the maintainer in
+- `patch_adds_surface`, `patch_removes_surface`, `unlabelled_adds_surface`,
+  `unlabelled_removes_surface`: the label was wrong. A published version is never retagged: tell the maintainer in
   the next PR that touches the area, and label by the rule from here on.
 - `minor_without_surface`: read the PR. It is right for an audience surface or a
   breaking change in behaviour, which leave no signal in the code; otherwise it

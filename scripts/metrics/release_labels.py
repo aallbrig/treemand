@@ -21,8 +21,12 @@ Metrics, each a count of pull requests; `details` names them:
 - patch_adds_surface: release:patch, but something above is new.
 - patch_removes_surface: release:patch, but something above is gone (breaking).
 - unlabelled_adds_surface: no release label, but something above is new.
+- unlabelled_removes_surface: no release label, but something above is gone.
 - minor_without_surface: release:minor with none of these signals. Often right:
   a new audience surface or a breaking change in behaviour leaves no signal here.
+
+A rollback (scripts/loop/rollback.sh) is release:patch whatever it takes back,
+so it always agrees.
 
 Needs `gh` and a clone with full history. RELEASE_LABELS_ROOT points the probe
 at another repository (tests).
@@ -56,7 +60,16 @@ ROOT_NAMES = {"c", "root", "rootCmd"}
 FORMATS = re.compile(r'"Output format: ([\w, ]+)')
 TOOL = re.compile(r'"name":\s*"(\w+)"')
 
-VERDICTS = ("patch_adds_surface", "patch_removes_surface", "unlabelled_adds_surface", "minor_without_surface")
+# The title scripts/loop/rollback.sh gives its pull request.
+ROLLBACK = re.compile(r"^Revert \w+: failed production verification$")
+
+VERDICTS = (
+    "patch_adds_surface",
+    "patch_removes_surface",
+    "unlabelled_adds_surface",
+    "unlabelled_removes_surface",
+    "minor_without_surface",
+)
 
 
 def git(*args: str) -> str:
@@ -106,14 +119,15 @@ def verdict(labels: set[str], added: list[str], removed: list[str]) -> str | Non
     # The order plan.sh reads the labels in: minor beats patch.
     if "release:minor" in labels:
         return None if added or removed else "minor_without_surface"
-    if "release:patch" in labels:
-        if added:
-            return "patch_adds_surface"
-        return "patch_removes_surface" if removed else None
-    return "unlabelled_adds_surface" if added else None
+    label = "patch" if "release:patch" in labels else "unlabelled"
+    if added:
+        return f"{label}_adds_surface"
+    return f"{label}_removes_surface" if removed else None
 
 
 def audit(pull: Obj) -> Obj | None:
+    if ROLLBACK.match(pull["title"]):
+        return None
     merge = pull["mergeCommit"]["oid"]
     added: list[str] = []
     removed: list[str] = []
