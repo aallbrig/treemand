@@ -69,13 +69,12 @@ into the `## Summary` section by the loop.
 - Cycle 123 (#380, v0.27.10): docs output is generated: `{{< example "id" >}}` takes its command from `data/examples.yaml` and its output from `assets/examples/<id>.txt`, which `TestSiteExamples` checks (`task site:examples` rewrites it). Run examples against `treemand` itself so they do not depend on the host. CI builds the site under `/treemand/`, so content links must be relative (`../installation/`).
 - Cycle 124 (#381, v0.27.11): the Reference page's Command syntax is generated from `--help` by `TestSiteCommandSyntax` (`task site:examples`). A new page shortcode must also be inlined in `layouts/index.llmsfull.txt`. `visual:check` does not shoot the Reference page.
 - Cycle 125 (#382, v0.27.12): the site audit's `copy-visible` rule fails a copyable block whose Copy button, or any ancestor, is hidden, transparent or zero-size at rest. Prove a CSS guard red by appending the old rule to `main.css` for one `task site:audit` run, then restoring it.
+- Cycle 126 (#383, v0.27.13): Hugo marks highlighted code with `data-lang`, so shell-only token rules go in `chroma.css` as `:root .chroma code:is([data-lang=...]) ...`. The site audit's `code-plain-words` rule guards keyword colour and weight. Never run `task visual:check` while `task ci` runs: it rewrites tracked `.loop/shots`.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 126 - 2026-12-20 - released - #383 v0.27.13
-Hugo marks highlighted code with `data-lang`, so shell-only token rules go in `chroma.css` as `:root .chroma code:is([data-lang=...]) ...`; the `:root` lifts them above the themed rules. The site audit's `code-plain-words` rule guards keyword colour and token weight in all four viewports. Never run `task visual:check` while `task ci` runs: it rewrites tracked `.loop/shots`, and `shell:check` then reads half-written files.
 ### Cycle 127 - 2026-12-20 - merged, no release - #417
 The fuzz crasher was already fixed by b1ecc30, which committed a near-identical seed; the cycle committed the issue's exact input and confirmed `task fuzz:smoke` at crashers 0. Before fixing a `measure:finding`, re-run its named reproduction on `origin/main`: findings go stale between filing and pickup.
 ### Cycle 128 - 2026-12-20 - released - #384 v0.27.14
@@ -151,3 +150,6 @@ A fake CLI must answer every help form: `<cli> help <sub>` and `-h` are tried af
 ### Cycle 156 - 2026-12-28 - merged, no release - #421
 One green run does not prove a new CI job: the first green Windows setup failed its rerun. Before merging one, run it many times at once from a throwaway branch with an `on: push` matrix, comparing settings side by side; that showed in one round that parallel packages starve each other (`cache` took 60s, alone 8s), and `-p 1 -parallel 2` then passed 12 of 12. Delete the branch afterwards.
 Tests install fake CLIs with `fakecli.Write`, not `os.WriteFile`, and quote every path in the script: on Windows an unquoted backslash path vanishes. A test that sets `HOME` must set `USERPROFILE` too. All `sh` processes of one Windows user share a `/tmp` taken from the first one's `TMP`, so deleting a probe's temporary directory breaks the others (#687).
+### Cycle 157 - 2026-12-28 - released - #422 v0.32.0
+A script run with `irm | iex` runs in the caller's session: keep it in one child scope, `throw` instead of `exit`, and avoid `Get-FileHash` and `Expand-Archive`, script modules that the Restricted policy blocks in Windows PowerShell 5.1. Read and write the user PATH unexpanded in the registry, and judge it by what is saved, not by the session. Windows wildcards match `.treemand` with `.treemand.*`. `install.ps1` is tested by e2e tests in both shells, with `TREEMAND_ENV_KEY` in place of the real PATH.
+Code behind `runtime.GOOS == "windows"` counts as uncovered on Linux CI and dropped `cmd` below its floor, though macOS passed: make it a function of its inputs and unit test it everywhere. Before the full gates, run `task site:audit` after any front-matter edit (descriptions are 50 to 170 characters), and look at new code fences: the PowerShell highlighter marks a bare URL as an error, so they use `text`.
