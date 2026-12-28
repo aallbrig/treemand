@@ -215,7 +215,8 @@ func (r *treeRenderer) name(row treeRow) string {
 // keeps the same shape.
 const (
 	noDescription = "no description"
-	notDiscovered = "not discovered" // a stub: its help has not been read
+	notDiscovered = "not discovered" // its help has not been read
+	helpFailed    = "could not get help"
 )
 
 // description is " · desc" cut to the width left after used cells, or ""
@@ -225,7 +226,9 @@ func (r *treeRenderer) description(node *models.Node, maxW, used int) string {
 	desc := node.Description
 	switch {
 	case desc != "":
-	case node.Stub:
+	case node.DiscoveryErr != "":
+		desc = helpFailed
+	case node.Stub || !node.Discovered:
 		desc = notDiscovered
 	default:
 		desc = noDescription

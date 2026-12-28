@@ -28,10 +28,12 @@ func rowShapeFixture() *models.Node {
 		return out
 	}
 	cmd := func(name, desc string, n int) *models.Node {
-		return &models.Node{Name: name, FullPath: []string{"app", name}, Description: desc, Flags: flags(n)}
+		return &models.Node{Name: name, FullPath: []string{"app", name}, Description: desc, Flags: flags(n), Discovered: true}
 	}
 	stub := cmd("later", "", 0)
-	stub.Stub = true
+	stub.Stub, stub.Discovered = true, false
+	unread := cmd("listed", "", 0) // named by a man page, not a stub
+	unread.Discovered = false
 	failed := cmd("broken", "", 0)
 	failed.DiscoveryErr = "timed out"
 	return &models.Node{Name: "app", FullPath: []string{"app"}, Description: "An app", Children: []*models.Node{
@@ -43,6 +45,7 @@ func rowShapeFixture() *models.Node {
 		cmd("quiet", "", 3),
 		cmd("bare", "", 0),
 		stub,
+		unread,
 		failed,
 	}}
 }
@@ -56,7 +59,7 @@ func TestRowShapeGolden(t *testing.T) {
 			tm := NewTreeModel(rowShapeFixture(), config.DefaultConfig())
 			tm.SetDisplayStyle(style)
 			tm.Right() // open the subcommands section
-			fmt.Fprintf(&b, "== %s, %d columns\n%s\n", config.DisplayStyleNames[style], w, ansi.Strip(tm.ViewSized(w, 14)))
+			fmt.Fprintf(&b, "== %s, %d columns\n%s\n", config.DisplayStyleNames[style], w, ansi.Strip(tm.ViewSized(w, 15)))
 		}
 	}
 	got := b.String()

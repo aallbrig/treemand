@@ -207,8 +207,8 @@ through them; from the command line, use `--tree-style`:
 ```
 
 Every command's row has this shape. A command whose help gives no description
-shows `no description`, and one treemand has not read yet shows
-`not discovered`. Flags on the command line you are building are named in the
+shows `no description`, one treemand has not read yet shows `not discovered`,
+and one whose help failed shows `could not get help`. Flags on the command line you are building are named in the
 row: `[✓--all,…+39 flags]`.
 
 ### `columns` — name · description alignment
