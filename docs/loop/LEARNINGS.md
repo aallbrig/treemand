@@ -64,13 +64,11 @@ into the `## Summary` section by the loop.
 - Cycle 118 (#375, v0.27.5): check a content rule on the rendered page (the site audit's `code-comment` rule reads every `pre` block), not the Markdown, and rewrite many fenced blocks with a throwaway fence-aware script.
 - Cycle 119 (#376, v0.27.6): house style is checked on the rendered site by the site audit's `brand-name`, `heading-case` (sentence case, with a proper-noun allowlist), `heading-font` and `os-picker` rules; the conventions live in the site product design skill. Rewording a heading changes its Hugo anchor, so grep for the old slug. Commit the `.loop/shots` evidence (`git add -u .loop`) before removing the worktree.
 - Cycle 120 (#377, v0.27.7): the site audit's `footer` rule checks the rendered footer (Docs/Project/Community columns, a version, the releases and SECURITY.md links, no sideways scroll), and its links sit in a `nav` so `target-size` covers them. Crop the bottom of a full-page shot with `magick IMG -gravity south -crop WxH+0+0`; `sips` has no offset crop.
+- Cycle 121 (#378, v0.27.8): the site audit's `try` scenario checks the Try page's terminal (fits at 1280x800 and 390x844, last row drawn, git's help opens on its description). A wrong pane there may be a stale snapshot: regenerate it with `scripts/gen-web-trees.sh <cli>` and a fresh build. In a CDP check, wait for `Page.loadEventFired` before `Runtime.evaluate`.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
-
-### Cycle 121 - 2026-12-20 - released - #378 v0.27.8
-The Try page is checked by the site audit's `try` scenario: the terminal fits the viewport at 1280x800 and 390x844, its last row (key hints) is drawn, nothing goes past its right edge, and git's help opens on its description. A help pane's `[NN%]` is the share seen (as in `less`), not its scroll position; a "wrong" pane was a stale Try snapshot, so regenerate one with `scripts/gen-web-trees.sh <cli>` and a fresh build. In a CDP check, wait for `Page.loadEventFired` before `Runtime.evaluate`, or under load it can run in the blank page being replaced.
 
 ### Cycle 122 - 2026-12-20 - released - #379 v0.27.9
 Copy buttons sit in a `.code-bar` above each code block (site.js, install.js), and the site audit's `copy-clear` rule fails any button that overlaps its `pre`; a bare `pre` loses its focusable child that way, so it gets `tabindex=0`. Hugo's table of contents sees only markdown headings: the Installation outline adds its channels from `install.yaml` (`install-outline.html`). `scripts/install_steps_test.sh` runs the page's release-binary steps as written with a stub `curl`; `install_test.sh` checks the page's "Go X.Y or newer" wording against go.mod.
@@ -139,3 +137,6 @@ In pty tests, wait for the selected command's own flags before pressing `f`: the
 ### Cycle 150 - 2026-12-27 - released - #407 v0.29.1
 A key that destroys work can undo itself: the second press restores, so there is no new key to learn, and its hint changes with the state. Hints about the built command go on the preview line (`PreviewModel.hints`), drawn only when they fit, which leaves the footer's ranking alone. `statusMsg` lasts one render, so anything the user must still see later, such as how to recover, needs a place that stays.
 The first `git push` runs the measurement gate, coverage and the race tests in pre-push (about 4 minutes): run it in the background with the light gates in lanes beside it. `visual:check` rewrites tracked files under `.loop`, so never run it beside `shell:check` or `loop:check`, which read every tracked file.
+### Cycle 151 - 2026-12-27 - released - #408 v0.29.2
+Fold text by whether something else can stand in for it, not by width alone: the help pane keeps raw help when nothing was parsed. A width-dependent default must redraw on resize (`HelpPaneModel.SetSize`), and pane tests need a size. The pane's title must fit one line, or the pane grows past its height. In e2e tests at 80x24, wait for text short enough not to wrap (the pane's text is 32 columns).
+Run `/code-review` only after the commit is in: a rejected commit subject (72 characters at most) left it reading a moving tree. All 45 `task ci` steps in three lanes took 4.5 minutes, and stamping the proof made the push instant.
