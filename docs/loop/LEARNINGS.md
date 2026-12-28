@@ -70,13 +70,12 @@ into the `## Summary` section by the loop.
 - Cycle 124 (#381, v0.27.11): the Reference page's Command syntax is generated from `--help` by `TestSiteCommandSyntax` (`task site:examples`). A new page shortcode must also be inlined in `layouts/index.llmsfull.txt`. `visual:check` does not shoot the Reference page.
 - Cycle 125 (#382, v0.27.12): the site audit's `copy-visible` rule fails a copyable block whose Copy button, or any ancestor, is hidden, transparent or zero-size at rest. Prove a CSS guard red by appending the old rule to `main.css` for one `task site:audit` run, then restoring it.
 - Cycle 126 (#383, v0.27.13): Hugo marks highlighted code with `data-lang`, so shell-only token rules go in `chroma.css` as `:root .chroma code:is([data-lang=...]) ...`. The site audit's `code-plain-words` rule guards keyword colour and weight. Never run `task visual:check` while `task ci` runs: it rewrites tracked `.loop/shots`.
+- Cycle 127 (#417): before fixing a `measure:finding`, re-run its named reproduction on `origin/main`: this fuzz crasher was already fixed, and findings go stale between filing and pickup.
 
 ## Recent cycles
 
 <!-- Retro appends below: ### Cycle N — YYYY-MM-DD — outcome — #issue vX.Y.Z -->
 
-### Cycle 127 - 2026-12-20 - merged, no release - #417
-The fuzz crasher was already fixed by b1ecc30, which committed a near-identical seed; the cycle committed the issue's exact input and confirmed `task fuzz:smoke` at crashers 0. Before fixing a `measure:finding`, re-run its named reproduction on `origin/main`: findings go stale between filing and pickup.
 ### Cycle 128 - 2026-12-20 - released - #384 v0.27.14
 A second copy of Hugo's `TableOfContents` must drop `id="TableOfContents"` (duplicate ids), and the outline aside is sticky, so it is its links' offsetParent: measure scroll offsets with `getBoundingClientRect`. Keep commit subjects at 72 characters or fewer: the commit-msg hook rejects longer ones after precommit prints `ok`, so check `git log` before trusting a commit.
 ### Cycle 129 - 2026-12-20 - idle, closed as done - #385
@@ -153,3 +152,7 @@ Tests install fake CLIs with `fakecli.Write`, not `os.WriteFile`, and quote ever
 ### Cycle 157 - 2026-12-28 - released - #422 v0.32.0
 A script run with `irm | iex` runs in the caller's session: keep it in one child scope, `throw` instead of `exit`, and avoid `Get-FileHash` and `Expand-Archive`, script modules that the Restricted policy blocks in Windows PowerShell 5.1. Read and write the user PATH unexpanded in the registry, and judge it by what is saved, not by the session. Windows wildcards match `.treemand` with `.treemand.*`. `install.ps1` is tested by e2e tests in both shells, with `TREEMAND_ENV_KEY` in place of the real PATH.
 Code behind `runtime.GOOS == "windows"` counts as uncovered on Linux CI and dropped `cmd` below its floor, though macOS passed: make it a function of its inputs and unit test it everywhere. Before the full gates, run `task site:audit` after any front-matter edit (descriptions are 50 to 170 characters), and look at new code fences: the PowerShell highlighter marks a bare URL as an error, so they use `text`.
+### Cycle 158 - 2026-12-28 - released - #423 v0.33.0
+Look at real output before choosing a rule: a throwaway `on: push` branch asked about 70 Windows CLIs for help in every form, and showed that `/?` must come first for Windows' own tools, because `attrib -h` acts. A second such branch, comparing the last release with the change on 48 real CLIs, gave the PR its number (13 to 34 read). `sc`, `reg`, `net`, `bcdedit` and `fsutil` still list their commands in shapes the parser does not know.
+A new kind of flag name breaks what assumed a dash: search `"--" +`, `TrimLeft(..., "-")` and hardcoded `"="` in `render`, `fuzzy`, `tui` and `mcp`, and the invariants in `fuzz_test.go`. `models.Flag` now owns spelling, matching and joining a value. New corpus CLIs without a description lower `described_pct`, which is a ratchet.
+Run `task ci`'s parts side by side only without `test-race`: at a load of 30 the pseudo-terminal tests passed their 5s limit and failed. Before the first full run, check `task fuzz:smoke` and the 100% coverage floor of `models`, which cost three runs here.
