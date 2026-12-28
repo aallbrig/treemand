@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 func TestCheckProbeAllowed(t *testing.T) {
@@ -31,7 +33,7 @@ func TestCheckProbeAllowed_followsALinkOnPath(t *testing.T) {
 	}
 	dir := t.TempDir()
 	target := filepath.Join(dir, "halt")
-	if err := os.WriteFile(target, []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := fakecli.Write(target, ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(target, filepath.Join(dir, "innocent")); err != nil {

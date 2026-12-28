@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 func TestNewer(t *testing.T) {
@@ -249,7 +251,7 @@ func TestInstallRefusesMissingBundle(t *testing.T) {
 		"v0.2.0/checksums.txt":               []byte(sha256hex(archive) + "  treemand_linux_amd64.tar.gz\n"),
 	}
 	cosign := filepath.Join(t.TempDir(), "cosign")
-	if err := os.WriteFile(cosign, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+	if err := fakecli.Write(cosign, "exit 0\n"); err != nil {
 		t.Fatal(err)
 	}
 	in := Install{Source: release(t, files), Version: "v0.2.0", OS: "linux", Arch: "amd64",
@@ -283,7 +285,7 @@ func TestInstallSignature(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
 			cosign := filepath.Join(dir, "cosign")
-			if err := os.WriteFile(cosign, []byte(c.script), 0o755); err != nil {
+			if err := fakecli.Write(cosign, c.script); err != nil {
 				t.Fatal(err)
 			}
 			exe := filepath.Join(dir, "treemand")

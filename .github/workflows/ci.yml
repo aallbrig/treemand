@@ -72,6 +72,23 @@ jobs:
       - name: go test -race (unit, e2e and the corpus)
         run: go test -race -count=1 ./cli/treemand/...
 
+  # The same on Windows, where paths, executables and process handling differ
+  # most. The fake CLIs are shell scripts run by Git for Windows' sh (package
+  # internal/fakecli); the e2e tests that need a pseudo-terminal are Unix-only.
+  test-windows:
+    name: Go tests on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: cli/treemand/go.mod
+          cache-dependency-path: cli/treemand/go.sum
+
+      - name: go test (unit, e2e and the corpus)
+        run: go test -count=1 ./cli/treemand/...
+
   gates:
     name: Task ci (all gates)
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 // Package e2e drives the built treemand binary as a user would, against small
 // fake CLIs written as shell scripts. Hermetic: it needs only a Go toolchain
-// and /bin/sh, never a real CLI such as git or docker.
+// and a POSIX sh, never a real CLI such as git or docker.
 package e2e
 
 import (
@@ -11,10 +11,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
+
+// exeSuffix is what an executable's file name ends in on this platform.
+var exeSuffix = map[string]string{"windows": ".exe"}[runtime.GOOS]
 
 var (
 	binPath string // the built treemand binary
@@ -33,7 +39,7 @@ func runMain(m *testing.M) int {
 	}
 	defer os.RemoveAll(tmp)
 
-	binPath = filepath.Join(tmp, "treemand")
+	binPath = filepath.Join(tmp, "treemand"+exeSuffix)
 	build := exec.Command("go", "build", "-o", binPath, ".")
 	build.Dir = ".." // the module root, cli/treemand
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
@@ -48,7 +54,7 @@ func runMain(m *testing.M) int {
 		return 1
 	}
 	for name, body := range fakeCLIs {
-		if err := os.WriteFile(filepath.Join(fakeDir, name), []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+		if err := fakecli.Write(filepath.Join(fakeDir, name), body); err != nil {
 			fmt.Fprintln(os.Stderr, "write fake CLI:", err)
 			return 1
 		}
@@ -75,7 +81,27 @@ func env(t *testing.T, extra ...string) []string {
 		"XDG_CACHE_HOME=" + filepath.Join(home, "cache"),
 		"TERM=xterm-256color",
 	}
-	return append(e, extra...)
+	return withWindowsHome(append(e, extra...))
+}
+
+// withWindowsHome adds the variables Windows derives the home, config, cache
+// and temporary directories from, following the last HOME in e.
+func withWindowsHome(e []string) []string {
+	if runtime.GOOS != "windows" {
+		return e
+	}
+	home := ""
+	for _, v := range e {
+		if h, ok := strings.CutPrefix(v, "HOME="); ok {
+			home = h
+		}
+	}
+	return append([]string{
+		"USERPROFILE=" + home,
+		"APPDATA=" + filepath.Join(home, "AppData", "Roaming"),
+		"LOCALAPPDATA=" + filepath.Join(home, "AppData", "Local"),
+		"TMP=" + os.TempDir(), "TEMP=" + os.TempDir(),
+	}, e...)
 }
 
 // run executes treemand with args and a hard limit, capturing both streams.

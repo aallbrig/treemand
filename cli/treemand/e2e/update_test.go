@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 // The release the installed binary reports, and the one the fake server offers.
@@ -208,7 +210,7 @@ func TestUpdateVerifiesAndReplaces(t *testing.T) {
 	cosignLog := filepath.Join(dir, "cosign.log")
 	cosign := filepath.Join(dir, "cosign")
 	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + cosignLog + "'\n"
-	if err := os.WriteFile(cosign, []byte(script), 0o755); err != nil {
+	if err := fakecli.Write(cosign, script); err != nil {
 		t.Fatal(err)
 	}
 	// install.sh put a man page under XDG_DATA_HOME; update refreshes it.
@@ -248,7 +250,7 @@ func TestUpdateRefusesBadSignature(t *testing.T) {
 	dir := t.TempDir()
 	exe := installAt(t, filepath.Join(dir, "bin"))
 	cosign := filepath.Join(dir, "cosign")
-	if err := os.WriteFile(cosign, []byte("#!/bin/sh\necho 'none of the expected identities matched' >&2\nexit 1\n"), 0o755); err != nil {
+	if err := fakecli.Write(cosign, "echo 'none of the expected identities matched' >&2\nexit 1\n"); err != nil {
 		t.Fatal(err)
 	}
 	r := runExe(t, exe, []string{"TREEMAND_BASE_URL=" + rel.serve(t), "TREEMAND_COSIGN=" + cosign}, "update")

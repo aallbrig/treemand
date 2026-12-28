@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 // TestProbesRunInAThrowawayHome drives a fake CLI that writes into HOME,
@@ -83,7 +85,7 @@ func TestNeverProbeListIsRefused(t *testing.T) {
 			dir := t.TempDir()
 			marker := filepath.Join(dir, "ran")
 			trap := "#!/bin/sh\ntouch '" + marker + "'\necho 'Usage: " + name + " [command]'\n"
-			if err := os.WriteFile(filepath.Join(dir, name), []byte(trap), 0o755); err != nil {
+			if err := fakecli.Write(filepath.Join(dir, name), trap); err != nil {
 				t.Fatal(err)
 			}
 			for _, arg := range []string{name, filepath.Join(dir, name)} {
