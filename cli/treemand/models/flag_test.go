@@ -30,3 +30,11 @@ func TestFlagIs(t *testing.T) {
 		}
 	}
 }
+
+func TestFlagWithValue(t *testing.T) {
+	for want, sep := range map[string]string{"/LEV=5": "", "/LEV:5": ":", "/LEV 5": " "} {
+		if got := (models.Flag{Name: "/LEV", ValueSeparator: sep}).WithValue("5"); got != want {
+			t.Errorf("separator %q: %q, want %q", sep, got, want)
+		}
+	}
+}
