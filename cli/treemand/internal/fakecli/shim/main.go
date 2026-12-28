@@ -11,8 +11,11 @@ import (
 	"strings"
 )
 
-// sh is the shell's path, set when the shim is built.
-var sh = "sh"
+// Set when the shim is built: the shell's path, and the temporary directory
+// it starts with. Every running sh of a user shares one /tmp, taken from the
+// first one's TMP, and bash warns on stderr when that directory is gone; a
+// probe's own TMP is deleted after each command.
+var sh, tmp = "sh", ""
 
 func main() {
 	code, err := run()
@@ -37,7 +40,8 @@ func run() (int, error) {
 	cmd := exec.Command(sh, append([]string{script}, os.Args[1:]...)...) //nolint:gosec // a test's own script
 	// The script's cat, printf and sleep live beside sh, whatever PATH the
 	// test set.
-	cmd.Env = append(os.Environ(), "PATH="+filepath.Dir(sh)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	cmd.Env = append(os.Environ(), "PATH="+filepath.Dir(sh)+string(os.PathListSeparator)+os.Getenv("PATH"),
+		"TMP="+tmp, "TEMP="+tmp)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	err = cmd.Run()
 	var exit *exec.ExitError

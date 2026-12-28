@@ -153,25 +153,25 @@ func TestBinaryFingerprint_tracksTheBinaryNotItsOutput(t *testing.T) {
 		}
 	}
 	write("#!/bin/sh\necho one\n")
-	first := cache.BinaryFingerprint(bin)
+	first := cache.BinaryFingerprint(fakecli.File(bin))
 	if first == "" {
 		t.Fatal("no fingerprint for an existing file")
 	}
-	if again := cache.BinaryFingerprint(bin); again != first {
+	if again := cache.BinaryFingerprint(fakecli.File(bin)); again != first {
 		t.Errorf("fingerprint is not stable: %q then %q", first, again)
 	}
 
 	write("#!/bin/sh\necho a different and longer script\n")
-	if changed := cache.BinaryFingerprint(bin); changed == first {
+	if changed := cache.BinaryFingerprint(fakecli.File(bin)); changed == first {
 		t.Error("an upgraded binary (different size) must change the fingerprint")
 	}
 
-	same := cache.BinaryFingerprint(bin)
+	same := cache.BinaryFingerprint(fakecli.File(bin))
 	later := time.Now().Add(2 * time.Hour)
-	if err := os.Chtimes(bin, later, later); err != nil {
+	if err := os.Chtimes(fakecli.File(bin), later, later); err != nil {
 		t.Fatal(err)
 	}
-	if touched := cache.BinaryFingerprint(bin); touched == same {
+	if touched := cache.BinaryFingerprint(fakecli.File(bin)); touched == same {
 		t.Error("a rebuilt binary of the same size (new mtime) must change the fingerprint")
 	}
 
@@ -189,14 +189,14 @@ func TestBinaryFingerprint_followsSymlinkRetargets(t *testing.T) {
 		}
 	}
 	link := filepath.Join(dir, "current")
-	if err := os.Symlink(filepath.Join(dir, "v1"), link); err != nil {
+	if err := os.Symlink(fakecli.File(filepath.Join(dir, "v1")), link); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	before := cache.BinaryFingerprint(link)
 	if err := os.Remove(link); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(filepath.Join(dir, "v2"), link); err != nil {
+	if err := os.Symlink(fakecli.File(filepath.Join(dir, "v2")), link); err != nil {
 		t.Fatal(err)
 	}
 	if after := cache.BinaryFingerprint(link); after == before || after == "" {

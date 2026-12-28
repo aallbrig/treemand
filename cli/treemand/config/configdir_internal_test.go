@@ -12,9 +12,16 @@ func withGOOS(t *testing.T, os string) {
 	t.Cleanup(func() { goos = old })
 }
 
+// setHome sets the home directory on every platform.
+func setHome(t *testing.T, home string) {
+	t.Helper()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows
+}
+
 func TestConfigHome_perPlatform(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	setHome(t, home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	for _, os := range []string{"linux", "darwin", "freebsd"} {
 		withGOOS(t, os)
@@ -42,7 +49,7 @@ func TestConfigHome_absoluteXDGWinsEverywhere(t *testing.T) {
 func TestConfigHome_noHome(t *testing.T) {
 	withGOOS(t, "linux")
 	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("HOME", "")
+	setHome(t, "")
 	if _, err := configHome(); err == nil {
 		t.Error("configHome() with no HOME should fail")
 	}
@@ -54,7 +61,7 @@ func TestConfigHome_noHome(t *testing.T) {
 
 func TestLegacyConfigDir_onlyOnMacOS(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	setHome(t, home)
 	withGOOS(t, "linux")
 	if got := legacyConfigDir(); got != "" {
 		t.Errorf("linux: legacyConfigDir() = %q, want empty", got)

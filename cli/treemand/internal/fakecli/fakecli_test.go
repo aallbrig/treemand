@@ -2,6 +2,7 @@ package fakecli_test
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -17,6 +18,9 @@ func TestWrite_installsARunnableCommand(t *testing.T) {
 	}
 	if err := fakecli.Write(path, `printf 'hello %s\n' "$2"; exit 3`+"\n"); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(fakecli.File(path)); err != nil {
+		t.Errorf("File: %v", err)
 	}
 	t.Setenv("PATH", dir)
 	out, err := exec.Command("greet", "--to", "a b").Output()

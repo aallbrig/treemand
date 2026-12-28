@@ -3,6 +3,7 @@ package config_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -60,7 +61,7 @@ func TestWriteDefaultConfig_protectsExistingFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("config not created (parents should be): %v", err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o600 {
+	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o600 {
 		t.Errorf("config mode = %o, want 600", perm)
 	}
 

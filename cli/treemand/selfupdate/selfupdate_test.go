@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -124,6 +125,12 @@ func TestVerifyChecksum(t *testing.T) {
 	}
 }
 
+// hasMode reports whether info has the permissions want. Windows has no Unix
+// permission bits, so there it always does.
+func hasMode(info os.FileInfo, want os.FileMode) bool {
+	return runtime.GOOS == "windows" || info.Mode().Perm() == want
+}
+
 func TestReplaceAndCheckWritable(t *testing.T) {
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "treemand")
@@ -138,7 +145,7 @@ func TestReplaceAndCheckWritable(t *testing.T) {
 	}
 	got, _ := os.ReadFile(exe)
 	info, _ := os.Stat(exe)
-	if string(got) != "new" || info.Mode().Perm() != 0o755 {
+	if string(got) != "new" || !hasMode(info, 0o755) {
 		t.Errorf("after Replace: %q, mode %v", got, info.Mode())
 	}
 	missing := filepath.Join(dir, "no-such-dir", "treemand")
@@ -353,7 +360,7 @@ func TestInstallRefreshesManPage(t *testing.T) {
 			if c.warn != "" && !strings.Contains(warn.String(), c.warn) {
 				t.Errorf("warning = %q, want %q", warn.String(), c.warn)
 			}
-			if info, err := os.Stat(man); err == nil && c.want == "PAGE" && info.Mode().Perm() != 0o644 {
+			if info, err := os.Stat(man); err == nil && c.want == "PAGE" && !hasMode(info, 0o644) {
 				t.Errorf("man page mode = %v", info.Mode())
 			}
 		})

@@ -12,6 +12,7 @@ import (
 // Read before any test changes PATH or the home directory.
 var (
 	startEnv     = os.Environ()
+	startTmp     = os.TempDir()
 	goBin, goErr = exec.LookPath("go")
 	shBin, shErr = exec.LookPath("sh")
 )
@@ -28,7 +29,7 @@ var launcher = sync.OnceValues(func() ([]byte, error) {
 	defer os.RemoveAll(dir)
 	exe := filepath.Join(dir, "shim.exe")
 	build := exec.Command(goBin, "build", "-o", exe,
-		"-ldflags=-X 'main.sh="+realShell(shBin)+"'",
+		"-ldflags=-X 'main.sh="+realShell(shBin)+"' -X 'main.tmp="+startTmp+"'",
 		"github.com/aallbrig/treemand/cli/treemand/internal/fakecli/shim")
 	build.Env = startEnv
 	if out, err := build.CombinedOutput(); err != nil {
@@ -64,6 +65,9 @@ func Write(path, body string) error {
 	}
 	return os.WriteFile(path+".exe", append(exe[:len(exe):len(exe)], script...), 0o700) //nolint:gosec // a fake CLI must be executable
 }
+
+// File is the executable file behind the command path.
+func File(path string) string { return path + ".exe" }
 
 // Remove deletes a command Write installed.
 func Remove(path string) error {
