@@ -11,5 +11,7 @@
 <!-- One sentence a treemand user would care about, or `none` for a change
 users never see (tests, CI, refactors, tooling). It becomes the release notes
 and the treemand.dev changelog: .claude/skills/treemand-release-notes/SKILL.md.
-Maintainers label a releasable change `release:patch` (fix, polish) or
-`release:minor` (feature or breaking change). Docs and tooling carry neither. -->
+Maintainers label a releasable change `release:patch` (a fix or improvement to
+what exists) or `release:minor` (a new command, flag, output format or audience
+surface, or a breaking change); the same skill holds the rule. Docs and tooling
+carry neither. -->

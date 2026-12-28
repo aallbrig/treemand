@@ -493,6 +493,16 @@ tasks:
     cmds:
       - dash scripts/metrics/release_health_test.sh
 
+  release:labels:
+    desc: "Audit the last 100 merged pull requests' release labels against the bump rule (new or removed commands, flags, output formats and MCP tools; needs gh and full history): task release:labels [-- --findings]"
+    cmds:
+      - python3 -I scripts/metrics/measure.py release-labels {{.CLI_ARGS}}
+
+  release:labels:test:
+    desc: Test the release-labels probe against a fixture repository and a fake gh
+    cmds:
+      - dash scripts/metrics/release_labels_test.sh
+
   install:experience:
     desc: "Run every documented install path (one-liner, upgrade, reinstall, uninstall, go; brew with PROBE_BREW=1) on this host and in Linux containers against the real latest release: task install:experience -- [--record]"
     cmds:
@@ -683,6 +693,7 @@ tasks:
       - task: install:test
       - task: install:probe:test
       - task: release:health:test
+      - task: release:labels:test
       - task: chaos
       - task: loop:test-session
 
