@@ -4,7 +4,7 @@
 #   - a channel that needs a maintainer-created account or repo (Scoop, WinGet,
 #     Chocolatey, AUR, Snap) is not documented until it publishes (#45);
 #   - the Homebrew formula is the latest release or the one before it;
-#   - the install script is served.
+#   - the install scripts are served.
 # Exit 0 when every documented channel is current, 1 otherwise.
 #
 # Offline overrides (tests): CHANNELS_DATA (install.yaml path),
@@ -48,10 +48,12 @@ if grep -qiE '^[[:space:]]*- title:[[:space:]]*Homebrew' "$data"; then
 fi
 
 if [ "${CHANNELS_SKIP_SITE:-}" != 1 ]; then
-  if curl -fsSL -o /dev/null https://treemand.dev/install.sh; then
-    ok "install script served"
-  else
-    bad "https://treemand.dev/install.sh is not served"
-  fi
+  for script in install.sh install.ps1; do
+    if curl -fsSL -o /dev/null "https://treemand.dev/$script"; then
+      ok "$script served"
+    else
+      bad "https://treemand.dev/$script is not served"
+    fi
+  done
 fi
 exit "$fail"

@@ -256,3 +256,28 @@ jobs:
           sh www/treemand/static/install.sh
           "$HOME/.local/bin/treemand" version
 
+  # The hermetic tests for install.ps1 are e2e tests (Go tests on Windows). This
+  # runs the published one-liner's script against the real latest release, in both
+  # PowerShells, and then uninstalls it.
+  install-script-windows:
+    name: install.ps1 on Windows (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install the latest release, then uninstall it
+        run: |
+          Get-Content -Raw www/treemand/static/install.ps1 | Invoke-Expression
+          treemand version
+          if ($LASTEXITCODE -ne 0) { throw 'treemand does not run by name' }
+          $dir = "$env:LOCALAPPDATA\Programs\treemand"
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $dir) { throw "$dir is not on the user PATH" }
+          & ./www/treemand/static/install.ps1 --uninstall
+          if (Test-Path $dir) { throw "$dir is still there" }
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains $dir) { throw "$dir is still on the user PATH" }

@@ -21,7 +21,7 @@ days_until() { # days_until "<openssl notAfter date>": whole days from today (UT
 
 pages() {
   failed=0
-  for p in "" installation/ try/ install.sh llms.txt; do
+  for p in "" installation/ try/ install.sh install.ps1 llms.txt; do
     if r="$(curl -sS -o /dev/null --max-time "$PROD_TIMEOUT" -w '%{http_code} %{time_total}' "$base/$p" 2>"$PROD_TMP")"; then
       code="${r%% *}"
       ms="$(awk -v t="${r#* }" 'BEGIN { printf "%d", t * 1000 }')"

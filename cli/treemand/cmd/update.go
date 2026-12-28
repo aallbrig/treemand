@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -49,7 +50,7 @@ func envOr(key, def string) string {
 
 func runUpdate(cmd *cobra.Command, _ []string) error {
 	if runtime.GOOS == "windows" {
-		return errors.New("treemand update does not support Windows yet; download the latest release from https://github.com/aallbrig/treemand/releases")
+		return errUpdateOnWindows(executable())
 	}
 	if _, ok := selfupdate.Newer(Version, Version); !ok {
 		return fmt.Errorf("this treemand is a development build (%s), not a release, so there is nothing to compare; install a release with: curl -fsSL https://treemand.dev/install.sh | sh", Version)
@@ -86,6 +87,17 @@ func runUpdate(cmd *cobra.Command, _ []string) error {
 		return errors.New(managed)
 	}
 	return installUpdate(ctx, cmd, src, latest, exe)
+}
+
+// errUpdateOnWindows names the installer command that replaces the treemand at
+// exe: with --dir, because it may not be in the installer's default directory.
+// It takes executable's results, err included.
+func errUpdateOnWindows(exe string, err error) error {
+	if err != nil {
+		return err
+	}
+	dir := strings.ReplaceAll(filepath.Dir(exe), "'", "''")
+	return fmt.Errorf("treemand update does not support Windows yet; to get the latest release, run this in PowerShell: & ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --dir '%s'", dir)
 }
 
 // installUpdate replaces exe with release tag from src.

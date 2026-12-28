@@ -1,6 +1,6 @@
 ---
 title: "Installation"
-description: "Install treemand on macOS, Linux or Windows: Homebrew, a signed and checksum-verified install script, release binaries or a source build, with copy buttons for each."
+description: "Install treemand on macOS, Linux or Windows: Homebrew, signed and checksum-verified install scripts, release binaries or a source build, with copy buttons."
 ---
 
 # Installation
@@ -28,6 +28,21 @@ curl -fsSL https://treemand.dev/install.sh | sh -s -- --system
 
 # show what it would do
 curl -fsSL https://treemand.dev/install.sh | sh -s -- --dry-run
+```
+
+### On Windows
+
+[`install.ps1`](https://treemand.dev/install.ps1) makes the same checks and takes the same options, except `--system` and `--no-man`. To pass one, run the script like this:
+
+```text
+# a specific release
+& ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --version v0.31.0
+
+# another directory, without changing your PATH
+& ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --dir "$HOME\bin" --no-path
+
+# every option
+& ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --help
 ```
 
 ## Linux packages
@@ -112,3 +127,9 @@ treemand version
 ## Update or uninstall
 
 Run `treemand update` to replace a script install with the latest release, checked like the installer checks it (`treemand update --check` only reports; see [update](../commands/update/)). Re-running the install script works too. For Homebrew, `brew upgrade treemand`. To uninstall a script install, delete `~/.local/bin/treemand` and `~/.local/share/man/man1/treemand.1`; for Homebrew, `brew uninstall treemand`.
+
+On Windows, run the install script again to update. To uninstall, which also takes its folder off your `PATH`:
+
+```text
+& ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --uninstall
+```

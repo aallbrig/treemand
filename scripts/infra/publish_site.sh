@@ -27,6 +27,10 @@ echo "[site:publish] syncing $(find "$out" -type f | wc -l) files to $origin"
 aws s3 sync "$out/assets" "s3://$bucket/assets/" \
   --cache-control 'public, max-age=31536000, immutable' --only-show-errors
 aws s3 sync "$out" "s3://$bucket/" --delete --exclude 'releases/*' --exclude 'assets/*' \
+  --exclude install.ps1 --cache-control 'public, max-age=300' --only-show-errors
+# The AWS CLI does not know .ps1 and would label it binary, which browsers download
+# instead of showing (the docs ask people to read it first).
+aws s3 cp "$out/install.ps1" "s3://$bucket/install.ps1" --content-type 'text/plain; charset=utf-8' \
   --cache-control 'public, max-age=300' --only-show-errors
 aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/*' >/dev/null
 echo "[site:publish] done; CDN invalidation started"

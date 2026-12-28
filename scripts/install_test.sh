@@ -124,7 +124,7 @@ if [ $rc -ne 0 ] && has "$out" "no entry"; then ok "a missing checksum entry is 
 out="$(TREEMAND_ARCH=mips run_install "$work/h5" 2>&1)"; rc=$?
 if [ $rc -ne 0 ] && has "$out" "unsupported CPU architecture"; then ok "an unsupported CPU is refused clearly"; else bad "an unsupported CPU is refused clearly"; fi
 out="$(TREEMAND_OS=windows run_install "$work/h5" 2>&1)"; rc=$?
-if [ $rc -ne 0 ] && has "$out" "treemand_windows_amd64.zip"; then ok "Windows is pointed at the zip"; else bad "Windows is pointed at the zip"; fi
+if [ $rc -ne 0 ] && has "$out" "irm https://treemand.dev/install.ps1 | iex"; then ok "Windows is pointed at install.ps1"; else bad "Windows is pointed at install.ps1"; fi
 out="$(TREEMAND_OS=plan9 run_install "$work/h5" 2>&1)"; rc=$?
 if [ $rc -ne 0 ] && has "$out" "unsupported operating system"; then ok "an unsupported OS is refused clearly"; else bad "an unsupported OS is refused clearly"; fi
 out="$(HOME="$work/h6" TREEMAND_BASE_URL="http://127.0.0.1:1" sh "$script" 2>&1)"; rc=$?
@@ -209,6 +209,9 @@ if grep -q "Go $gomod or newer" "$page" && ! grep -n "Go [0-9.]* or newer" "$pag
   ok "the Installation page states Go $gomod (go.mod)"
 else bad "the Installation page states Go $gomod (go.mod)"; fi
 if grep -rq "https://treemand.dev/install.sh" "$page" www/treemand/data 2>/dev/null; then ok "the Installation page documents the published install.sh URL"; else bad "the Installation page documents the published install.sh URL"; fi
+if grep -Fq "irm https://treemand.dev/install.ps1 | iex" www/treemand/data/install.yaml; then ok "the Installation page documents the PowerShell one-liner"; else bad "the Installation page documents the PowerShell one-liner"; fi
+if grep -Fq "irm https://treemand.dev/install.ps1 | iex" README.md; then ok "the README documents the PowerShell one-liner"; else bad "the README documents the PowerShell one-liner"; fi
+if LC_ALL=C grep -q "[^ -~]" www/treemand/static/install.ps1; then bad "install.ps1 is plain ASCII"; else ok "install.ps1 is plain ASCII"; fi
 if grep -q "install.sh" README.md; then ok "the README documents install.sh"; else bad "the README documents install.sh"; fi
 
 echo

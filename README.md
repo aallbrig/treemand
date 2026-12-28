@@ -24,11 +24,14 @@ command hierarchy into a navigable tree. Two modes:
 curl -fsSL https://treemand.dev/install.sh | sh
 # Later: treemand update  (same checks; --check only reports)
 
+# Windows (PowerShell): the same checks, installs for your user, no administrator rights.
+irm https://treemand.dev/install.ps1 | iex
+
 # Homebrew (macOS / Linux) — tap: https://github.com/aallbrig/homebrew-tap
 brew tap aallbrig/tap && brew install treemand
 
 
-# Pre-built binaries (and Windows): https://treemand.dev/installation/  (mirrored at https://github.com/aallbrig/treemand/releases)
+# Pre-built binaries: https://treemand.dev/installation/  (mirrored at https://github.com/aallbrig/treemand/releases)
 # Step-by-step for your OS, with copy buttons: https://treemand.dev/installation/
 
 # From source

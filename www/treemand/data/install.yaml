@@ -59,9 +59,13 @@ os:
   - id: windows
     name: Windows
     channels:
-      - title: Release binary (PowerShell)
+      - title: Install script (PowerShell)
         recommended: true
-        note: Downloads the zip, unpacks it into `%USERPROFILE%\bin` and names it `treemand.exe`. Add that folder to your `PATH`. These steps are not run in CI. In WSL, use the Linux install script instead.
+        note: Run it in Windows PowerShell or PowerShell 7. Downloads the release, verifies its signature (with cosign) and SHA-256 checksum, installs to `%LOCALAPPDATA%\Programs\treemand` and adds that folder to your `PATH`. No admin rights needed. In WSL, use the Linux install script instead.
+        commands:
+          - irm https://treemand.dev/install.ps1 | iex
+      - title: Release binary (PowerShell)
+        note: Downloads the zip, unpacks it into `%USERPROFILE%\bin` and names it `treemand.exe`. Add that folder to your `PATH`. These steps do not check the download and are not run in CI.
         commands:
           - $dir = "$env:USERPROFILE\bin"; New-Item -ItemType Directory -Force $dir | Out-Null
           - $v = (Invoke-RestMethod https://treemand.dev/releases/latest.txt).Trim()
