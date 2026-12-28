@@ -40,10 +40,10 @@ func (fm *flagModal) matches() []int {
 // rankFlag ranks a flag as the tree's filter ranks a command: every term must
 // match its name, typed with or without the dashes, or its description.
 func rankFlag(f models.Flag, terms []string) (int, bool) {
-	name := strings.ToLower(strings.TrimLeft(f.Name, "-"))
+	name := strings.ToLower(strings.TrimLeft(f.Name, "-/"))
 	sum := 0
 	for _, term := range terms {
-		term = strings.TrimLeft(term, "-")
+		term = strings.TrimLeft(term, "-/")
 		if term != "" && term == f.ShortName {
 			continue // rankExact; case counts, as -v and -V are different flags
 		}

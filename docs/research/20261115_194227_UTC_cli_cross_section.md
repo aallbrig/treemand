@@ -45,6 +45,8 @@ Framework attributions were **checked against each tool's actual `--help` output
 | Java, custom / picocli | `Usage: tool <options>`; keytool's `Commands:` with `-genkeypair` style | java, keytool, mvn | java, keytool (container: mvn) |
 | .NET, System.CommandLine | `Usage:` / `Options:` / `Commands:`; first-run banner on a fresh home | dotnet | yes |
 | GNU getopt_long (coreutils et al.) | `Usage:` plus long option table, `--help` / `--version` | tar, grep, sed, ls, find, rsync, wget, curl | all |
+| Windows, native | `/X  description` option rows, or `/X :: description`; answers `/?` (added 2026-12-28, captured on a Windows runner) | robocopy, xcopy, tasklist, ipconfig, netsh, powercfg, schtasks, findstr | none |
+| Windows, PowerShell `Get-Help` | `NAME` / `SYNOPSIS` / `SYNTAX` / `PARAMETERS`, `-Name <Type>` (added 2026-12-28) | Get-ChildItem | none |
 | Multi-call binaries | one binary, many "functions" | busybox | yes |
 | Hand-written C, odd shapes | each its own | git (man-backed), openssl (command tables), ffmpeg (huge flat option list), ip (`OBJECT := { … }` grammar), tmux (`list-commands`), systemctl, journalctl, ssh (usage-only), jq, make, cmake, apt | all |
 

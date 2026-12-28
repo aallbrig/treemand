@@ -328,7 +328,7 @@ func (t *treeRows) Reveal(node *models.Node, flagName, posName string) bool {
 		var hit bool
 		switch {
 		case flagName != "":
-			hit = r.kind == rowKindFlag && r.owner == node && "--"+strings.TrimLeft(r.flag.Name, "-") == flagName
+			hit = r.kind == rowKindFlag && r.owner == node && r.flag.Spelling() == flagName
 		case posName != "":
 			hit = r.kind == rowKindPositional && r.owner == node && r.positional.Name == posName
 		default:

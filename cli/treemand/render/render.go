@@ -238,7 +238,7 @@ func (r *Renderer) ownFlags(flags []models.Flag) string {
 	for _, f := range own {
 		fs := r.flagStyle(f.ValueType).Render(f.Name)
 		if f.ValueType != "" && f.ValueType != "bool" {
-			fs += "=" + r.styles.value.Render("<"+f.ValueType+">")
+			fs += f.Separator() + r.styles.value.Render("<"+f.ValueType+">")
 		}
 		strs = append(strs, fs)
 	}

@@ -56,8 +56,7 @@ func Build(root *models.Node) []Entry {
 			if f.Inherited {
 				continue
 			}
-			name := "--" + strings.TrimLeft(f.Name, "-")
-			out = append(out, Entry{Kind: KindFlag, Node: n, Name: name, Desc: f.Description})
+			out = append(out, Entry{Kind: KindFlag, Node: n, Name: f.Spelling(), Desc: f.Description})
 		}
 		for _, p := range n.Positionals {
 			out = append(out, Entry{Kind: KindPositional, Node: n, Name: p.Name, Desc: p.Description})

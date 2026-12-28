@@ -1,16 +1,60 @@
 // Package models defines the core data structures for CLI command hierarchies.
 package models
 
+import "strings"
+
 // Flag represents a CLI flag/option with its metadata.
 type Flag struct {
-	Name        string `json:"name" yaml:"name"`
-	ShortName   string `json:"short_name,omitempty" yaml:"short_name,omitempty"`
-	ValueType   string `json:"value_type,omitempty" yaml:"value_type,omitempty"` // string, bool, int, etc.
-	Description string `json:"description,omitempty" yaml:"description,omitempty"`
-	Required    bool   `json:"required,omitempty" yaml:"required,omitempty"`
+	Name      string `json:"name" yaml:"name"`
+	ShortName string `json:"short_name,omitempty" yaml:"short_name,omitempty"`
+	ValueType string `json:"value_type,omitempty" yaml:"value_type,omitempty"` // string, bool, int, etc.
+	// ValueSeparator joins the flag to its value when that is not the usual
+	// "=" or space: ":" (robocopy's /LEV:5) or only a space (tasklist's /FO CSV).
+	ValueSeparator string `json:"value_separator,omitempty" yaml:"value_separator,omitempty"`
+	Description    string `json:"description,omitempty" yaml:"description,omitempty"`
+	Required       bool   `json:"required,omitempty" yaml:"required,omitempty"`
 	// Inherited is set when this flag is also present on an ancestor node
 	// (e.g. Cobra global flags propagated to every subcommand).
 	Inherited bool `json:"inherited,omitempty" yaml:"inherited,omitempty"`
+}
+
+// Spelling is the flag as it is typed: its long form when it has one, with
+// dashes unless the CLI writes it another way (Windows' "/MIR").
+func (f Flag) Spelling() string {
+	name := f.Name
+	if name == "" {
+		name = f.ShortName
+	}
+	switch {
+	case strings.HasPrefix(name, "-"), strings.HasPrefix(name, "/"):
+		return name
+	case len(name) == 1:
+		return "-" + name
+	}
+	return "--" + name
+}
+
+// Is reports whether name, typed with or without its dashes or slash, is this
+// flag. Windows ignores the case of slash options; elsewhere case counts.
+func (f Flag) Is(name string) bool {
+	if long, ok := strings.CutPrefix(f.Name, "/"); ok {
+		return strings.EqualFold(strings.TrimLeft(name, "-/"), long)
+	}
+	want := strings.TrimLeft(name, "-")
+	return strings.TrimLeft(f.Name, "-") == want || (f.ShortName != "" && strings.TrimLeft(f.ShortName, "-") == want)
+}
+
+// WithValue is the flag with value v as one word of a command line.
+func (f Flag) WithValue(v string) string {
+	return f.Name + f.Separator() + v
+}
+
+// Separator is what joins the flag to its value: "=" unless the CLI differs.
+func (f Flag) Separator() string {
+	if f.ValueSeparator != "" {
+		return f.ValueSeparator
+	}
+	return "="
 }
 
 // Positional represents a positional argument in a CLI command.

@@ -110,7 +110,7 @@ func (m *Model) openValueModal(f *models.Flag, owner *models.Node) {
 	m.vm = valueInputModal{
 		active: true,
 		label:  f.Name + " <" + f.ValueType + ">",
-		prefix: f.Name + "=",
+		prefix: f.WithValue(""),
 		input:  vi,
 		owner:  owner,
 	}
@@ -336,7 +336,7 @@ func (m *Model) openFlagModal() {
 		entries = append(entries, flagEntry{
 			flag:   f,
 			global: false,
-			added:  addedSet[f.Name] || (f.ShortName != "" && addedSet["-"+f.ShortName]),
+			added:  addedSet[f.Name] || isSlashFlagActive(f, m.preview.Tokens()) || (f.ShortName != "" && addedSet["-"+f.ShortName]),
 		})
 	}
 
@@ -349,7 +349,7 @@ func (m *Model) openFlagModal() {
 			entries = append(entries, flagEntry{
 				flag:   f,
 				global: true,
-				added:  addedSet[f.Name] || (f.ShortName != "" && addedSet["-"+f.ShortName]),
+				added:  addedSet[f.Name] || isSlashFlagActive(f, m.preview.Tokens()) || (f.ShortName != "" && addedSet["-"+f.ShortName]),
 			})
 		}
 	}
@@ -417,9 +417,10 @@ func (m *Model) updateFlagValue(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c", "esc":
 	case "enter":
-		token := m.fm.entries[m.fm.awaitingIdx].flag.Name
+		flag := m.fm.entries[m.fm.awaitingIdx].flag
+		token := flag.Name
 		if val := strings.TrimSpace(m.fm.valueInput.Value()); val != "" {
-			token += "=" + val
+			token = flag.WithValue(val)
 		}
 		m.addPickedFlag(m.fm.awaitingIdx, token)
 	default:

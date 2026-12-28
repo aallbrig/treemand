@@ -232,6 +232,8 @@ Covered, by help-text family:
 - **Multi-call binaries**: `busybox`
 - **macOS**: `brew`, `xcrun`, `networksetup`, and the BSD tools `tar@bsd`, `ls@bsd`, `sed@bsd`,
   `find@bsd` (a name after `@` is a variant: the same tool's other help text)
+- **Windows**: `robocopy`, `xcopy`, `tasklist`, `ipconfig`, `netsh`, `powercfg`,
+  `schtasks`, `findstr`, `winget`, and PowerShell's `Get-Help -Full` output for `Get-ChildItem`
 
 CLIs this machine may not have (terraform, promtool, the clap, click, cleo, yargs, oclif and thor
 tools, Maven) come from the `cli-zoo` container (`test/cli-zoo/`): `task zoo:smoke` runs full discovery
