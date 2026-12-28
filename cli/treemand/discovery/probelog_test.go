@@ -20,7 +20,7 @@ func TestProbeLogRecordsEachOutcome(t *testing.T) {
 
 	_, _, _ = runCapped(ctx, sh, []string{"echo hi"}, nil, MaxHelpBytes)
 	_, _, _ = runCapped(ctx, sh, []string{"exit 3"}, nil, MaxHelpBytes)
-	tctx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	tctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 	_, _, _ = runCapped(tctx, sh, []string{"sleep 5"}, nil, MaxHelpBytes)
 	cancel()
 	cctx, cancel2 := context.WithCancel(ctx)
@@ -44,12 +44,12 @@ func TestProbeLogRecordsEachOutcome(t *testing.T) {
 				i, got[i].Args, got[i].Outcome, got[i].ExitCode, got[i].Truncated, w.outcome, w.exit, w.truncated)
 		}
 	}
-	// The 50ms deadline also covers the probe's setup (its temp HOME), which
+	// The 500ms deadline also covers the probe's setup (its temp HOME), which
 	// runs before the clock starts, so the measured run is a little shorter on
 	// a loaded host. Half the timeout still proves Duration measures the wait.
 	//nolint:gocritic // timing: a lower bound well under the timeout, however loaded the host
-	if got[2].Duration < 25*time.Millisecond {
-		t.Errorf("timed-out probe took %v, want at least half its 50ms timeout", got[2].Duration)
+	if got[2].Duration < 250*time.Millisecond {
+		t.Errorf("timed-out probe took %v, want at least half its 500ms timeout", got[2].Duration)
 	}
 }
 

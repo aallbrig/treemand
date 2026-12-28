@@ -86,8 +86,10 @@ jobs:
           go-version-file: cli/treemand/go.mod
           cache-dependency-path: cli/treemand/go.sum
 
+      # Starting a shell is slow on Windows, and the tests start thousands: in
+      # parallel they starve each other past treemand's own timeouts.
       - name: go test (unit, e2e and the corpus)
-        run: go test -count=1 ./cli/treemand/...
+        run: go test -count=1 -p 1 -parallel 2 ./cli/treemand/...
 
   gates:
     name: Task ci (all gates)
