@@ -72,8 +72,8 @@ Helpers live in `scripts/loop/`; call state as `python3 -I scripts/loop/state.py
    on the PR diff. Fix each finding, or waive it in the PR body with the reason.
    Re-verify after fixes.
 7. **Ship**: push the branch and open a PR (`## Summary` / `## Test plan` / `## Release note`
-   per **treemand-release-notes**, closes the issue), labelled `release:patch` (fix, polish) or `release:minor` (feature or
-   breaking change, pre-1.0); loop machinery and docs carry neither. Then
+   per **treemand-release-notes**, closes the issue), labelled `release:patch`, `release:minor` or
+   neither by that skill's bump rule. Then
    `task pr:merge -- <PR>`. Text follows the repo's CLAUDE.md.
 8. **Release**: hosts never tag. The merge starts the **Auto Release** workflow (tag,
    Release, production smoke test). Wait with `sh scripts/release/wait.sh <merge-sha>`:

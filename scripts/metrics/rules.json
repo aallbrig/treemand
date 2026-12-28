@@ -156,6 +156,12 @@
     "package_publish_failed":   {"budget": {"max": 0}, "ratchet": "lower"},
     "auto_release_failure_pct": {"ratchet": "lower", "min_delta": 5}
   },
+  "release-labels": {
+    "pulls_checked":           {"budget": {"min": 1}},
+    "patch_adds_surface":      {"budget": {"max": 0}, "ratchet": "lower"},
+    "patch_removes_surface":   {"budget": {"max": 0}, "ratchet": "lower"},
+    "unlabelled_adds_surface": {"budget": {"max": 0}, "ratchet": "lower"}
+  },
   "test-effectiveness": {
     "mutation_score.*":      {"ratchet": "higher", "min_delta": 5},
     "coverage_pct.*":        {"ratchet": "higher", "min_delta": 1, "host_bound": true},
