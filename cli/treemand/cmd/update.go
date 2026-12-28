@@ -50,7 +50,7 @@ func envOr(key, def string) string {
 
 func runUpdate(cmd *cobra.Command, _ []string) error {
 	if runtime.GOOS == "windows" {
-		return errUpdateOnWindows()
+		return errUpdateOnWindows(executable())
 	}
 	if _, ok := selfupdate.Newer(Version, Version); !ok {
 		return fmt.Errorf("this treemand is a development build (%s), not a release, so there is nothing to compare; install a release with: curl -fsSL https://treemand.dev/install.sh | sh", Version)
@@ -89,10 +89,10 @@ func runUpdate(cmd *cobra.Command, _ []string) error {
 	return installUpdate(ctx, cmd, src, latest, exe)
 }
 
-// errUpdateOnWindows names the installer command that replaces this treemand:
-// with --dir, because it may not be in the installer's default directory.
-func errUpdateOnWindows() error {
-	exe, err := executable()
+// errUpdateOnWindows names the installer command that replaces the treemand at
+// exe: with --dir, because it may not be in the installer's default directory.
+// It takes executable's results, err included.
+func errUpdateOnWindows(exe string, err error) error {
 	if err != nil {
 		return err
 	}
