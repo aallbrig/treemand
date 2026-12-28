@@ -10,8 +10,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 func TestNewer(t *testing.T) {
@@ -122,6 +125,12 @@ func TestVerifyChecksum(t *testing.T) {
 	}
 }
 
+// hasMode reports whether info has the permissions want. Windows has no Unix
+// permission bits, so there it always does.
+func hasMode(info os.FileInfo, want os.FileMode) bool {
+	return runtime.GOOS == "windows" || info.Mode().Perm() == want
+}
+
 func TestReplaceAndCheckWritable(t *testing.T) {
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "treemand")
@@ -136,7 +145,7 @@ func TestReplaceAndCheckWritable(t *testing.T) {
 	}
 	got, _ := os.ReadFile(exe)
 	info, _ := os.Stat(exe)
-	if string(got) != "new" || info.Mode().Perm() != 0o755 {
+	if string(got) != "new" || !hasMode(info, 0o755) {
 		t.Errorf("after Replace: %q, mode %v", got, info.Mode())
 	}
 	missing := filepath.Join(dir, "no-such-dir", "treemand")
@@ -249,7 +258,7 @@ func TestInstallRefusesMissingBundle(t *testing.T) {
 		"v0.2.0/checksums.txt":               []byte(sha256hex(archive) + "  treemand_linux_amd64.tar.gz\n"),
 	}
 	cosign := filepath.Join(t.TempDir(), "cosign")
-	if err := os.WriteFile(cosign, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+	if err := fakecli.Write(cosign, "exit 0\n"); err != nil {
 		t.Fatal(err)
 	}
 	in := Install{Source: release(t, files), Version: "v0.2.0", OS: "linux", Arch: "amd64",
@@ -283,7 +292,7 @@ func TestInstallSignature(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
 			cosign := filepath.Join(dir, "cosign")
-			if err := os.WriteFile(cosign, []byte(c.script), 0o755); err != nil {
+			if err := fakecli.Write(cosign, c.script); err != nil {
 				t.Fatal(err)
 			}
 			exe := filepath.Join(dir, "treemand")
@@ -351,7 +360,7 @@ func TestInstallRefreshesManPage(t *testing.T) {
 			if c.warn != "" && !strings.Contains(warn.String(), c.warn) {
 				t.Errorf("warning = %q, want %q", warn.String(), c.warn)
 			}
-			if info, err := os.Stat(man); err == nil && c.want == "PAGE" && info.Mode().Perm() != 0o644 {
+			if info, err := os.Stat(man); err == nil && c.want == "PAGE" && !hasMode(info, 0o644) {
 				t.Errorf("man page mode = %v", info.Mode())
 			}
 		})

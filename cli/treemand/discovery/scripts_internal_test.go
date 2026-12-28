@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -280,20 +281,23 @@ func TestScriptsDiscoverer_answersOnlyPlainRootNames(t *testing.T) {
 }
 
 func TestDefaultScriptDirs_followXDG(t *testing.T) {
-	t.Setenv("XDG_DATA_HOME", "/data/home")
-	t.Setenv("XDG_DATA_DIRS", "/one/share:relative:/two/share")
-	t.Setenv("XDG_CONFIG_HOME", "/cfg")
+	root := t.TempDir()
+	at := func(elem ...string) string { return filepath.Join(append([]string{root}, elem...)...) }
+	t.Setenv("XDG_DATA_HOME", at("data"))
+	t.Setenv("XDG_DATA_DIRS", strings.Join([]string{at("one"), "relative", at("two")}, string(os.PathListSeparator)))
+	t.Setenv("XDG_CONFIG_HOME", at("cfg"))
 	d := DefaultScriptDirs()
-	wantPrefix := []string{"/cfg/fish/completions", "/data/home/fish/vendor_completions.d", "/data/home/fish/completions", "/one/share/fish/vendor_completions.d"}
-	if !reflect.DeepEqual(d.Fish[:4], wantPrefix) {
+	wantPrefix := []string{at("cfg", "fish", "completions"), at("data", "fish", "vendor_completions.d"),
+		at("data", "fish", "completions"), at("one", "fish", "vendor_completions.d")}
+	if len(d.Fish) < 4 || !reflect.DeepEqual(d.Fish[:4], wantPrefix) {
 		t.Errorf("fish dirs = %v, want prefix %v", d.Fish, wantPrefix)
 	}
-	for _, dir := range append(append(d.Fish, d.Zsh...), d.Bash...) {
-		if strings.Contains(dir, "relative") {
+	for _, dir := range slices.Concat(d.Fish, d.Zsh, d.Bash) {
+		if strings.HasPrefix(dir, "relative") {
 			t.Errorf("relative XDG_DATA_DIRS entry searched: %s", dir)
 		}
 	}
-	if !strings.Contains(strings.Join(d.Zsh, " "), "/two/share/zsh/site-functions") {
+	if !slices.Contains(d.Zsh, at("two", "zsh", "site-functions")) {
 		t.Errorf("zsh dirs = %v", d.Zsh)
 	}
 }

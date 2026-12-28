@@ -5,6 +5,7 @@ github.com/aallbrig/treemand/cli/treemand/config	92
 github.com/aallbrig/treemand/cli/treemand/discovery	90
 github.com/aallbrig/treemand/cli/treemand/fuzzy	94
 github.com/aallbrig/treemand/cli/treemand/history	84
+github.com/aallbrig/treemand/cli/treemand/internal/fakecli	100
 github.com/aallbrig/treemand/cli/treemand/mcp	85
 github.com/aallbrig/treemand/cli/treemand/models	100
 github.com/aallbrig/treemand/cli/treemand/overrides	92

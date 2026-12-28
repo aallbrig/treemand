@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/aallbrig/treemand/cli/treemand/discovery"
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 const tmuxListCommands = `attach-session (attach) [-dErx] [-c working-directory] [-f flags] [-t target-session]
@@ -88,7 +89,7 @@ func TestHelpDiscoverer_listCommandsFallback(t *testing.T) {
 	// treemand ask for it.
 	man := "#!/bin/sh\nprintf 'NAME\\n       lc - a multiplexer\\n\\nCOMMANDS\\n       kill-server\\n               Kill the server and all sessions.\\n       list-commands [-F format]\\n               List the syntax of all commands.\\n'\n"
 	for name, body := range map[string]string{"lc": cli, "man": man} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+		if err := fakecli.Write(filepath.Join(dir, name), body); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -130,7 +131,7 @@ func TestHelpDiscoverer_neverSendsListCommandsToACLIThatDoesNotDocumentIt(t *tes
 		"printf 'Usage: plain [OPTION]... FILE...\\nUpdate the access times of each FILE.\\n\\n  -a   change only the access time\\n'\n"
 	man := "#!/bin/sh\nprintf 'NAME\\n       plain - change file timestamps\\n'\n"
 	for name, body := range map[string]string{"plain": cli, "man": man} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+		if err := fakecli.Write(filepath.Join(dir, name), body); err != nil {
 			t.Fatal(err)
 		}
 	}

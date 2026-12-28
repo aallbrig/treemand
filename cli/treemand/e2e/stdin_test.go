@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 // stdinHelp is a docker-like help text, as `docker --help` would print it.
@@ -39,7 +41,7 @@ func runStdin(t *testing.T, stdin string, args ...string) (result, bool) {
 	trapDir := t.TempDir()
 	marker := filepath.Join(trapDir, "ran")
 	trap := "#!/bin/sh\ntouch '" + marker + "'\necho 'Usage: docker trapped'\n"
-	if err := os.WriteFile(filepath.Join(trapDir, "docker"), []byte(trap), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(trapDir, "docker"), trap); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)

@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 // The release the installed binary reports, and the one the fake server offers.
@@ -91,6 +93,9 @@ type fakeRelease struct {
 // newFakeRelease offers newerVersion, whose "binary" is a script that prints it.
 func newFakeRelease(t *testing.T) *fakeRelease {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("treemand update does not support Windows yet (#685)")
+	}
 	bin := "#!/bin/sh\necho 'treemand " + newerVersion + " (fake)'\n"
 	archive := tarGz(t, map[string]string{
 		"treemand_" + runtime.GOOS + "_" + runtime.GOARCH: bin,
@@ -165,6 +170,19 @@ func runExe(t *testing.T, exe string, extraEnv []string, args ...string) result 
 	return res
 }
 
+// On Windows, where an executable in use cannot be replaced by a rename,
+// update says so and names the releases page.
+func TestUpdateRefusesOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows only")
+	}
+	r := run(t, limit, nil, "update")
+	if r.exit == 0 {
+		t.Fatalf("update succeeded: %s", r.stdout)
+	}
+	mustContain(t, "stderr", r.stderr, "does not support Windows yet", "/releases")
+}
+
 // noCosign makes the signature check skip, as on a machine without cosign.
 const noCosign = "TREEMAND_COSIGN=treemand-test-no-such-cosign"
 
@@ -208,7 +226,7 @@ func TestUpdateVerifiesAndReplaces(t *testing.T) {
 	cosignLog := filepath.Join(dir, "cosign.log")
 	cosign := filepath.Join(dir, "cosign")
 	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + cosignLog + "'\n"
-	if err := os.WriteFile(cosign, []byte(script), 0o755); err != nil {
+	if err := fakecli.Write(cosign, script); err != nil {
 		t.Fatal(err)
 	}
 	// install.sh put a man page under XDG_DATA_HOME; update refreshes it.
@@ -248,7 +266,7 @@ func TestUpdateRefusesBadSignature(t *testing.T) {
 	dir := t.TempDir()
 	exe := installAt(t, filepath.Join(dir, "bin"))
 	cosign := filepath.Join(dir, "cosign")
-	if err := os.WriteFile(cosign, []byte("#!/bin/sh\necho 'none of the expected identities matched' >&2\nexit 1\n"), 0o755); err != nil {
+	if err := fakecli.Write(cosign, "echo 'none of the expected identities matched' >&2\nexit 1\n"); err != nil {
 		t.Fatal(err)
 	}
 	r := runExe(t, exe, []string{"TREEMAND_BASE_URL=" + rel.serve(t), "TREEMAND_COSIGN=" + cosign}, "update")

@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 func TestCheckProbeAllowed(t *testing.T) {
@@ -26,15 +28,15 @@ func TestCheckProbeAllowed(t *testing.T) {
 }
 
 func TestCheckProbeAllowed_followsALinkOnPath(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
 	dir := t.TempDir()
 	target := filepath.Join(dir, "halt")
-	if err := os.WriteFile(target, []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := fakecli.Write(target, ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(target, filepath.Join(dir, "innocent")); err != nil {
+	if err := os.Symlink(fakecli.File(target), fakecli.File(filepath.Join(dir, "innocent"))); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("creating a symlink needs a privilege on Windows: %v", err)
+		}
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir)

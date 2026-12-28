@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 const limit = 30 * time.Second
@@ -456,7 +458,7 @@ func TestCacheIsInvalidatedWhenTheCLIChanges(t *testing.T) {
 	path := filepath.Join(fakeDir, "fakeupgrade")
 	script := func(extra string) {
 		body := "#!/bin/sh\ncase \"$1\" in\nalpha) printf 'Alpha thing\\n';;\n*) printf 'fakeupgrade does things\\n\\nAvailable Commands:\\n  alpha   Alpha thing\\n" + extra + "';;\nesac\n"
-		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+		if err := fakecli.Write(path, body); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -478,7 +480,7 @@ func TestCacheIsInvalidatedWhenTheCLIChanges(t *testing.T) {
 // man page, and every command, whose help is not its own, inherits them.
 func TestApt_commandsShowTheOptionsTheManPageDocuments(t *testing.T) {
 	manDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(manDir, "man"), []byte(fakeAptMan), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(manDir, "man"), fakeAptMan); err != nil {
 		t.Fatal(err)
 	}
 	path := "PATH=" + manDir + string(os.PathListSeparator) + fakeDir + string(os.PathListSeparator) + os.Getenv("PATH")

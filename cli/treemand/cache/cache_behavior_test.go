@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/aallbrig/treemand/cli/treemand/cache"
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -116,7 +117,7 @@ func TestListCLIs_distinctAndSorted(t *testing.T) {
 func fakeCLI(t *testing.T, name, script string) {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(dir, name), script); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -147,30 +148,30 @@ func TestBinaryFingerprint_tracksTheBinaryNotItsOutput(t *testing.T) {
 	bin := filepath.Join(dir, "tool")
 	write := func(body string) {
 		t.Helper()
-		if err := os.WriteFile(bin, []byte(body), 0o755); err != nil {
+		if err := fakecli.Write(bin, body); err != nil {
 			t.Fatal(err)
 		}
 	}
 	write("#!/bin/sh\necho one\n")
-	first := cache.BinaryFingerprint(bin)
+	first := cache.BinaryFingerprint(fakecli.File(bin))
 	if first == "" {
 		t.Fatal("no fingerprint for an existing file")
 	}
-	if again := cache.BinaryFingerprint(bin); again != first {
+	if again := cache.BinaryFingerprint(fakecli.File(bin)); again != first {
 		t.Errorf("fingerprint is not stable: %q then %q", first, again)
 	}
 
 	write("#!/bin/sh\necho a different and longer script\n")
-	if changed := cache.BinaryFingerprint(bin); changed == first {
+	if changed := cache.BinaryFingerprint(fakecli.File(bin)); changed == first {
 		t.Error("an upgraded binary (different size) must change the fingerprint")
 	}
 
-	same := cache.BinaryFingerprint(bin)
+	same := cache.BinaryFingerprint(fakecli.File(bin))
 	later := time.Now().Add(2 * time.Hour)
-	if err := os.Chtimes(bin, later, later); err != nil {
+	if err := os.Chtimes(fakecli.File(bin), later, later); err != nil {
 		t.Fatal(err)
 	}
-	if touched := cache.BinaryFingerprint(bin); touched == same {
+	if touched := cache.BinaryFingerprint(fakecli.File(bin)); touched == same {
 		t.Error("a rebuilt binary of the same size (new mtime) must change the fingerprint")
 	}
 
@@ -183,19 +184,19 @@ func TestBinaryFingerprint_followsSymlinkRetargets(t *testing.T) {
 	// Package managers often upgrade by repointing a "current" link.
 	dir := t.TempDir()
 	for _, name := range []string{"v1", "v2"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\necho "+name+"\n"), 0o755); err != nil {
+		if err := fakecli.Write(filepath.Join(dir, name), "echo "+name+"\n"); err != nil {
 			t.Fatal(err)
 		}
 	}
 	link := filepath.Join(dir, "current")
-	if err := os.Symlink(filepath.Join(dir, "v1"), link); err != nil {
+	if err := os.Symlink(fakecli.File(filepath.Join(dir, "v1")), link); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	before := cache.BinaryFingerprint(link)
 	if err := os.Remove(link); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(filepath.Join(dir, "v2"), link); err != nil {
+	if err := os.Symlink(fakecli.File(filepath.Join(dir, "v2")), link); err != nil {
 		t.Fatal(err)
 	}
 	if after := cache.BinaryFingerprint(link); after == before || after == "" {

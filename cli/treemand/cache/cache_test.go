@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/aallbrig/treemand/cli/treemand/cache"
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -329,7 +330,7 @@ func TestCLIVersion_aHangingVersionCommandTimesOut(t *testing.T) {
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "hangs")
 	// exec, so the kill reaches the sleeping process itself.
-	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexec sleep 60\n"), 0o755); err != nil {
+	if err := fakecli.Write(bin, "exec sleep 60\n"); err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()

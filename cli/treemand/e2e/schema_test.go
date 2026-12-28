@@ -13,6 +13,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 	"github.com/aallbrig/treemand/cli/treemand/models/schemacheck"
 )
@@ -67,7 +68,7 @@ func fixtureCLI(t *testing.T, fixture string) (name, dir string) {
 	}
 	dir = t.TempDir()
 	script := "#!/bin/sh\ncase \"$*\" in\n--help|-h|help|-help) cat '" + abs + "';;\n*) echo \"unknown command: $*\" >&2; exit 1;;\nesac\n"
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(dir, name), script); err != nil {
 		t.Fatal(err)
 	}
 	return name, dir

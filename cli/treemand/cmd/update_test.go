@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -17,6 +18,9 @@ import (
 // cases below stop before it, so the test binary is never replaced.
 func updateWith(t *testing.T, version, latest string, args ...string) (string, error) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("treemand update does not support Windows yet (#685)")
+	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/latest.txt" {
 			t.Errorf("unexpected download of %s", r.URL.Path)

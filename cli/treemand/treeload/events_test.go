@@ -3,14 +3,13 @@ package treeload_test
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"testing"
 	"time"
 
 	"github.com/aallbrig/treemand/cli/treemand/discovery"
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 	"github.com/aallbrig/treemand/cli/treemand/treeload"
 )
@@ -86,13 +85,10 @@ func TestLoadEvents_aFailedDiscoveryFinishesWithTheReason(t *testing.T) {
 }
 
 func TestLoadEvents_aMissSaysTheBinaryChanged(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the fake CLI is a shell script")
-	}
 	bin := filepath.Join(t.TempDir(), "changing")
 	write := func(body string) {
 		t.Helper()
-		if err := os.WriteFile(bin, []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+		if err := fakecli.Write(bin, body); err != nil {
 			t.Fatal(err)
 		}
 	}

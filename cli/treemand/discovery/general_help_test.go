@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/aallbrig/treemand/cli/treemand/discovery"
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -73,7 +74,7 @@ func writeAptLike(t *testing.T) {
 		"esac\n"
 	manScript := "#!/bin/sh\n[ \"$1\" = aptlike ] || exit 16\ncat '" + filepath.Join(dir, "man.txt") + "'\n"
 	for name, body := range map[string]string{"aptlike": cli, "man": manScript} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+		if err := fakecli.Write(filepath.Join(dir, name), body); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -125,7 +126,7 @@ func TestHelpDiscoverer_rootOptionsOnlyWhenUsageTakesThemWithAnyCommand(t *testi
 		"run) printf 'Usage: own run NAME\\n\\nRun a thing.\\n';;\n" +
 		"*) printf 'Usage: own [-q]\\n       own run NAME\\n\\nOptions:\\n  -q   quiet\\n\\nCommands:\\n  run    - Run a thing\\n';;\n" +
 		"esac\n"
-	if err := os.WriteFile(filepath.Join(dir, "own"), []byte(cli), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(dir, "own"), cli); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -167,7 +168,7 @@ func TestHelpDiscoverer_listedRootOptionsAreNotPushedDown(t *testing.T) {
 		"run) printf 'Usage: listed run NAME\\n\\nRun a thing.\\n';;\n" +
 		"*) printf 'Usage: listed [OPTIONS] COMMAND\\n\\nOptions:\\n  -q   quiet\\n\\nCommands:\\n  run    - Run a thing\\n';;\n" +
 		"esac\n"
-	if err := os.WriteFile(filepath.Join(dir, "listed"), []byte(cli), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(dir, "listed"), cli); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))

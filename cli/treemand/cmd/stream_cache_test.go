@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 // fakeTool writes a cobra-style CLI that logs its invocations and puts it
@@ -24,7 +26,7 @@ alpha|beta) printf '%s things\n\nUsage:\n  streamtool %s [flags]\n\nFlags:\n  -h
 *) printf 'streamtool\n\nUsage:\n  streamtool [command]\n\nAvailable Commands:\n  alpha       first\n  beta        second\n\nFlags:\n  -h, --help   help\n';;
 esac
 `
-	if err := os.WriteFile(filepath.Join(dir, "streamtool"), []byte(script), 0o755); err != nil {
+	if err := fakecli.Write(filepath.Join(dir, "streamtool"), script); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
