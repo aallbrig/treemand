@@ -133,28 +133,53 @@ https://github.com/aallbrig/treemand/releases/download for older releases).
     # reload the environment, so new terminals see the change without signing out.
     $throwaway = 'treemand-install-' + [Guid]::NewGuid().ToString('N')
     [Environment]::SetEnvironmentVariable($throwaway, '1', 'User')
-    [Environment]::SetEnvironmentVariable($throwaway, $null, 'User')
+    [Environment]::SetEnvironmentVariable($throwaway, [NullString]::Value, 'User')
   }
   # Drop only our entry, keeping the others exactly as they are.
   function Remove-PathEntry([string] $PathValue, [string] $Directory) {
     @($PathValue -split ';' | Where-Object { -not ($_ -and (Test-SameDir $_ $Directory)) }) -join ';'
   }
 
+  # Files an install moved aside or did not finish. Matched exactly: Windows wildcards
+  # such as .treemand.* also match the .treemand config directory.
+  function Get-Leftover {
+    if (-not (Test-Path -LiteralPath $dir)) { return }
+    Get-ChildItem -LiteralPath $dir -Force |
+      Where-Object { -not $_.PSIsContainer -and $_.Name -match '^\.treemand\.[0-9a-f]{32}\.(new|old)$' }
+  }
+  function Test-NothingIn([string] $Directory) {
+    -not (Test-Path -LiteralPath $Directory) -or @(Get-ChildItem -LiteralPath $Directory -Force).Count -eq 0
+  }
+
   if ($uninstall) {
     if ($dryRun) { Write-Host "would remove    $exe"; return }
-    if (-not (Test-Path -LiteralPath $exe)) { throw "treemand is not installed in $dir (pass --dir if it is elsewhere)" }
-    try { Remove-Item -LiteralPath $exe -Force }
-    catch { throw "could not remove $exe (is treemand still running?): $($_.Exception.Message)" }
-    Write-Host "removed $exe"
-    Get-ChildItem -LiteralPath $dir -Filter '.treemand.*' -Force | Remove-Item -Force -ErrorAction SilentlyContinue
-    if (@(Get-ChildItem -LiteralPath $dir -Force).Count -eq 0) {
-      Remove-Item -LiteralPath $dir -Force
-      $userPath = Get-UserPath
-      if (Test-OnPath $userPath $dir) {
+    $found = Test-Path -LiteralPath $exe
+    $userPath = Get-UserPath
+    $onPath = Test-OnPath $userPath $dir
+    # Leftovers or a stale PATH entry alone are worth finishing an earlier uninstall for.
+    if (-not $found -and -not (Get-Leftover) -and -not ($onPath -and (Test-NothingIn $dir))) {
+      throw "treemand is not installed in $dir (pass --dir if it is elsewhere)"
+    }
+    if ($found) {
+      try { Remove-Item -LiteralPath $exe -Force }
+      catch { throw "could not remove $exe (is treemand still running?): $($_.Exception.Message)" }
+      Write-Host "removed $exe"
+    }
+    Get-Leftover | Remove-Item -Force -ErrorAction SilentlyContinue
+    if (Get-Leftover) {
+      Write-Note "an older treemand is still running from $dir; close it and run --uninstall again to finish"
+      return
+    }
+    if (Test-NothingIn $dir) {
+      if ($onPath) {
         Set-UserPath (Remove-PathEntry $userPath $dir)
         Write-Host "removed $dir from your PATH"
       }
       $env:Path = Remove-PathEntry $env:Path $dir
+      if (Test-Path -LiteralPath $dir) {
+        try { Remove-Item -LiteralPath $dir -Force }
+        catch { Write-Note "could not remove the empty folder $dir (is a terminal open in it?)" }
+      }
     }
     return
   }
@@ -260,7 +285,7 @@ https://github.com/aallbrig/treemand/releases/download for older releases).
     $old = Join-Path $dir ".treemand.$stamp.old"
     try {
       New-Item -ItemType Directory -Path $dir -Force | Out-Null
-      Get-ChildItem -LiteralPath $dir -Filter '.treemand.*' -Force | Remove-Item -Force -ErrorAction SilentlyContinue
+      Get-Leftover | Remove-Item -Force -ErrorAction SilentlyContinue
       Copy-Item -LiteralPath $new -Destination $staged
       if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe -Destination $old }
       try { Move-Item -LiteralPath $staged -Destination $exe }
@@ -281,8 +306,10 @@ https://github.com/aallbrig/treemand/releases/download for older releases).
   if (-not $editPath) {
     if (-not (Test-OnPath $env:Path $dir)) { Write-Note "$dir is not on your PATH (--no-path)" }
   } else {
+    # Judge by the saved PATHs: this session's own may differ from what new terminals get.
     $userPath = Get-UserPath
-    if (-not (Test-OnPath $env:Path $dir) -and -not (Test-OnPath $userPath $dir)) {
+    $machinePath = [string] [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    if (-not (Test-OnPath $userPath $dir) -and -not (Test-OnPath $machinePath $dir)) {
       Set-UserPath ((@($userPath.TrimEnd(';'), $dir) | Where-Object { $_ }) -join ';')
       Write-Host "added $dir to your PATH (terminals that are already open need a restart)"
     }
@@ -290,4 +317,8 @@ https://github.com/aallbrig/treemand/releases/download for older releases).
     if (-not (Test-OnPath $env:Path $dir)) { $env:Path = $env:Path.TrimEnd(';') + ";$dir" }
   }
   & $exe version
+  $first = @(Get-Command treemand -CommandType Application -ErrorAction SilentlyContinue)
+  if ($first.Count -gt 0 -and -not (Test-SameDir (Split-Path -Parent $first[0].Path) $dir)) {
+    Write-Note "another treemand comes first on your PATH: $($first[0].Path). Delete it, or install over it with --dir"
+  }
 } @args

@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -215,6 +216,21 @@ func (in *installer) userPath(t *testing.T) string {
 	return value
 }
 
+// throwawayVars are the installer's broadcast variables still in the real user environment.
+func throwawayVars(t *testing.T) []string {
+	t.Helper()
+	k, err := registry.OpenKey(registry.CURRENT_USER, "Environment", registry.QUERY_VALUE)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	names, err := k.ReadValueNames(-1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return slices.DeleteFunc(names, func(n string) bool { return !strings.HasPrefix(n, "treemand-install-") })
+}
+
 func (in *installer) mustLeaveNoStrays(t *testing.T) {
 	t.Helper()
 	if strays, _ := filepath.Glob(filepath.Join(in.dir(), ".treemand*")); len(strays) != 0 {
@@ -248,6 +264,9 @@ func TestInstallPS1OneLinerAndUninstall(t *testing.T) {
 		mustContain(t, "stdout", r.stdout, "removed "+in.exe(), "from your PATH")
 		if _, err := os.Stat(in.dir()); !os.IsNotExist(err) {
 			t.Errorf("--uninstall left %s (%v)", in.dir(), err)
+		}
+		if vars := throwawayVars(t); len(vars) != 0 {
+			t.Errorf("variables left in the user environment: %v", vars)
 		}
 		if got := in.userPath(t); got != before {
 			t.Errorf("PATH after --uninstall = %q, want %q", got, before)
@@ -315,6 +334,64 @@ func TestInstallPS1ReplacesARunningTreemand(t *testing.T) {
 		_ = running.Wait()
 		in.mustRun(t, "")
 		in.mustLeaveNoStrays(t)
+	})
+}
+
+// Uninstalling while an upgraded-away treemand still runs says so, and a second
+// --uninstall finishes the job.
+func TestInstallPS1UninstallResumes(t *testing.T) {
+	eachShell(t, func(t *testing.T, in *installer) {
+		in.mustRun(t, "")
+		running := exec.Command(in.exe(), "mcp")
+		stdin, err := running.StdinPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := running.Start(); err != nil {
+			t.Fatal(err)
+		}
+		in.mustRun(t, "")
+		r := in.mustRun(t, "--uninstall")
+		mustContain(t, "stdout", r.stdout, "removed "+in.exe(), "still running")
+		_ = stdin.Close()
+		_ = running.Wait()
+		in.mustRun(t, "--uninstall")
+		if _, err := os.Stat(in.dir()); !os.IsNotExist(err) {
+			t.Errorf("--uninstall left %s (%v)", in.dir(), err)
+		}
+		if got := in.userPath(t); got != "" {
+			t.Errorf("PATH after --uninstall = %q", got)
+		}
+	})
+}
+
+// PATH is judged by what is saved, not by this session; another treemand that
+// comes first is reported; and a .treemand config directory beside the binary
+// is not mistaken for a leftover.
+func TestInstallPS1ExistingSetups(t *testing.T) {
+	eachShell(t, func(t *testing.T, in *installer) {
+		old := t.TempDir()
+		data, err := os.ReadFile(versionedTreemand(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(old, "treemand.exe"), data, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		config := filepath.Join(in.dir(), ".treemand")
+		if err := os.MkdirAll(config, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		in.extraEnv = []string{"PATH=" + strings.Join([]string{old, in.dir(), os.Getenv("PATH")}, ";")}
+		r := in.mustRun(t, "")
+		mustContain(t, "stdout", r.stdout, "another treemand comes first on your PATH: "+filepath.Join(old, "treemand.exe"))
+		if got := in.userPath(t); got != in.dir() {
+			t.Errorf("PATH = %q, want %q saved although the session has it", got, in.dir())
+		}
+		in.mustRun(t, "--uninstall")
+		if _, err := os.Stat(config); err != nil {
+			t.Errorf("the config directory is gone: %v", err)
+		}
 	})
 }
 

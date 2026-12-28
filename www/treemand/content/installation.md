@@ -34,7 +34,7 @@ curl -fsSL https://treemand.dev/install.sh | sh -s -- --dry-run
 
 [`install.ps1`](https://treemand.dev/install.ps1) makes the same checks and takes the same options, except `--system` and `--no-man`. To pass one, run the script like this:
 
-```powershell
+```text
 # a specific release
 & ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --version v0.31.0
 
@@ -130,6 +130,6 @@ Run `treemand update` to replace a script install with the latest release, check
 
 On Windows, run the install script again to update. To uninstall, which also takes its folder off your `PATH`:
 
-```powershell
+```text
 & ([scriptblock]::Create((irm https://treemand.dev/install.ps1))) --uninstall
 ```

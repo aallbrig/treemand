@@ -299,7 +299,7 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .card .links a { font-weight: 600; display: inline-block; padding: .4rem 0; }
 .tui-demo, .closing { max-width: 860px; margin-left: auto !important; margin-right: auto !important; text-align: center; }
 .tui-demo p, .closing p { color: var(--muted); }
-.closing pre { text-align: left; display: inline-block; min-width: min(100%, 28rem); }
+.closing pre { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } a.card:hover { transform: none; } }
 
 @media (max-width: 960px) {

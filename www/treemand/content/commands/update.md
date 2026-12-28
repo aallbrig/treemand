@@ -48,6 +48,6 @@ manager. `treemand update` leaves it alone and prints the command to use instead
   `go install` at a commit) is not a release, so update refuses rather than overwrite it; install a
   release with the one-line installer.
 - **Windows** is not supported yet: run the [PowerShell installer](../../installation/#windows-install-script-powershell)
-  again instead. It replaces treemand with the latest release, checked the same way.
+  again instead. `treemand update` prints the exact command for the folder this treemand is in.
 
 `TREEMAND_BASE_URL` points update at another release mirror, as it does for `install.sh`.

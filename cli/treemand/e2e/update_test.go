@@ -180,7 +180,7 @@ func TestUpdateRefusesOnWindows(t *testing.T) {
 	if r.exit == 0 {
 		t.Fatalf("update succeeded: %s", r.stdout)
 	}
-	mustContain(t, "stderr", r.stderr, "does not support Windows yet", "irm https://treemand.dev/install.ps1 | iex")
+	mustContain(t, "stderr", r.stderr, "does not support Windows yet", "irm https://treemand.dev/install.ps1", "--dir '")
 }
 
 // noCosign makes the signature check skip, as on a machine without cosign.
