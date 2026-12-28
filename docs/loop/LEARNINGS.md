@@ -159,3 +159,5 @@ Run `task ci`'s parts side by side only without `test-race`: at a load of 30 the
 ### Cycle 159 - 2026-12-28 - merged, no release - #424
 To audit code across history, compare counts of names before and after each merge, not diff lines: moves and rewording then cancel out. Run the audit over the whole history before trusting it; that exposed a helper registering the root command's flags twice, which the fixture did not have. An audit must also agree with the loop's own automation: `rollback.sh` always labels `release:patch`, whatever it takes back.
 `task ci:gates` runs in about two and a half minutes as four parallel groups with `site:audit` alone in one. In both such runs, and in no other, `autostart_test.sh` failed its six uninstall checks; two copies of `dev:test` at once passed, so the cause is still unknown.
+### Cycle 160 - 2026-12-28 - merged, no release - #570
+Check production and `git log -S` before planning an old issue: the emoji had left the Try heading a week earlier, and only the check that keeps it out was missing. macOS `grep -E` with emoji alternatives printed nothing here even where the README had one; search for emoji with Python instead.
