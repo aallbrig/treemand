@@ -3,28 +3,31 @@ package discovery
 import (
 	"context"
 	"os/exec"
-	"runtime"
+	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/aallbrig/treemand/cli/treemand/internal/fakecli"
 )
 
 func TestProbeLogRecordsEachOutcome(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("uses /bin/sh")
+	sh := filepath.Join(t.TempDir(), "evalcli")
+	if err := fakecli.Write(sh, `eval "$1"`+"\n"); err != nil {
+		t.Fatal(err)
 	}
 	var log ProbeLog
 	ctx := WithProbeLog(context.Background(), &log)
 
-	_, _, _ = runCapped(ctx, "/bin/sh", []string{"-c", "echo hi"}, nil, MaxHelpBytes)
-	_, _, _ = runCapped(ctx, "/bin/sh", []string{"-c", "exit 3"}, nil, MaxHelpBytes)
+	_, _, _ = runCapped(ctx, sh, []string{"echo hi"}, nil, MaxHelpBytes)
+	_, _, _ = runCapped(ctx, sh, []string{"exit 3"}, nil, MaxHelpBytes)
 	tctx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
-	_, _, _ = runCapped(tctx, "/bin/sh", []string{"-c", "sleep 5"}, nil, MaxHelpBytes)
+	_, _, _ = runCapped(tctx, sh, []string{"sleep 5"}, nil, MaxHelpBytes)
 	cancel()
 	cctx, cancel2 := context.WithCancel(ctx)
 	cancel2()
-	_, _, _ = runCapped(cctx, "/bin/sh", []string{"-c", "true"}, nil, MaxHelpBytes)
+	_, _, _ = runCapped(cctx, sh, []string{"true"}, nil, MaxHelpBytes)
 	_, _, _ = runCapped(ctx, "/no/such/binary", nil, nil, MaxHelpBytes)
-	_, _, _ = runCapped(ctx, "/bin/sh", []string{"-c", "yes"}, nil, 1024)
+	_, _, _ = runCapped(ctx, sh, []string{"yes"}, nil, 1024)
 
 	got := log.Records()
 	want := []struct {

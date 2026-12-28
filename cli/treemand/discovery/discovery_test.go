@@ -495,7 +495,7 @@ func TestHelpDiscoverer_oneHelpInvocationPerNode(t *testing.T) {
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, "calls.log")
 	script := "#!/bin/sh\n" +
-		"echo \"$@\" >> " + logPath + "\n" +
+		"echo \"$@\" >> '" + logPath + "'\n" +
 		"case \"$1\" in\n" +
 		"alpha|bravo|charlie) printf '%s help\\n\\nOptions:\\n  --x   an option\\n' \"$1\"; exit 0;;\n" +
 		"esac\n" +
@@ -550,8 +550,8 @@ func TestHelpDiscoverer_capsConcurrentProcesses(t *testing.T) {
 		// Only --help does the measured work. A hedged -h that loses the race
 		// is killed, and must not leave a marker behind that inflates the count.
 		"k*) [ \"$2\" = --help ] || { echo 'error: use --help' >&2; exit 2; }; " +
-		"touch " + runDir + "/$$; sleep 0.3; n=$(ls " + runDir + " | wc -l); " +
-		"echo $n >> " + maxFile + "; rm " + runDir + "/$$; printf 'leaf help\\n\\nOptions:\\n  --x   an option\\n'; exit 0;;\n" +
+		"touch '" + runDir + "'/$$; sleep 0.3; n=$(ls '" + runDir + "' | wc -l); " +
+		"echo $n >> '" + maxFile + "'; rm '" + runDir + "'/$$; printf 'leaf help\\n\\nOptions:\\n  --x   an option\\n'; exit 0;;\n" +
 		"esac\n" +
 		"printf 'root help\\n\\nCommands:\\n" + listing + "'\n"
 	if err := fakecli.Write(filepath.Join(dir, "tool"), script); err != nil {
