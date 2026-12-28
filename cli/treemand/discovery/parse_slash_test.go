@@ -72,8 +72,10 @@ SYNOPSIS
     from somewhere.
 
 SYNTAX
-    Get-Thing [[-Name] <System.String[]>] -Id <int> [-Force]
+    Get-Thing [[-Name] <System.String[]>] -Id <int> [-Kind {Alias | Code}] [-Force]
     [<CommonParameters>]
+
+    Get-Thing [-Quiet] [<CommonParameters>]
 
 PARAMETERS
     -Id <int>
@@ -84,12 +86,19 @@ PARAMETERS
 
     -Force [<System.Management.Automation.SwitchParameter>]
         Skips the -Name check.
+
+    -Bare <int>
+
+        Required?                    false
 `
 	got := discovery.ParseHelpOutputFor(help, "Get-Thing")
 	want := []models.Flag{
 		{Name: "-Id", ValueType: "int", ValueSeparator: " ", Description: "The thing's number. More of it."},
 		{Name: "-Force", ValueType: "bool", Description: "Skips the -Name check."},
+		{Name: "-Bare", ValueType: "int", ValueSeparator: " "},
 		{Name: "-Name", ValueType: "String[]", ValueSeparator: " "},
+		{Name: "-Kind", ValueType: "Alias|Code", ValueSeparator: " "},
+		{Name: "-Quiet", ValueType: "bool"},
 	}
 	if !slices.Equal(got.Flags, want) {
 		t.Errorf("flags =\n%+v\nwant\n%+v", got.Flags, want)

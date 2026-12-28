@@ -14,8 +14,10 @@ import (
 var (
 	getHelpSectionRe = regexp.MustCompile(`^[A-Z][A-Z ]+$`)
 	// getHelpParamRe is a parameter in SYNTAX or PARAMETERS: "[-Module]",
-	// "[[-Name] <string[]>]", "-Id <System.Int32[]>".
-	getHelpParamRe = regexp.MustCompile(`(-[A-Za-z][A-Za-z0-9]*)\]?(?: \[?<([^>]+)>)?`)
+	// "[[-Name] <string[]>]", "-Id <System.Int32[]>", "-Name [<String>]",
+	// "-Type {Alias | Code}". Only a name in brackets of its own ("[-Name] <")
+	// has its value after the bracket; "[-Module] <CommonParameters>" does not.
+	getHelpParamRe = regexp.MustCompile(`(?:(\[\[)-|-)([A-Za-z][A-Za-z0-9]*)(\])?(?: \[?(?:<([^>]+)>|\{([^}]+)\}))?`)
 	// getHelpEntryRe is a line that opens an entry of PARAMETERS.
 	getHelpEntryRe  = regexp.MustCompile(`^\s{1,4}-[A-Za-z]`)
 	dotNetNamespace = regexp.MustCompile(`(?:[A-Za-z_][A-Za-z0-9_]*\.)+`)
@@ -32,12 +34,16 @@ func parseGetHelp(text string) (r ParsedHelp, ok bool) {
 	r.DocsURL, _, _ = strings.Cut(urlRe.FindString(text), "?")
 	seen := map[string]bool{}
 	add := func(m []string, desc string) {
-		if seen[m[1]] {
+		name, value := "-"+m[2], dotNetNamespace.ReplaceAllString(m[4], "")+strings.ReplaceAll(m[5], " ", "")
+		if m[3] != "" && m[1] == "" {
+			value = "" // what follows a closed "[-Module]" is the next parameter
+		}
+		if seen[name] {
 			return
 		}
-		seen[m[1]] = true
-		f := models.Flag{Name: m[1], ValueType: dotNetNamespace.ReplaceAllString(m[2], ""), ValueSeparator: " ", Description: desc}
-		if f.ValueType == "" || f.ValueType == "SwitchParameter" {
+		seen[name] = true
+		f := models.Flag{Name: name, ValueType: value, ValueSeparator: " ", Description: desc}
+		if value == "" || value == "SwitchParameter" {
 			f.ValueType, f.ValueSeparator = "bool", ""
 		}
 		r.Flags = append(r.Flags, f)
@@ -93,6 +99,9 @@ func getHelpSections(text string) map[string][]string {
 func firstParagraph(lines []string) string {
 	var words []string
 	for _, l := range lines {
+		if strings.HasPrefix(strings.TrimSpace(l), "Required?") {
+			break // the attribute table: the parameter has no description
+		}
 		if strings.TrimSpace(l) == "" {
 			if len(words) > 0 {
 				break

@@ -239,10 +239,10 @@ func (s *Server) assembleTool(ctx context.Context, args json.RawMessage) *toolRe
 			return toolError("flag name %q is empty", f.Name)
 		}
 		known, ok := findFlag(chain, f.Name)
-		flag := spell(known)
+		flag := known.Spelling()
 		if !ok {
 			// Help text can miss flags, so an unknown flag is kept and flagged.
-			flag = spell(models.Flag{Name: f.Name})
+			flag = models.Flag{Name: f.Name}.Spelling()
 			warnings = append(warnings, fmt.Sprintf("%s is not in the help of %q (known flags: %s)", flag, chain[len(chain)-1].FullCommand(), flagNames(chain)))
 		}
 		switch {
@@ -288,34 +288,17 @@ func (s *Server) walkPath(ctx context.Context, cli string, root *models.Node, pa
 // findFlag looks name up on the last node of chain, then its ancestors, and
 // returns it.
 func findFlag(chain []*models.Node, name string) (models.Flag, bool) {
-	want := strings.TrimLeft(name, "-")
-	if want == "" {
+	if strings.TrimLeft(name, "-") == "" {
 		return models.Flag{}, false
 	}
 	for i := len(chain) - 1; i >= 0; i-- {
 		for _, f := range chain[i].Flags {
-			if strings.TrimLeft(f.Name, "-") == want || (f.ShortName != "" && strings.TrimLeft(f.ShortName, "-") == want) {
+			if f.Is(name) {
 				return f, true
 			}
 		}
 	}
 	return models.Flag{}, false
-}
-
-// spell is how a flag is written on the command line (the long form when
-// there is one).
-func spell(f models.Flag) string {
-	name := f.Name
-	if name == "" {
-		name = f.ShortName
-	}
-	if strings.HasPrefix(name, "-") || strings.HasPrefix(name, "/") {
-		return name
-	}
-	if len(name) == 1 {
-		return "-" + name
-	}
-	return "--" + name
 }
 
 func childNames(n *models.Node) string {
@@ -336,7 +319,7 @@ func flagNames(chain []*models.Node) string {
 	var names []string
 	for i := len(chain) - 1; i >= 0; i-- {
 		for _, f := range chain[i].Flags {
-			if s := spell(f); !seen[s] {
+			if s := f.Spelling(); !seen[s] {
 				seen[s] = true
 				names = append(names, s)
 			}

@@ -328,7 +328,7 @@ func TestAssemble_spellsWindowsOptionsAsTheirCLIDoes(t *testing.T) {
 	}
 	res := exchange(t, s, call(1, "assemble", map[string]any{
 		"cli": "robocopy", "args": []string{"src", "dst"},
-		"flags": []map[string]any{{"name": "/MIR"}, {"name": "/LEV", "value": "2"}, {"name": "/XF", "value": "a.txt"}},
+		"flags": []map[string]any{{"name": "/MIR"}, {"name": "lev", "value": "2"}, {"name": "/XF", "value": "a.txt"}},
 	}))
 	text, isErr := toolText(t, res[0])
 	var out Assembled

@@ -32,6 +32,9 @@ func TestStdin_readsWindowsHelpTexts(t *testing.T) {
 		if root.Description != c.desc {
 			t.Errorf("%s: description = %q, want %q", c.cli, root.Description, c.desc)
 		}
+		if text, _ := runStdin(t, "  /LEV:n   Levels.\n  /?       Help.\n", "--stdin", "--no-color", c.cli); !strings.Contains(text.stdout, "/LEV:<n>") {
+			t.Errorf("the tree spells /LEV:n another way:\n%s", text.stdout)
+		}
 		for _, f := range c.flags {
 			if !root.hasFlag(f) {
 				t.Errorf("%s: flag %s missing", c.cli, f)
