@@ -48,7 +48,7 @@ func TestKeyOverlayGolden(t *testing.T) {
 // The frame is exactly the terminal's size, so no row is lost, and the last
 // row can be reached.
 func TestKeyOverlayFitsTheTerminal(t *testing.T) {
-	for _, size := range [][2]int{{60, 20}, {79, 24}, {80, 24}, {100, 30}, {120, 40}} {
+	for _, size := range [][2]int{{40, 15}, {50, 20}, {60, 20}, {79, 24}, {80, 24}, {100, 30}, {120, 40}} {
 		for _, keys := range [][]string{nil, {"pgdown", "pgdown", "pgdown", "pgdown", "pgdown", "pgdown"}} {
 			frame := overlayFrame(size[0], size[1], keys...)
 			lines := strings.Split(frame, "\n")

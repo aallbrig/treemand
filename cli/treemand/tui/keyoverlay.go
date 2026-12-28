@@ -142,9 +142,14 @@ func (m *Model) renderKeybindModal() string {
 		lines = lines[m.kb.offset : m.kb.offset+visible]
 	}
 
+	hint := "↑↓/jk scroll · Esc close"
+	if lipgloss.Width(title+"  "+hint) > boxW-frame {
+		hint = "Esc close" // a second title row would push the frame off screen
+	}
+
 	blue := palette.Color("#5EA4F5")
 	content := lipgloss.NewStyle().Bold(true).Foreground(blue).Render(title) + "  " +
-		palette.Faded("").Render("↑↓/jk scroll · Esc close") + "\n\n" +
+		palette.Faded("").Render(hint) + "\n\n" +
 		strings.Join(lines, "\n")
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
