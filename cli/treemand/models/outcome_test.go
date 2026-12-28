@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -59,5 +60,12 @@ func TestOutcomeOf(t *testing.T) {
 				t.Error("ForOutput must label the copy and leave the tree alone")
 			}
 		})
+	}
+}
+
+func TestFailedOutcome(t *testing.T) {
+	o := models.FailedOutcome("x", errors.New("help for x timed out"))
+	if o.Status != models.StatusFailed || o.Unread[0].Command != "x" || o.Summary() != "discovery failed: help for x timed out" {
+		t.Errorf("FailedOutcome = %+v (%q)", o, o.Summary())
 	}
 }

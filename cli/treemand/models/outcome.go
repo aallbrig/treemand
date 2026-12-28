@@ -64,10 +64,7 @@ func FailedOutcome(cli string, err error) Outcome {
 func (o Outcome) Summary() string {
 	switch o.Status {
 	case StatusFailed:
-		if len(o.Unread) > 0 {
-			return "discovery failed: " + o.Unread[0].Reason
-		}
-		return "discovery failed"
+		return "discovery failed: " + o.Unread[0].Reason // the root's
 	case StatusPartial:
 		if len(o.Unread) == 1 {
 			return "partial tree: 1 command could not be read"
