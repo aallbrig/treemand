@@ -118,6 +118,10 @@
           "type": "string",
           "description": "The value the flag takes: \"bool\" for none, otherwise a type or placeholder such as \"string\", \"int\" or \"FILE\"."
         },
+        "value_separator": {
+          "type": "string",
+          "description": "What joins the flag to its value when that is not the usual \"=\" or space: \":\" (robocopy's /LEV:5) or only a space (tasklist's /FO CSV)."
+        },
         "description": {
           "type": "string",
           "description": "The flag's help text."

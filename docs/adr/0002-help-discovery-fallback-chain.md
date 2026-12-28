@@ -179,3 +179,42 @@ fork to discovery and cannot trigger side effects.
 - Marker tests: `TestParseFishScript_clapNestedSubcommands`,
   `TestParseFishScript_skipsWhatItCannotPlace`, and the e2e
   `TestScripts_completionScriptFillsWhatHelpMisses`.
+
+## Addendum 2026-12-28: `/?` on Windows
+
+Windows' own command-line tools document `/?`. Asked for help every way on a
+Windows Server 2025 machine (#423), most of them answered only that: `xcopy`,
+`tasklist`, `schtasks`, `where`, `findstr`, `icacls`, `takeown` and others
+refuse `--help`, `-h` and `help`. Some act on what they do not refuse:
+
+| Command | What it does |
+|---|---|
+| `attrib -h` | clears the hidden attribute of the files in the current directory |
+| `netstat -h` | prints the socket handle counts |
+| `cipher --help`, `compact --help` | list the current directory |
+| `waitfor help` | waits for a signal named `help` |
+| `net user help` | looks up a user named `help` |
+
+`xcopy --help` prints `0 File(s) copied`, which was read as its help.
+
+**Decision.** `/?` is a help form on Windows, and only there: elsewhere it is a path.
+
+1. For Windows' own tools (a binary directly in the Windows directory,
+   `System32`, `SysWOW64`, `wbem` or the Windows PowerShell directory) it is
+   asked **first**. `System32\OpenSSH` is excluded: `ssh /?` looks up a host.
+2. For any other CLI it follows both refused flag forms, and precedes a
+   refused usage and the positional forms. No Windows file can be named `/?`,
+   so a CLI that does not know it has nothing to act on.
+3. Once a CLI has answered `/?`, its other nodes are asked nothing else:
+   `net stop help` asks to stop a service named `help`.
+4. An answer that names `--help` is a refusal: `tar` and `curl` in `System32`
+   are ports whose help is there. So is an error, and, for a CLI that is not
+   Windows' own, a text that lists nothing.
+
+PowerShell commands (`Get-ChildItem`) are not programs, so discovery cannot run
+them. Their `Get-Help` output is parsed when piped in:
+`Get-Help Get-ChildItem -Full | treemand --stdin Get-ChildItem`.
+
+- Marker tests: `TestRunHelp_aWindowsSystemToolGetsNothingButSlashHelp`,
+  `TestRunHelp_slashHelpIsNeverSentOffWindows`, and the e2e
+  `TestWindowsTools_attribLeavesTheDirectoryAlone`, which runs the real `attrib`.

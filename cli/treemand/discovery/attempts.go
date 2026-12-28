@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -36,9 +35,6 @@ const (
 	formPrefix           // <cli> help [sub...]     (go mod, go build)
 	formSlash            // <cli> [sub...] /?       (native Windows CLIs; Windows only)
 )
-
-// slashHelp is the help argument of native Windows CLIs.
-const slashHelp = "/?"
 
 // learnedForm returns the form of the first successful flag (or "/?") answer,
 // or formUnknown before any.
@@ -83,28 +79,9 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 	// "help" as an argument a subcommand may act on ("npm prune help" prunes,
 	// #176), so they only ever follow flag forms that answered and refused.
 	var at formAttempts
-	// A preset may document "<cli> [path...] help" as the CLI's help (aws):
-	// ask that first, one call instead of two failing flag forms before it.
-	if h.HelpSubcommand {
-		if s := h.tryForm(ctx, t, args, formSuffix, Declared, &at); s != "" {
-			return s, nil
-		}
-	}
-	// A CLI whose flag answer pointed at "<cli> help <path>" keeps its help
-	// there (go): ask that first, one process per node instead of two (#334).
-	if s := h.askPointedForm(ctx, t, args, &at); s != "" {
-		return s, nil
-	}
-	// A CLI that answered "/?" before is a native Windows one: its flag forms
-	// are errors, so ask "/?" first.
-	slashAsked := h.learnedForm() == formSlash
-	if slashAsked {
-		if s := h.tryForm(ctx, t, args, formSlash, SlashHelp, &at); s != "" {
-			return s, nil
-		}
-		if at.timedOut.Load() {
-			return "", ErrHelpTimedOut
-		}
+	slashFirst := h.asksSlashFirst(t)
+	if s, err := h.askKnownForm(ctx, t, args, slashFirst, &at); s != "" || err != nil {
+		return s, err
 	}
 	// Until the CLI's flag form is known, race the two (hedged). Once a node
 	// has answered one, ask that alone and the other only if it refuses:
@@ -118,24 +95,14 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 		h.form.CompareAndSwap(int32(formUnknown), int32(f))
 		return s, nil
 	}
-	if ctx.Err() != nil {
-		return "", ctx.Err()
+	if err := at.stopped(ctx); err != nil {
+		return "", err
 	}
-	if at.timedOut.Load() {
-		return "", ErrHelpTimedOut
-	}
-	// Native Windows CLIs refuse both flags and document "/?" (ADR 0002). It
-	// goes before a refused usage, which is often only the error, and before
-	// any word: no Windows file or object can be named "/?", so a CLI that
-	// does not know it has nothing to act on. Elsewhere it is a path.
-	if h.onWindows() && !slashAsked {
-		if s := h.tryForm(ctx, t, args, formSlash, SlashHelp, &at); s != "" {
-			h.form.CompareAndSwap(int32(formUnknown), int32(formSlash))
-			return s, nil
-		}
-		if at.timedOut.Load() {
-			return "", ErrHelpTimedOut
-		}
+	// Other Windows CLIs that refuse both flags may document "/?" (ADR 0002).
+	// It goes before a refused usage, which is often only the error, and before
+	// any word: no Windows file can be named "/?", so there is nothing to act on.
+	if s, err := h.slashStep(ctx, t, args, !slashFirst, &at); s != "" || err != nil {
+		return s, err
 	}
 	// A flag form that was refused but still printed a usage synopsis is the
 	// CLI's help: BSD tools answer --help with "mkdir: illegal option -- -"
@@ -157,12 +124,24 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 	return "", fmt.Errorf("no help output from %s", cliName)
 }
 
-// onWindows reports whether the target CLI runs on Windows.
-func (h *HelpDiscoverer) onWindows() bool {
-	if h.goos != "" {
-		return h.goos == "windows"
+// askKnownForm asks the form this CLI is known to keep its help in, when that
+// is not a flag. It returns neither help nor an error when there is none, or
+// it was refused, and the flag forms run.
+func (h *HelpDiscoverer) askKnownForm(ctx context.Context, t target, args []string, slashFirst bool, at *formAttempts) (string, error) {
+	// A preset may document "<cli> [path...] help" as the CLI's help (aws):
+	// ask that first, one call instead of two failing flag forms before it.
+	if h.HelpSubcommand {
+		if s := h.tryForm(ctx, t, args, formSuffix, Declared, at); s != "" {
+			return s, nil
+		}
 	}
-	return runtime.GOOS == "windows"
+	// A CLI whose flag answer pointed at "<cli> help <path>" keeps its help
+	// there (go): ask that first, one process per node instead of two (#334).
+	if s := h.askPointedForm(ctx, t, args, at); s != "" {
+		return s, nil
+	}
+	// Windows' own tools, and any CLI that answered "/?" before.
+	return h.slashStep(ctx, t, args, slashFirst, at)
 }
 
 // raceForms runs flag forms concurrently and returns the output of the
@@ -263,6 +242,18 @@ type formAttempts struct {
 	usage map[helpForm]string
 }
 
+// stopped is why no further form may be asked: the run ended, or a form ran
+// out of its own time, which is no refusal.
+func (a *formAttempts) stopped(ctx context.Context) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if a.timedOut.Load() {
+		return ErrHelpTimedOut
+	}
+	return nil
+}
+
 func (a *formAttempts) noteRefusedUsage(f helpForm, s string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -302,8 +293,6 @@ func (h *HelpDiscoverer) tryForm(ctx context.Context, t target, args []string, f
 		cmdArgs = append(append(cmdArgs, args...), "help")
 	case formPrefix:
 		cmdArgs = append(append(cmdArgs, "help"), args...)
-	case formSlash:
-		cmdArgs = append(append(cmdArgs, args...), slashHelp)
 	default:
 		return ""
 	}

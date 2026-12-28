@@ -7,33 +7,34 @@ import (
 
 // sectionHeaders maps lower-cased keywords that appear in section header lines.
 var sectionHeaders = map[string]string{
-	"available commands":      secCommands,
-	"available command":       secCommands,
-	"available services":      secCommands, // AWS man-page style
-	"available service":       secCommands,
-	"management commands":     secCommands,
-	"management command":      secCommands,
-	"commands":                secCommands,
-	"subcommands":             secCommands,
-	"the commands are":        secCommands, // Go toolchain style: "The commands are:"
-	"all commands":            secCommands, // npm style: "All commands:"
-	"standard commands":       secCommands, // openssl style: "Standard commands"
-	"message digest commands": secCommands, // openssl: "Message Digest commands"
-	"cipher commands":         secCommands, // openssl: "Cipher commands"
-	"utilities":               secCommands, // man pages: bundle "UTILITIES"
-	"flags":                   secFlags,
-	"options":                 secFlags,
-	"global flags":            secFlags,
-	"global options":          secFlags,
-	"optional arguments":      secFlags,
-	"arguments":               secFlags,
-	"usage":                   secUsage,
-	"use":                     secUsage,
-	"name":                    secName,
-	"description":             secDesc,
-	"examples":                secExamples,
-	"example":                 secExamples,
-	"aliases":                 secAliases,
+	"available commands":                   secCommands,
+	"available command":                    secCommands,
+	"available services":                   secCommands, // AWS man-page style
+	"available service":                    secCommands,
+	"management commands":                  secCommands,
+	"management command":                   secCommands,
+	"commands":                             secCommands,
+	"subcommands":                          secCommands,
+	"the following commands are available": secCommands, // winget, netsh
+	"the commands are":                     secCommands, // Go toolchain style: "The commands are:"
+	"all commands":                         secCommands, // npm style: "All commands:"
+	"standard commands":                    secCommands, // openssl style: "Standard commands"
+	"message digest commands":              secCommands, // openssl: "Message Digest commands"
+	"cipher commands":                      secCommands, // openssl: "Cipher commands"
+	"utilities":                            secCommands, // man pages: bundle "UTILITIES"
+	"flags":                                secFlags,
+	"options":                              secFlags,
+	"global flags":                         secFlags,
+	"global options":                       secFlags,
+	"optional arguments":                   secFlags,
+	"arguments":                            secFlags,
+	"usage":                                secUsage,
+	"use":                                  secUsage,
+	"name":                                 secName,
+	"description":                          secDesc,
+	"examples":                             secExamples,
+	"example":                              secExamples,
+	"aliases":                              secAliases,
 	// free-text sections that contain non-command content
 	"supported formats":        secDesc,
 	"supported engines":        secDesc,
@@ -59,6 +60,76 @@ var sectionHeaders = map[string]string{
 	"cache":                    secDesc,
 }
 
+// sectionRank orders sections when a header matches more than one keyword;
+// lower wins.
+var sectionRank = map[string]int{
+	secCommands: 0, secFlags: 1, secUsage: 2, secName: 3, secAliases: 4, secExamples: 5, secDesc: 6,
+}
+
+// betterSection reports whether (sec, kw) should replace (bestSec, bestKw).
+func betterSection(sec, kw, bestSec, bestKw string) bool {
+	if sectionRank[sec] != sectionRank[bestSec] {
+		return sectionRank[sec] < sectionRank[bestSec]
+	}
+	if len(kw) != len(bestKw) {
+		return len(kw) > len(bestKw)
+	}
+	return kw < bestKw
+}
+
+// detectSection returns a section constant if the line is a recognized header.
+// Handles "Title Case:" (cobra/click style) and "UPPER CASE" (man/AWS style).
+func detectSection(lower string) string {
+	// Strip optional trailing colon present in cobra/click style.
+	candidate := strings.TrimSuffix(strings.TrimSpace(lower), ":")
+
+	// Exact match handles most cases ("flags", "commands", "global options", etc.)
+	if s, ok := sectionHeaders[candidate]; ok {
+		return s
+	}
+
+	// Handle headers with parenthetical suffixes, e.g. openssl's
+	// "Cipher commands (see the 'enc' command for more details)".
+	// Strip everything from " (" onward and re-check.
+	// The header ends at its closing parenthesis; a wrapped prose line such as
+	// "name (like 'C++' or 'LaTeX') … Use" runs on past it and is not a header.
+	if idx := strings.Index(candidate, " ("); idx > 0 && strings.HasSuffix(candidate, ")") {
+		prefix := strings.TrimSpace(candidate[:idx])
+		if s, ok := sectionHeaders[prefix]; ok {
+			return s
+		}
+	}
+
+	// Prefix/suffix match for compound headers like "general options:",
+	// "required arguments:", "available services:", etc.
+	// Only apply to short candidates (section headers are rarely > 30 chars);
+	// this prevents false-positives on lines like "Usage: ls [OPTION]... [FILE]..."
+	// A real header is plain words: it never starts with "-" (a flag line) or
+	// uses column spacing (a "name   description" row). Without this guard
+	// "-v, --verbose   verbose output" is taken as an "output" header and the
+	// flag, and the rest of its section, is lost.
+	if strings.HasPrefix(candidate, "-") || strings.Contains(candidate, "  ") {
+		return secNone
+	}
+	if len(candidate) <= 30 {
+		// A header can match several keywords ("environment commands" matches
+		// both "commands" and "environment"). Choose deterministically: sections
+		// that hold lists (commands, flags) beat free-text ones, then the longer
+		// keyword, then the keyword itself, so the result never depends on map order.
+		bestSec, bestKw := secNone, ""
+		for kw, sec := range sectionHeaders {
+			if !strings.HasPrefix(candidate, kw) && !strings.HasSuffix(candidate, kw) {
+				continue
+			}
+			if bestSec == secNone || betterSection(sec, kw, bestSec, bestKw) {
+				bestSec, bestKw = sec, kw
+			}
+		}
+		return bestSec
+	}
+	return secNone
+}
+
 // awsBulletRe matches AWS man-page bullet list items.
 // After stripping man-page bold formatting, "+o word" bullets appear as either
 // "+o word" (plain text) or "o word" (when the "o" was rendered bold via backspace).
@@ -72,7 +143,7 @@ var (
 	// long flag: --flag or --flag=type or --flag <type> or --flag type
 	longFlagRe = regexp.MustCompile(
 		`^\s{0,8}` +
-			`(?:(-[A-Za-z0-9])(?:,\s*|\s+))?` + // optional short: -x, or -x (space)
+			`(?:(-[A-Za-z0-9?])(?:,\s*|\s+))?` + // optional short: -x, or -x (space)
 			`(--[A-Za-z][A-Za-z0-9_-]*)` + // long: --flag
 			`(?:` +
 			`(?:\[=[A-Za-z][A-Za-z0-9_-]*\])` + // [=WHEN] GNU optional-value style
@@ -249,10 +320,18 @@ var agentHintRe = regexp.MustCompile(`(?m)[ \t]*<[a-z-]+-hint\b[^>]*/>[ \t]*\r?\
 // cannot render faithfully (git's pages on macOS, #319); it is not help text.
 var mandocWarningRe = regexp.MustCompile(`(?m)^[ \t]*This manpage is not compatible with mandoc\(1\)[^\n]*\n?`)
 
+// newlineRe matches a Windows line ending; some CLIs print "\r\r\n".
+var newlineRe = regexp.MustCompile(`\r+\n`)
+
+func normalizeNewlines(s string) string { return newlineRe.ReplaceAllString(s, "\n") }
+
 // SanitizeHelp strips terminal escapes, man-page overstrike sequences, agent
 // hint tags and mandoc's compatibility warning from raw help output, then
 // trims surrounding whitespace.
 func SanitizeHelp(s string) string {
+	// Some Windows CLIs (sfc, wsl) print UTF-16: dropping the NUL bytes leaves
+	// their ASCII text.
+	s = normalizeNewlines(strings.ReplaceAll(s, "\x00", ""))
 	s = ansiRe.ReplaceAllString(s, "")
 	s = manpageBoldRe.ReplaceAllString(s, "")
 	s = agentHintRe.ReplaceAllString(s, "")
@@ -279,7 +358,8 @@ func introducesIndentedList(lines []string, i int) bool {
 }
 
 func isUsageLine(line, cliName string) bool {
-	return strings.HasPrefix(line, cliName+" ") && strings.ContainsAny(line, "<[")
+	n := len(cliName) + 1 // a Windows CLI may spell its own name in capitals
+	return len(line) > n && strings.EqualFold(line[:n], cliName+" ") && strings.ContainsAny(line, "<[")
 }
 
 // startsWithDigit reports whether s begins with a digit, as version numbers do.
@@ -354,6 +434,9 @@ var argparseRowRe = regexp.MustCompile(`^\s+([a-z][a-z0-9_-]*)(?:\s{2,}(\S.*))?$
 var (
 	// kingpinRowRe is a kingpin command row: lowercase words, then arguments.
 	kingpinRowRe = regexp.MustCompile(`^([a-z][a-z0-9_-]*)(?: [a-z][a-z0-9_-]*)*(?: [\[<-].*)?$`)
+	// dashRowRe is a flush-left "name   - description" command row
+	// (netsh, whose list opens with "?").
+	dashRowRe = regexp.MustCompile(`^([a-z0-9][a-z0-9_-]*|\?)\s+- (\S.*)$`)
 	// thorRowRe is a thor row: "  <program> <command> [ARGS]  # description".
 	thorRowRe = regexp.MustCompile(`^\s+(\S+)\s+([a-z][a-z0-9_:-]*)\b[^#]*#\s*(.*)$`)
 	// manRefRowRe is a man-page command reference: "bundle install(1) …".

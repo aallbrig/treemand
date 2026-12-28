@@ -1,4 +1,10 @@
 {
+  "Get-ChildItem": {
+    "subcommands": 0,
+    "flags": 22,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
   "ansible": {
     "subcommands": 0,
     "flags": 37,
@@ -101,6 +107,12 @@
     "has_description": false,
     "description_is_synopsis": false
   },
+  "findstr": {
+    "subcommands": 0,
+    "flags": 18,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
   "flask": {
     "subcommands": 3,
     "flags": 5,
@@ -179,6 +191,12 @@
     "has_description": false,
     "description_is_synopsis": false
   },
+  "ipconfig": {
+    "subcommands": 0,
+    "flags": 14,
+    "has_description": false,
+    "description_is_synopsis": false
+  },
   "java": {
     "subcommands": 0,
     "flags": 22,
@@ -245,6 +263,12 @@
     "has_description": true,
     "description_is_synopsis": false
   },
+  "netsh": {
+    "subcommands": 29,
+    "flags": 5,
+    "has_description": false,
+    "description_is_synopsis": false
+  },
   "networksetup": {
     "subcommands": 0,
     "flags": 0,
@@ -293,6 +317,12 @@
     "has_description": false,
     "description_is_synopsis": false
   },
+  "powercfg": {
+    "subcommands": 0,
+    "flags": 31,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
   "pre-commit": {
     "subcommands": 16,
     "flags": 2,
@@ -311,6 +341,12 @@
     "has_description": true,
     "description_is_synopsis": false
   },
+  "robocopy": {
+    "subcommands": 0,
+    "flags": 96,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
   "rsync": {
     "subcommands": 0,
     "flags": 136,
@@ -325,6 +361,12 @@
   },
   "ruff": {
     "subcommands": 10,
+    "flags": 8,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
+  "schtasks": {
+    "subcommands": 0,
     "flags": 8,
     "has_description": true,
     "description_is_synopsis": false
@@ -355,7 +397,7 @@
   },
   "tar": {
     "subcommands": 0,
-    "flags": 153,
+    "flags": 154,
     "has_description": true,
     "description_is_synopsis": false
   },
@@ -368,6 +410,12 @@
   "task": {
     "subcommands": 0,
     "flags": 46,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
+  "tasklist": {
+    "subcommands": 0,
+    "flags": 11,
     "has_description": true,
     "description_is_synopsis": false
   },
@@ -398,6 +446,18 @@
   "wget": {
     "subcommands": 0,
     "flags": 152,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
+  "winget": {
+    "subcommands": 18,
+    "flags": 10,
+    "has_description": true,
+    "description_is_synopsis": false
+  },
+  "xcopy": {
+    "subcommands": 0,
+    "flags": 32,
     "has_description": true,
     "description_is_synopsis": false
   },

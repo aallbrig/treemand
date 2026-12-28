@@ -68,5 +68,15 @@
   "tar@bsd": {"max_subcommands": 0, "flags_include": ["-x", "-t", "--exclude", "--format"], "description_include": "manipulate archive files"},
   "ls@bsd": {"max_subcommands": 0, "flags_include": ["-a", "-l", "--color", "-D"], "description_exclude": "unrecognized option", "gaps": [275]},
   "sed@bsd": {"max_subcommands": 0, "flags_include": ["-E", "-i", "-e", "-f"], "description_exclude": "illegal option"},
-  "find@bsd": {"max_subcommands": 0, "flags_include": ["-H", "-L", "-f", "-x"], "description_exclude": "illegal option"}
+  "find@bsd": {"max_subcommands": 0, "flags_include": ["-H", "-L", "-f", "-x"], "description_exclude": "illegal option"},
+  "robocopy": {"max_subcommands": 0, "flags_include": ["/S", "/MIR", "/LEV", "/XF", "/MT", "/LOG+"], "description_include": "Robust File Copy for Windows"},
+  "xcopy": {"max_subcommands": 0, "flags_include": ["/A", "/D", "/EXCLUDE", "/-Y", "/SPARSE"], "description_include": "Copies files and directory trees"},
+  "tasklist": {"max_subcommands": 0, "flags_include": ["/S", "/SVC", "/FI", "/?"], "description_include": "currently running processes"},
+  "ipconfig": {"max_subcommands": 0, "flags_include": ["/all", "/release", "/flushdns", "/allcompartments"], "description_exclude": "where"},
+  "netsh": {"subcommands_include": ["interface", "advfirewall", "wlan", "ipsecdosprotection"], "flags_include": ["-r", "-f"]},
+  "winget": {"subcommands_include": ["install", "search", "dscv3", "upgrade"], "flags_include": ["--version", "--help", "--logs", "--disable-interactivity"], "description_include": "enables installing applications"},
+  "Get-ChildItem": {"max_subcommands": 0, "flags_include": ["-Path", "-LiteralPath", "-Recurse", "-Filter", "-SSLServerAuthentication"], "description_include": "Gets the items and child items"},
+  "powercfg": {"max_subcommands": 0, "flags_include": ["/LIST", "/QUERY", "/CHANGENAME", "/SETACTIVE"], "description_include": "control power settings"},
+  "schtasks": {"max_subcommands": 0, "flags_include": ["/Create", "/Delete", "/Run", "/ShowSid"], "description_include": "Enables an administrator"},
+  "findstr": {"max_subcommands": 0, "flags_include": ["/B", "/I", "/C", "/G"], "description_include": "Searches for strings in files"}
 }

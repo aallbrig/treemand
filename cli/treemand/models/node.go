@@ -3,14 +3,25 @@ package models
 
 // Flag represents a CLI flag/option with its metadata.
 type Flag struct {
-	Name        string `json:"name" yaml:"name"`
-	ShortName   string `json:"short_name,omitempty" yaml:"short_name,omitempty"`
-	ValueType   string `json:"value_type,omitempty" yaml:"value_type,omitempty"` // string, bool, int, etc.
-	Description string `json:"description,omitempty" yaml:"description,omitempty"`
-	Required    bool   `json:"required,omitempty" yaml:"required,omitempty"`
+	Name      string `json:"name" yaml:"name"`
+	ShortName string `json:"short_name,omitempty" yaml:"short_name,omitempty"`
+	ValueType string `json:"value_type,omitempty" yaml:"value_type,omitempty"` // string, bool, int, etc.
+	// ValueSeparator joins the flag to its value when that is not the usual
+	// "=" or space: ":" (robocopy's /LEV:5) or only a space (tasklist's /FO CSV).
+	ValueSeparator string `json:"value_separator,omitempty" yaml:"value_separator,omitempty"`
+	Description    string `json:"description,omitempty" yaml:"description,omitempty"`
+	Required       bool   `json:"required,omitempty" yaml:"required,omitempty"`
 	// Inherited is set when this flag is also present on an ancestor node
 	// (e.g. Cobra global flags propagated to every subcommand).
 	Inherited bool `json:"inherited,omitempty" yaml:"inherited,omitempty"`
+}
+
+// WithValue is the flag with value v as one word of a command line.
+func (f Flag) WithValue(v string) string {
+	if f.ValueSeparator != "" {
+		return f.Name + f.ValueSeparator + v
+	}
+	return f.Name + "=" + v
 }
 
 // Positional represents a positional argument in a CLI command.

@@ -82,3 +82,110 @@ func TestRunHelp_windowsStillReachesPositionalHelp(t *testing.T) {
 		t.Errorf("an aws-style CLI was never asked its help word: %q", cli.calls())
 	}
 }
+
+const systemRoot = `C:\Windows`
+
+func TestIsWindowsSystemTool(t *testing.T) {
+	for bin, want := range map[string]bool{
+		`C:\WINDOWS\system32\attrib.exe`:                            true,
+		`c:/windows/System32/Wbem/WMIC.exe`:                         true,
+		`C:\Windows\explorer.exe`:                                   true,
+		`C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`: true,
+		`C:\Windows\System32\OpenSSH\ssh.exe`:                       false,
+		`C:\WindowsTools\gh.exe`:                                    false,
+		`C:\Program Files\Git\cmd\git.exe`:                          false,
+		`attrib`:                                                    false,
+	} {
+		if got := isWindowsSystemTool(bin, systemRoot); got != want {
+			t.Errorf("isWindowsSystemTool(%q) = %v, want %v", bin, got, want)
+		}
+	}
+	if isWindowsSystemTool(`C:\Windows\System32\attrib.exe`, "") {
+		t.Error("without a Windows directory nothing is a system tool")
+	}
+}
+
+// askRoot runs the root's help chain for a Windows tool at bin.
+func askRoot(cli *fakeCLI, bin string, args ...string) (string, error) {
+	d := cli.discoverer(1)
+	d.goos, d.windowsDir = "windows", systemRoot
+	return d.runHelp(context.Background(), bin, args)
+}
+
+func TestRunHelp_aWindowsSystemToolGetsNothingButSlashHelp(t *testing.T) {
+	// attrib acts on any other argument: "-h" unhides files.
+	cli := &fakeCLI{answer: func(args []string) reply {
+		if lastArg(args) == "/?" {
+			return reply{out: "Displays or changes file attributes.\r\n\r\n  /S      Processes matching files\r\n  /?      Help\r\n"}
+		}
+		return reply{out: "acted\n"}
+	}}
+	if s, err := askRoot(cli, `C:\Windows\System32\attrib.exe`); err != nil || !strings.HasPrefix(s, "Displays") {
+		t.Errorf("runHelp = %q, %v", s, err)
+	}
+	if got := cli.calls(); !slices.Equal(got, []string{"/?"}) {
+		t.Errorf("calls = %q, want only /?", got)
+	}
+}
+
+func TestRunHelp_aNodeOfASlashCLIThatRefusesIsSentNothingElse(t *testing.T) {
+	cli := &fakeCLI{answer: func(args []string) reply {
+		if len(args) == 1 {
+			return reply{out: "Usage: net [/V]\n\nCommands:\n  stop   Stops a service\n"}
+		}
+		return refused("System error 123 has occurred.\n")
+	}}
+	d := cli.discoverer(2)
+	d.goos, d.windowsDir = "windows", systemRoot
+	bin := `C:\Windows\System32\net.exe`
+	if _, err := d.runHelp(context.Background(), bin, nil); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := d.runHelp(context.Background(), bin, []string{"stop"}); err == nil {
+		// Windows' own tools are taken at their word; the point is what ran.
+		t.Logf("stop answered %q", s)
+	}
+	for _, c := range cli.calls() {
+		if !strings.HasSuffix(c, "/?") {
+			t.Errorf("sent %q to a CLI whose help is /?", c)
+		}
+	}
+}
+
+func TestRunHelp_aPortedSystemToolKeepsItsFlagHelp(t *testing.T) {
+	for name, slashAnswer := range map[string]string{
+		"tar":  "Usage:\n  List:    tar -tf <archive-filename>\n  Help:    tar --help\n",
+		"curl": "curl: (3) URL rejected: No host part in the URL\n",
+	} {
+		cli := &fakeCLI{answer: func(args []string) reply {
+			if lastArg(args) == "/?" {
+				return refused(slashAnswer)
+			}
+			return flagOnly(args)
+		}}
+		s, err := askRoot(cli, `C:\Windows\System32\`+name)
+		if err != nil || !strings.Contains(s, "--verbose") {
+			t.Errorf("%s: runHelp = %q, %v; want its --help", name, s, err)
+		}
+	}
+}
+
+func TestRunHelp_anErrorForSlashHelpIsNotHelp(t *testing.T) {
+	cli := &fakeCLI{answer: func(args []string) reply {
+		if lastArg(args) == "help" {
+			return cobraHelp(nil)
+		}
+		return refused("what is " + lastArg(args) + "? error: unknown option")
+	}}
+	s, err := askRoot(cli, `C:\tools\formcli.exe`)
+	if err != nil || !strings.Contains(s, "--verbose") {
+		t.Errorf("runHelp = %q, %v; want the positional help", s, err)
+	}
+}
+
+func TestSanitizeHelp_windowsEncodings(t *testing.T) {
+	in := "S\x00F\x00C\x00\r\x00\r\x00\n\x00/\x00?\x00"
+	if got := SanitizeHelp(in); got != "SFC\n/?" {
+		t.Errorf("SanitizeHelp = %q", got)
+	}
+}

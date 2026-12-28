@@ -316,3 +316,27 @@ func TestDiscover_passesRefreshOnlyFromDiscover(t *testing.T) {
 		t.Errorf("requests = %+v, want %+v", got, want)
 	}
 }
+
+func TestAssemble_spellsWindowsOptionsAsTheirCLIDoes(t *testing.T) {
+	s := newTestServer()
+	s.Discover = func(context.Context, TreeRequest) (*models.Node, error) {
+		return &models.Node{Name: "robocopy", FullPath: []string{"robocopy"}, Discovered: true, Flags: []models.Flag{
+			{Name: "/MIR", ValueType: "bool"},
+			{Name: "/LEV", ValueType: "n", ValueSeparator: ":"},
+			{Name: "/XF", ValueType: "file", ValueSeparator: " "},
+		}}, nil
+	}
+	res := exchange(t, s, call(1, "assemble", map[string]any{
+		"cli": "robocopy", "args": []string{"src", "dst"},
+		"flags": []map[string]any{{"name": "/MIR"}, {"name": "/LEV", "value": "2"}, {"name": "/XF", "value": "a.txt"}},
+	}))
+	text, isErr := toolText(t, res[0])
+	var out Assembled
+	if err := json.Unmarshal([]byte(text), &out); err != nil || isErr {
+		t.Fatalf("assemble: %v %s", err, text)
+	}
+	want := []string{"robocopy", "/MIR", "/LEV:2", "/XF", "a.txt", "src", "dst"}
+	if !slices.Equal(out.Argv, want) || len(out.Warnings) > 0 {
+		t.Errorf("argv = %q (warnings %q), want %q", out.Argv, out.Warnings, want)
+	}
+}

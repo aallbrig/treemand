@@ -70,7 +70,10 @@ func programName(path string) string {
 func ParseHelpOutputFor(text, selfName string) ParsedHelp {
 	selfName = programName(selfName)
 	text = stripANSI(text)
-	text = stripManpageFormatting(text)
+	text = normalizeNewlines(stripManpageFormatting(text))
+	if r, ok := parseGetHelp(text); ok {
+		return r
+	}
 	p := &helpParser{
 		lines:           strings.Split(text, "\n"),
 		selfName:        selfName,
@@ -80,6 +83,7 @@ func ParseHelpOutputFor(text, selfName string) ParsedHelp {
 		choiceIndent:    -1,
 		choiceRowIndent: -1,
 	}
+	p.slashStyle = isSlashStyle(text, p.lines)
 	for i, raw := range p.lines {
 		trimmed := strings.TrimSpace(raw)
 		p.line(helpLine{i: i, raw: raw, trimmed: trimmed, lower: strings.ToLower(trimmed)})
@@ -136,7 +140,9 @@ type helpParser struct {
 	// commandPage: the usage line runs "<self> <word>", so this is that
 	// command's own page and its example rows name no children (git bisect).
 	commandPage bool
-	header      string // the last flush-left line, lowercased, no colon
+	// slashStyle: the options are Windows slash rows (see parse_slash.go).
+	slashStyle bool
+	header     string // the last flush-left line, lowercased, no colon
 }
 
 func (p *helpParser) line(l helpLine) {
@@ -145,7 +151,7 @@ func (p *helpParser) line(l helpLine) {
 	}
 	p.trackUsageBlock(l)
 	p.flushPendingFlag(l)
-	if p.sectionHeader(l) || p.choiceBlock(l) || p.commandGrid(l) || p.unknownHeader(l) || p.flagPairRow(l) {
+	if p.slashRow(l) || p.sectionHeader(l) || p.choiceBlock(l) || p.dashRow(l) || p.commandGrid(l) || p.unknownHeader(l) || p.flagPairRow(l) {
 		return
 	}
 	p.maybeResetSection(l)
@@ -304,6 +310,19 @@ func (p *helpParser) commandGrid(l helpLine) bool {
 	return false
 }
 
+// dashRow reads a flush-left "add            - Adds a configuration entry …"
+// row of a commands section (netsh).
+func (p *helpParser) dashRow(l helpLine) bool {
+	m := dashRowRe.FindStringSubmatch(l.raw)
+	if m == nil || p.section != secCommands {
+		return false
+	}
+	if m[1] != "?" && p.addSub(m[1]) {
+		p.setSubDesc(m[1], m[2])
+	}
+	return true
+}
+
 // unknownHeader handles a header the parser does not know ("Features:",
 // "Dump List:", " FORMAT is one of the following:"): it introduces a list of
 // values, not of commands (#154), so flags are read there but no subcommands.
@@ -370,6 +389,7 @@ func (p *helpParser) isProse(l helpLine) bool {
 		!introducesIndentedList(p.lines, l.i) && !listRowRe.MatchString(l.raw) &&
 		!manpageHeaderRe.MatchString(l.trimmed) && // "GIT-CLONE(1)   Git Manual"
 		!strings.HasPrefix(l.trimmed, "-") &&
+		!strings.HasPrefix(l.trimmed, "[/") && // a wrapped Windows synopsis
 		!strings.HasSuffix(l.trimmed, " -") && // empty man NAME body: "aws -"
 		!isUsageLine(l.trimmed, p.selfName) && p.selfInvocation(l) == "" &&
 		!strings.HasSuffix(l.trimmed, ":") && // section header, not prose
@@ -552,7 +572,8 @@ func commaCommandNames(raw string) ([]string, bool) {
 // is not a command). A name ending in "-" is a fragment of "bundler-<command>".
 func (p *helpParser) freeFormSubcommand(raw string) {
 	m := subcmdRe.FindStringSubmatch(raw)
-	if m == nil || m[2] == "" || startsWithDigit(m[2]) || strings.HasSuffix(m[1], "-") {
+	// Slash-style help lists its operands this way (xcopy's "source").
+	if m == nil || p.slashStyle || m[2] == "" || startsWithDigit(m[2]) || strings.HasSuffix(m[1], "-") {
 		return
 	}
 	p.addSub(m[1])
@@ -705,6 +726,10 @@ func (p *helpParser) finish() ParsedHelp {
 	for _, f := range synopsisFlags(p.usageLines, r.Flags) {
 		p.addFlag(f)
 	}
+	p.slashSynopsisFlags()
+	if m := slashTitleRe.FindStringSubmatch(r.Description); m != nil && p.slashStyle {
+		r.Description = m[1]
+	}
 	r.Description = strings.Join(strings.Fields(r.Description), " ")
 	// Example rows are the command list only when there is no other and they
 	// run several commands: a subcommand's examples repeat its own name.
@@ -720,74 +745,4 @@ func (p *helpParser) finish() ParsedHelp {
 	}
 	r.Positionals = dedupePositionals(r.Positionals)
 	return *r
-}
-
-// sectionRank orders sections when a header matches more than one keyword;
-// lower wins.
-var sectionRank = map[string]int{
-	secCommands: 0, secFlags: 1, secUsage: 2, secName: 3, secAliases: 4, secExamples: 5, secDesc: 6,
-}
-
-// betterSection reports whether (sec, kw) should replace (bestSec, bestKw).
-func betterSection(sec, kw, bestSec, bestKw string) bool {
-	if sectionRank[sec] != sectionRank[bestSec] {
-		return sectionRank[sec] < sectionRank[bestSec]
-	}
-	if len(kw) != len(bestKw) {
-		return len(kw) > len(bestKw)
-	}
-	return kw < bestKw
-}
-
-// detectSection returns a section constant if the line is a recognized header.
-// Handles "Title Case:" (cobra/click style) and "UPPER CASE" (man/AWS style).
-func detectSection(lower string) string {
-	// Strip optional trailing colon present in cobra/click style.
-	candidate := strings.TrimSuffix(strings.TrimSpace(lower), ":")
-
-	// Exact match handles most cases ("flags", "commands", "global options", etc.)
-	if s, ok := sectionHeaders[candidate]; ok {
-		return s
-	}
-
-	// Handle headers with parenthetical suffixes, e.g. openssl's
-	// "Cipher commands (see the 'enc' command for more details)".
-	// Strip everything from " (" onward and re-check.
-	// The header ends at its closing parenthesis; a wrapped prose line such as
-	// "name (like 'C++' or 'LaTeX') … Use" runs on past it and is not a header.
-	if idx := strings.Index(candidate, " ("); idx > 0 && strings.HasSuffix(candidate, ")") {
-		prefix := strings.TrimSpace(candidate[:idx])
-		if s, ok := sectionHeaders[prefix]; ok {
-			return s
-		}
-	}
-
-	// Prefix/suffix match for compound headers like "general options:",
-	// "required arguments:", "available services:", etc.
-	// Only apply to short candidates (section headers are rarely > 30 chars);
-	// this prevents false-positives on lines like "Usage: ls [OPTION]... [FILE]..."
-	// A real header is plain words: it never starts with "-" (a flag line) or
-	// uses column spacing (a "name   description" row). Without this guard
-	// "-v, --verbose   verbose output" is taken as an "output" header and the
-	// flag, and the rest of its section, is lost.
-	if strings.HasPrefix(candidate, "-") || strings.Contains(candidate, "  ") {
-		return secNone
-	}
-	if len(candidate) <= 30 {
-		// A header can match several keywords ("environment commands" matches
-		// both "commands" and "environment"). Choose deterministically: sections
-		// that hold lists (commands, flags) beat free-text ones, then the longer
-		// keyword, then the keyword itself, so the result never depends on map order.
-		bestSec, bestKw := secNone, ""
-		for kw, sec := range sectionHeaders {
-			if !strings.HasPrefix(candidate, kw) && !strings.HasSuffix(candidate, kw) {
-				continue
-			}
-			if bestSec == secNone || betterSection(sec, kw, bestSec, bestKw) {
-				bestSec, bestKw = sec, kw
-			}
-		}
-		return bestSec
-	}
-	return secNone
 }

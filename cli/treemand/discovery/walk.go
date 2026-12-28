@@ -43,6 +43,8 @@ type HelpDiscoverer struct {
 	// goos overrides runtime.GOOS when set, so a test covers the Windows-only
 	// help form on any host.
 	goos string
+	// windowsDir overrides %SystemRoot% when set.
+	windowsDir string
 
 	manPages sync.Map // cliName -> its man page as plain text ("" for none)
 
@@ -394,14 +396,14 @@ func resolveBinaryOrError(cliName string) (string, error) {
 	// Try the current working directory
 	if cwd, err := os.Getwd(); err == nil {
 		candidate := filepath.Join(cwd, cliName)
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() { //nolint:gosec // the user names the CLI to look for
 			return candidate, nil
 		}
 	}
 	// Try the directory of the running executable (e.g. ./treemand treemand)
 	if exe, err := os.Executable(); err == nil {
 		candidate := filepath.Join(filepath.Dir(exe), cliName)
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() { //nolint:gosec // the user names the CLI to look for
 			return candidate, nil
 		}
 	}

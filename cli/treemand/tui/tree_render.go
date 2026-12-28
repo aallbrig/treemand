@@ -279,7 +279,7 @@ func ownFlags(node *models.Node) []models.Flag {
 // flag that takes a value.
 func flagSpec(f models.Flag) string {
 	if f.ValueType != "" && f.ValueType != "bool" {
-		return f.Name + "=<" + f.ValueType + ">"
+		return f.WithValue("<" + f.ValueType + ">")
 	}
 	return f.Name
 }
@@ -364,7 +364,24 @@ func (r *treeRenderer) nextOnPath(n *models.Node) *models.Node {
 	return nil
 }
 
+// isSlashFlagActive reports whether a Windows slash option is among tokens,
+// alone or with its value ("/LEV:5"). Windows ignores its case.
+func isSlashFlagActive(f models.Flag, tokens []string) bool {
+	if !strings.HasPrefix(f.Name, "/") {
+		return false
+	}
+	for _, tok := range tokens {
+		if name, _, _ := strings.Cut(tok, ":"); strings.EqualFold(name, f.Name) {
+			return true
+		}
+	}
+	return false
+}
+
 func isFlagActive(f models.Flag, tokens []string) bool {
+	if isSlashFlagActive(f, tokens) {
+		return true
+	}
 	longName := strings.TrimPrefix(f.Name, "--")
 	for _, tok := range tokens {
 		if strings.HasPrefix(tok, "--") {
