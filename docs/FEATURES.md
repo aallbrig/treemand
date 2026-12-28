@@ -14,7 +14,7 @@ treemand --depth=2 git
 
 ### 2. Tree Display Styles
 Four rendering styles, switchable via `--tree-style` or `T` key in TUI:
-- **default** — icon-prefixed tree with inline flag pills
+- **default** — icons, description and flag count
 - **columns** — aligned name/description table
 - **compact** — no icons, no flags, maximum density
 - **graph** — classic `├──`/`└──` connectors

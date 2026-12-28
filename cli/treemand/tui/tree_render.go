@@ -78,22 +78,22 @@ func (r *treeRenderer) row(t *treeRows, row treeRow, selected bool, maxW int) st
 	return r.applySelection(line, selected, maxW)
 }
 
-// commandRowDefault is the baseline: icon, name, a description while
-// collapsed and inline flag pills.
+// commandRowDefault is the baseline: icon and name, then, while collapsed,
+// the description and the number of own flags.
 func (r *treeRenderer) commandRowDefault(row treeRow, expanded bool, maxW int) string {
 	head := indent(row.depth) + r.expandIcon(row.node, expanded) + r.discoveryErrIndicator(row.node) + r.name(row)
 	if expanded {
 		return head
 	}
 	summary := r.flagSummary(row.node)
-	return head + r.description(row.node.Description, maxW, lipgloss.Width(head)+lipgloss.Width(summary)) + summary
+	return head + r.description(row.node, maxW, lipgloss.Width(head)+lipgloss.Width(summary)) + summary
 }
 
 // commandRowColumns shows the name on the left and the description after a
 // · separator, expanded or not.
 func (r *treeRenderer) commandRowColumns(row treeRow, expanded bool, maxW int) string {
 	head := indent(row.depth) + r.expandIcon(row.node, expanded) + r.discoveryErrIndicator(row.node) + r.name(row)
-	return head + r.description(row.node.Description, maxW, lipgloss.Width(head))
+	return head + r.description(row.node, maxW, lipgloss.Width(head))
 }
 
 // commandRowCompact draws the name only: no icons, no inline flags.
@@ -114,7 +114,7 @@ func (r *treeRenderer) commandRowGraph(row treeRow, _ bool, _ int) string {
 	}
 	hint := ""
 	if n := len(ownFlags(row.node)); n > 0 {
-		hint = palette.Faded("").Render(fmt.Sprintf("  [%d flags]", n))
+		hint = palette.Faded("").Render("  [" + flagCount(n) + "]")
 	}
 	return palette.Faded("").Render(prefix) + r.discoveryErrIndicator(row.node) + r.name(row) + hint
 }
@@ -211,11 +211,27 @@ func (r *treeRenderer) name(row treeRow) string {
 	return style.Render(row.node.Name)
 }
 
+// What a row shows in place of a missing description, so that every row
+// keeps the same shape.
+const (
+	noDescription = "no description"
+	notDiscovered = "not discovered" // its help has not been read
+	helpFailed    = "could not get help"
+)
+
 // description is " · desc" cut to the width left after used cells, or ""
-// when there is no description or too little room for one.
-func (r *treeRenderer) description(desc string, maxW, used int) string {
-	if desc == "" {
-		return ""
+// when there is too little room for one. A node without a description gets
+// a placeholder.
+func (r *treeRenderer) description(node *models.Node, maxW, used int) string {
+	desc := node.Description
+	switch {
+	case desc != "":
+	case node.DiscoveryErr != "":
+		desc = helpFailed
+	case node.Stub || !node.Discovered:
+		desc = notDiscovered
+	default:
+		desc = noDescription
 	}
 	sep := palette.Faded("").Render("  ·  ")
 	room := maxW - used - lipgloss.Width(sep) - 2
@@ -268,34 +284,37 @@ func flagSpec(f models.Flag) string {
 	return f.Name
 }
 
-// flagSummary builds the inline flag pills of the default style: every own
-// flag when there are a few, otherwise the active ones and a count.
+// flagSummary is the default style's flag count, " [n flags]". Flags on the
+// command line being built are named, and the count is what is left. Naming
+// the others too would crowd out the description.
 func (r *treeRenderer) flagSummary(node *models.Node) string {
 	own := ownFlags(node)
 	if len(own) == 0 {
 		return ""
 	}
-	const maxInlineFlags = 5
 	active := lipgloss.NewStyle().Foreground(palette.Color("#FFB86C")).Bold(true)
 	var parts []string
 	for _, f := range own {
-		switch {
-		case r.flagActiveOn(f, node):
+		if r.flagActiveOn(f, node) {
 			parts = append(parts, active.Render(r.cfg.Icons.Active+flagSpec(f)))
-		case len(own) <= maxInlineFlags:
-			parts = append(parts, palette.Faded(r.flagColorHex(f.ValueType)).Render(flagSpec(f)))
 		}
 	}
-	if len(own) <= maxInlineFlags {
-		return " " + palette.Faded("").Render("[") + strings.Join(parts, palette.Faded("").Render(",")) + palette.Faded("").Render("]")
+	faded := palette.Faded("")
+	switch rest := len(own) - len(parts); {
+	case len(parts) == 0:
+		return " " + faded.Render("["+flagCount(rest)+"]")
+	case rest > 0:
+		parts = append(parts, faded.Render("…+"+flagCount(rest)))
 	}
-	if len(parts) == 0 {
-		return " " + palette.Faded("").Render(fmt.Sprintf("[%d flags]", len(own)))
+	return " " + faded.Render("[") + strings.Join(parts, faded.Render(",")) + faded.Render("]")
+}
+
+// flagCount is "1 flag" or "n flags".
+func flagCount(n int) string {
+	if n == 1 {
+		return "1 flag"
 	}
-	return " " + palette.Faded("").Render("[") +
-		strings.Join(parts, palette.Faded("").Render(",")) + palette.Faded("").Render(",") +
-		palette.Faded("").Render(fmt.Sprintf("…+%d flags", len(own)-len(parts))) +
-		palette.Faded("").Render("]")
+	return fmt.Sprintf("%d flags", n)
 }
 
 // applySelection highlights a line if it is the selected row. The row is

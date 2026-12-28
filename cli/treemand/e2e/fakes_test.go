@@ -15,6 +15,14 @@ c[0-9]*) printf 'Run %s\n\nUsage:\n  fakewide %s [flags]\n\nFlags:\n  -h, --help
 esac
 `,
 
+	// "move" has a few flags with long names; "plain" has no description.
+	"fakeshape": `case "$1" in
+move) printf 'Usage:\n  fakeshape move\n\nFlags:\n      --overwrite-existing string   when to overwrite\n      --keep-permissions string     which to keep\n      --follow-symlinks string      how to follow\n';;
+plain) printf 'Usage:\n  fakeshape plain\n\nFlags:\n      --quiet   say less\n';;
+*) printf 'fakeshape shapes rows\n\nUsage:\n  fakeshape [command]\n\nAvailable Commands:\n  move        Move a file\n  plain\n\nFlags:\n  -h, --help   help for fakeshape\n';;
+esac
+`,
+
 	// Commands whose descriptions name "commit" come before commit itself,
 	// as in git.
 	"fakerank": `case "$1" in

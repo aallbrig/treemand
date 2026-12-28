@@ -117,7 +117,7 @@ func DefaultIconSet() IconSet {
 type DisplayStyle int
 
 const (
-	// StyleDefault renders collapsible nodes with inline flag pills (baseline).
+	// StyleDefault renders collapsible nodes with a description and a flag count (baseline).
 	StyleDefault DisplayStyle = iota
 	// StyleColumns renders name on the left and description right-aligned after a · separator.
 	StyleColumns

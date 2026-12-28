@@ -195,15 +195,15 @@ func TestTreeModel_cmdTokens_highlight(t *testing.T) {
 	}
 }
 
-func TestTreeModel_inlineFlags(t *testing.T) {
+func TestTreeModel_collapsedRowCountsFlags(t *testing.T) {
 	cfg := config.DefaultConfig()
 	tree := tui.NewTreeModel(sampleTree(), cfg)
 	tree.SetSize(120, 40)
-	// Collapse the root so inline flag list is shown.
+	// Collapse the root so its flag count is shown.
 	tree.Left()
 	v := tree.ViewSized(120, 40)
-	if !strings.Contains(v, "--version") && !strings.Contains(v, "--help") {
-		t.Error("expected inline flag names on collapsed root node")
+	if !strings.Contains(v, "flags]") || strings.Contains(v, "[--") {
+		t.Errorf("collapsed root should count its flags, not list them:\n%s", v)
 	}
 }
 
@@ -1419,7 +1419,7 @@ func TestDisplayStyle_graphConnectors(t *testing.T) {
 	}
 }
 
-func TestDisplayStyle_compactNoPills(t *testing.T) {
+func TestDisplayStyle_compactNoFlags(t *testing.T) {
 	cfg := config.DefaultConfig()
 	cfg.TreeStyle = config.StyleCompact
 	root := &models.Node{
@@ -1432,9 +1432,8 @@ func TestDisplayStyle_compactNoPills(t *testing.T) {
 	tree := tui.NewTreeModel(root, cfg)
 	tree.SetSize(100, 30)
 	v := tree.View()
-	// Compact style should not show inline flag pills.
-	if strings.Contains(v, "[--") {
-		t.Error("compact style should not show inline flag pills")
+	if strings.Contains(v, "[--") || strings.Contains(v, "flags]") {
+		t.Error("compact style should not show flags on a command's row")
 	}
 }
 
@@ -2813,13 +2812,7 @@ func TestAutoExpandSmallFlagSections(t *testing.T) {
 	m := tui.NewModel(tree, cfg)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 
-	// Navigate to "serve" and expand it. With section rows navigable,
-	// we need to move past the "Subcommands" section header first.
-	// Row layout: mycli, Subcommands(2), serve, deploy
-	// Down from root → Subcommands section → Right enters first child (serve)
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})  // → Subcommands (2)
-	m.Update(tea.KeyMsg{Type: tea.KeyRight}) // section already expanded → jump into "serve"
-	m.Update(tea.KeyMsg{Type: tea.KeyRight}) // expand "serve" node
+	m.Update(tea.KeyMsg{Type: tea.KeyRight}) // the cursor starts on "serve": expand it
 
 	v := m.View()
 	// "serve" has only 2 flags — they should be auto-expanded (≤5 threshold).
@@ -3592,7 +3585,7 @@ func TestActiveFlagMarkedOnlyOnOwningCommand(t *testing.T) {
 	tree.SetSize(120, 40)
 	tree.SetCmdTokens([]string{"git", "commit", "--all", "--unified=3"})
 
-	// Collapsed commands show flag pills: commit's two are marked.
+	// Collapsed commands name their active flags: commit's two are marked.
 	tree.Expand() // the root, so its subcommands show
 	tree.CollapseAll()
 	if got := countActiveMarks(t, tree.View(), mark); got != 2 {

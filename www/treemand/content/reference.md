@@ -195,16 +195,21 @@ treemand --output=json git | jq '.children[] | select(.name == "commit") | .flag
 treemand supports four presentation styles. In the TUI, press **T** to cycle
 through them; from the command line, use `--tree-style`:
 
-### `default` — icon-prefixed tree with inline flag pills
+### `default` — icons, description and flag count
 
 ```
-▼ git  the stupid content tracker
-├── ▼ remote [--verbose]  Manage set of tracked repositories
-│   ├── • add <name> <url>  Add a remote
-│   └── • remove <name>  Remove a remote
-├── • commit [--message=<string>, --all]  Record changes
-└── • status [--short, --branch]  Show working tree status
+▼ git
+  ▷ Flags (20)
+  ▽ Subcommands (3)
+  ▶ remote  ·  Manage set of tracked repositories [1 flag]
+  ▶ commit  ·  Record changes to the repository [40 flags]
+  ▶ status  ·  Show the working tree status [15 flags]
 ```
+
+Every command's row has this shape. A command whose help gives no description
+shows `no description`, one treemand has not read yet shows `not discovered`,
+and one whose help failed shows `could not get help`. Flags on the command line you are building are named in the
+row: `[✓--all,…+39 flags]`.
 
 ### `columns` — name · description alignment
 
