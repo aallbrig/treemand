@@ -76,6 +76,7 @@ Toggle navigation scheme with **Ctrl+S** (arrows → vim → WASD).
 | Key | Action |
 |-----|--------|
 | `H` / `Ctrl+P` | Toggle help pane |
+| `m` | Show / hide the command's raw help in the help pane (hidden by default when the pane is narrow) |
 | `Tab` / `Shift+Tab` | Cycle pane focus |
 | `,` | Settings: every `treemand config` key with its value and source; `Enter` edits one and writes it to the config file |
 | `d` / `D` | Open docs URL in browser |

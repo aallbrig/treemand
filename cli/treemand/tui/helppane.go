@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
 	"github.com/aallbrig/treemand/cli/treemand/models"
@@ -37,7 +38,22 @@ type HelpPaneModel struct {
 	// nothing there, so its text is the CLI's output, not documentation.
 	notice     string
 	noticeNode *models.Node
+	raw        rawChoice
+	rawLine    int // index in lines of the raw help's heading
 }
+
+// rawChoice is whether the user asked for the raw help or against it.
+type rawChoice int
+
+const (
+	rawAuto rawChoice = iota // shown where it fits
+	rawShown
+	rawHidden
+)
+
+// rawHelpWidth is the narrowest text width where raw help shows unasked: CLIs
+// lay their help out for 80 columns.
+const rawHelpWidth = 80
 
 func NewHelpPaneModel(cfg *config.Config) *HelpPaneModel {
 	return &HelpPaneModel{cfg: cfg}
@@ -92,9 +108,50 @@ func (h *HelpPaneModel) SetPositionalContext(p *models.Positional, owner *models
 	h.rebuildLines()
 }
 
+// SetSize sets the pane's size. The width decides whether raw help fits, so
+// a change can redraw the content.
 func (h *HelpPaneModel) SetSize(w, hi int) {
+	showed := h.showsRaw()
 	h.width = w
 	h.height = hi
+	if h.showsRaw() != showed {
+		h.rebuildLines()
+	}
+}
+
+// foldable reports whether the node view has raw help and parsed sections to
+// show in its place.
+func (h *HelpPaneModel) foldable() bool {
+	n := h.node
+	return h.mode == helpModeNode && n != nil && n.HelpText != "" && n != h.noticeNode &&
+		len(n.Flags)+len(n.Positionals)+len(n.Children) > 0
+}
+
+// showsRaw reports whether a foldable node's raw help is unfolded.
+func (h *HelpPaneModel) showsRaw() bool {
+	if h.raw == rawAuto {
+		return h.width-4 >= rawHelpWidth
+	}
+	return h.raw == rawShown
+}
+
+// ToggleRaw shows the raw help, scrolled to its start, or hides it, for every
+// command from now on. It reports false, and does nothing, when the pane has
+// no raw help to fold.
+func (h *HelpPaneModel) ToggleRaw() bool {
+	if !h.foldable() {
+		return false
+	}
+	h.scrollOffset = 0
+	if h.showsRaw() {
+		h.raw = rawHidden
+		h.rebuildLines()
+		return true
+	}
+	h.raw = rawShown
+	h.rebuildLines()
+	h.ScrollDown(h.wrappedLen(h.lines[:h.rawLine]))
+	return true
 }
 
 func (h *HelpPaneModel) SetFocused(f bool) { h.focused = f }
@@ -131,13 +188,16 @@ func (h *HelpPaneModel) Bottom() {
 
 // wrappedLineCount returns the number of display lines after word-wrapping
 // at the current pane width. Used for scroll boundary calculations.
-func (h *HelpPaneModel) wrappedLineCount() int {
+func (h *HelpPaneModel) wrappedLineCount() int { return h.wrappedLen(h.lines) }
+
+// wrappedLen is how many display lines lines take at the pane's width.
+func (h *HelpPaneModel) wrappedLen(lines []string) int {
 	innerW := h.width - 4
 	if innerW < 1 {
-		return len(h.lines)
+		return len(lines)
 	}
 	count := 0
-	for _, line := range h.lines {
+	for _, line := range lines {
 		count += len(wordWrap(line, innerW))
 	}
 	return count
@@ -152,8 +212,7 @@ func (h *HelpPaneModel) viewportLines() int {
 }
 
 func (h *HelpPaneModel) View(w, hi int) string {
-	h.width = w
-	h.height = hi
+	h.SetSize(w, hi)
 	if len(h.lines) == 0 {
 		h.rebuildLines()
 	}
@@ -193,16 +252,9 @@ func (h *HelpPaneModel) View(w, hi int) string {
 		padded[i] = ""
 	}
 
-	scrollSuffix := ""
+	position := ""
 	if len(wrapped) > vp {
-		pct := 0
-		if len(wrapped) > 0 {
-			pct = (h.scrollOffset + vp) * 100 / len(wrapped)
-			if pct > 100 {
-				pct = 100
-			}
-		}
-		scrollSuffix = fmt.Sprintf(" [%d%%]", pct)
+		position = fmt.Sprintf(" · lines %d-%d/%d", h.scrollOffset+1, end, len(wrapped))
 	}
 
 	title := "Help"
@@ -220,7 +272,10 @@ func (h *HelpPaneModel) View(w, hi int) string {
 			title += ": " + h.node.Name
 		}
 	}
-	title += scrollSuffix
+	// A long name gives way to the position: a wrapped title would push the
+	// pane past its height.
+	title = ansi.Truncate(title, max(innerW-lipgloss.Width(position), 0), "…") + position
+	title = ansi.Truncate(title, innerW, "")
 
 	borderColor := palette.Color(palette.Border)
 	if h.focused {
@@ -353,9 +408,15 @@ func (h *HelpPaneModel) rebuildNodeLines() {
 	writeHelpFlags(&sb, h.node.Flags)
 	writeHelpPositionals(&sb, h.node.Positionals)
 	writeHelpSubcommands(&sb, h.node.Children)
-	if h.node.HelpText != "" {
-		sb.WriteString("Raw help:\n")
-		sb.WriteString(h.node.HelpText)
+	h.rawLine = strings.Count(sb.String(), "\n")
+	switch {
+	case h.node.HelpText == "":
+	case !h.foldable():
+		sb.WriteString("Raw help:\n" + stripManChrome(h.node.HelpText))
+	case h.showsRaw():
+		sb.WriteString("Raw help (m hides it):\n" + stripManChrome(h.node.HelpText))
+	default:
+		sb.WriteString("Raw help hidden (m shows it)")
 	}
 	h.lines = strings.Split(strings.TrimRight(sb.String(), "\n"), "\n")
 }

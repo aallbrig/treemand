@@ -112,6 +112,7 @@ The preview bar at the top updates live as you build the command.
 | `S` | Toggle section headers (Sub commands, Flags, etc.) |
 | `t` / `T` | Cycle display style (default → columns → compact → graph) |
 | `H` / `Ctrl+P` | Toggle help pane (uppercase `H` only; lowercase `h` is Left in vim mode) |
+| `m` | Show / hide the command's raw help in the help pane (hidden by default when the pane is narrow) |
 | `Tab` / `Shift+Tab` | Cycle pane focus |
 | `/` | Fuzzy filter |
 | `n` / `N` | Next / previous search match |

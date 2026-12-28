@@ -176,6 +176,15 @@ only) printf 'Only thing\n\nUsage:\n  fakelonghelp only\n\nFlags:\n  -h, --help 
 esac
 `,
 
+	// Its "bisect" command's help is a man page, as git's is.
+	"fakeman": `case "$1" in
+bisect) printf 'FAKEMAN-BISECT(1)              Fake Manual              FAKEMAN-BISECT(1)\n\nNAME\n       fakeman-bisect - Find the bad change\n\nSYNOPSIS\n       fakeman bisect [options]\n\nOPTIONS\n       --first-parent\n           First parent only.\n\nNOTES\n'
+  for n in 1 2 3 4 5 6 7 8 9 10 11 12; do printf '       Note %s.\n\n' "$n"; done
+  printf '       The prose of the manual.\n\nFake 1.0                       2026-10-17                FAKEMAN-BISECT(1)\n';;
+*) printf 'fakeman has man pages\n\nUsage:\n  fakeman [command]\n\nAvailable Commands:\n  bisect      Find the bad change\n\nFlags:\n  -h, --help   help for fakeman\n';;
+esac
+`,
+
 	// A CLI that never answers: --timeout must bound discovery.
 	"fakehang": "exec sleep 600\n",
 

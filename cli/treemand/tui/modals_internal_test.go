@@ -412,6 +412,8 @@ func TestHelpPaneFocus_scrollKeys(t *testing.T) {
 	for m.focusedPane != paneHelp {
 		press(m, "tab")
 	}
+	press(m, "m") // the raw help is hidden in a pane this narrow
+	m.helpPane.Top()
 
 	press(m, "j", "down")
 	if m.helpPane.scrollOffset != 2 {
@@ -455,6 +457,8 @@ func TestHelpPaneFocus_pageAndJumpKeysScrollThePane(t *testing.T) {
 	for m.focusedPane != paneHelp {
 		press(m, "tab")
 	}
+	press(m, "m") // the raw help is hidden in a pane this narrow
+	m.helpPane.Top()
 
 	for _, key := range []string{"pgdown", "ctrl+d"} {
 		m.helpPane.Top()
