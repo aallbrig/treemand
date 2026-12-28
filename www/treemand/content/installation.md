@@ -1,6 +1,6 @@
 ---
 title: "Installation"
-description: "Install treemand on macOS, Linux or Windows: Homebrew, signed and checksum-verified install scripts for the shell and PowerShell, release binaries or a source build, with copy buttons for each."
+description: "Install treemand on macOS, Linux or Windows: Homebrew, signed and checksum-verified install scripts, release binaries or a source build, with copy buttons."
 ---
 
 # Installation
