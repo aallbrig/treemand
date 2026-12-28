@@ -3,6 +3,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
@@ -29,6 +30,10 @@ func mergeInto(dst, src *models.Node) {
 	}
 	if dst.HelpText == "" {
 		dst.HelpText = src.HelpText
+	}
+	// Another strategy's data does not make a command's unread help read.
+	if dst.DiscoveryErr == "" {
+		dst.DiscoveryErr = src.DiscoveryErr
 	}
 
 	dst.Flags = mergeFlags(dst.Flags, src.Flags)
@@ -119,10 +124,12 @@ func Run(ctx context.Context, discoverers []Discoverer, cliName string) (*models
 	var trees []*models.Node
 	var found []string
 	var lastErr error
+	var unreadRoot *noRootHelpError
 	for _, d := range discoverers {
 		tree, err := d.Discover(ctx, cliName, nil)
 		if err != nil {
 			lastErr = err
+			_ = errors.As(err, &unreadRoot)
 			continue
 		}
 		if tree != nil {
@@ -138,6 +145,9 @@ func Run(ctx context.Context, discoverers []Discoverer, cliName string) (*models
 		return nil, lastErr
 	}
 	merged := Merge(trees)
+	if unreadRoot != nil && merged.DiscoveryErr == "" {
+		merged.DiscoveryErr = unreadReason(unreadRoot)
+	}
 	Publish(ctx, StrategiesMerged{Strategies: found})
 	return merged, nil
 }
