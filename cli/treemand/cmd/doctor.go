@@ -59,6 +59,8 @@ type doctorReport struct {
 	NoFlags         []string        `json:"no_flags" yaml:"no_flags"`
 	Stubs           []string        `json:"stubs" yaml:"stubs"`
 	DiscoveryErrors []doctorNodeErr `json:"discovery_errors" yaml:"discovery_errors"`
+	Discovery       string          `json:"discovery" yaml:"discovery"` // complete, partial or failed
+	HelpAttempts    attemptCounts   `json:"help_attempts" yaml:"help_attempts"`
 	Probes          probeCounts     `json:"probes" yaml:"probes"`
 	SlowestProbes   []doctorProbe   `json:"slowest_probes" yaml:"slowest_probes"`
 }
@@ -66,6 +68,15 @@ type doctorReport struct {
 type doctorNodeErr struct {
 	Command string `json:"command" yaml:"command"`
 	Error   string `json:"error" yaml:"error"`
+}
+
+// attemptCounts is how the help attempts ended. A form that lost a race is a
+// cancelled probe but not an attempt.
+type attemptCounts struct {
+	Read     int `json:"read" yaml:"read"`
+	Rejected int `json:"rejected" yaml:"rejected"`
+	TimedOut int `json:"timed_out" yaml:"timed_out"`
+	Failed   int `json:"failed" yaml:"failed"`
 }
 
 type probeCounts struct {
@@ -115,12 +126,21 @@ func diagnose(req treeload.Request) doctorReport {
 	defer cancel()
 	var probes discovery.ProbeLog
 	ctx = discovery.WithProbeLog(ctx, &probes)
+	var status string
+	var tally discovery.Tally
+	ctx = discovery.WithListener(withDebugEvents(ctx), func(e discovery.Event) {
+		tally.Note(e)
+		if done, ok := e.(discovery.Finished); ok {
+			status = done.Outcome.Status
+		}
+	})
 
 	start := time.Now()
 	req.Progress = func(_ string, step func()) { withSpinner("diagnosing "+req.CLI+"…", step) }
 	res, err := treeload.Load(ctx, req)
 
 	rep := doctorReport{
+		Discovery:       status,
 		CLI:             req.CLI,
 		TreemandVersion: Version,
 		Platform:        runtime.GOOS + "/" + runtime.GOARCH,
@@ -129,6 +149,12 @@ func diagnose(req treeload.Request) doctorReport {
 		HelpForm:        helpFormOf(res.Discoverers),
 		Depth:           req.Depth,
 		ElapsedMS:       time.Since(start).Milliseconds(),
+		HelpAttempts: attemptCounts{
+			Read:     tally.Attempts(discovery.AttemptRead),
+			Rejected: tally.Attempts(discovery.AttemptRejected),
+			TimedOut: tally.Attempts(discovery.AttemptTimedOut),
+			Failed:   tally.Attempts(discovery.AttemptFailed),
+		},
 	}
 	if req.Preset != nil {
 		rep.Preset = req.Preset.Name
@@ -289,6 +315,7 @@ func (r doctorReport) text() string {
 	}
 
 	b.WriteString("\nTree\n")
+	row("discovery", r.Discovery)
 	row("nodes", fmt.Sprint(r.Nodes))
 	r.list(&b, "without description", r.NoDescription)
 	r.list(&b, "without flags", r.NoFlags)
@@ -301,6 +328,8 @@ func (r doctorReport) text() string {
 
 	p := r.Probes
 	b.WriteString("\nProbes\n")
+	a := r.HelpAttempts
+	row("help attempts", fmt.Sprintf("read %d, rejected %d, timed out %d, failed %d", a.Read, a.Rejected, a.TimedOut, a.Failed))
 	row("run", fmt.Sprintf("%d (ok %d, non-zero exit %d, timed out %d, cancelled %d, failed %d, truncated %d)",
 		p.Run, p.OK, p.NonZeroExit, p.TimedOut, p.Cancelled, p.Failed, p.Truncated))
 	b.WriteString("  slowest probes\n")

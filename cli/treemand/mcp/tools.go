@@ -150,8 +150,7 @@ func (s *Server) discoverTool(ctx context.Context, args json.RawMessage) *toolRe
 	if !a.IncludeHelp {
 		out.Walk(func(n *models.Node) { n.HelpText = "" })
 	}
-	out.SchemaVersion = models.SchemaVersion
-	return jsonResult(out, true)
+	return jsonResult(out.ForOutput(), true)
 }
 
 // Hit is one search result.
@@ -195,7 +194,11 @@ func (s *Server) searchTool(ctx context.Context, args json.RawMessage) *toolResu
 		}
 		hits = append(hits, h)
 	}
-	return jsonResult(hits, false)
+	res := jsonResult(hits, false)
+	if why := models.OutcomeOf(root).Summary(); why != "" && !res.IsError {
+		res.Content = append(res.Content, textContent{Type: "text", Text: why + ", so matches may be missing. Call discover to see which."})
+	}
+	return res
 }
 
 // Assembled is the result of assemble.

@@ -34,6 +34,7 @@ func (r *Renderer) renderMermaid(w io.Writer, root *models.Node) error {
 	d.add(tree, "")
 	var b strings.Builder
 	b.WriteString("```mermaid\nflowchart LR\n")
+	mermaidOutcome(&b, models.OutcomeOf(root))
 	b.WriteString(d.nodes.String())
 	b.WriteString(d.edges.String())
 	for _, c := range []string{"undiscovered", "failed"} {
@@ -44,6 +45,28 @@ func (r *Renderer) renderMermaid(w io.Writer, root *models.Node) error {
 	b.WriteString("```\n")
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// mermaidMaxUnread is how many unread commands the diagram's comments name:
+// comments count towards mermaidMaxText.
+const mermaidMaxUnread = 10
+
+// mermaidOutcome writes what an incomplete tree lacks, as comments.
+func mermaidOutcome(b *strings.Builder, o models.Outcome) {
+	comment := func(s string) { b.WriteString("    %% " + mermaidLabel(s) + "\n") }
+	if o.Status == models.StatusComplete {
+		return
+	}
+	comment(o.Summary())
+	if o.Status == models.StatusFailed {
+		return
+	}
+	for _, u := range o.Unread[:min(len(o.Unread), mermaidMaxUnread)] {
+		comment(u.Command + ": " + u.Reason)
+	}
+	if more := len(o.Unread) - mermaidMaxUnread; more > 0 {
+		comment(fmt.Sprintf("and %d more", more))
+	}
 }
 
 // flowchart collects a diagram's statements as the tree is walked: nodes

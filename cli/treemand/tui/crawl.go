@@ -56,7 +56,8 @@ type crawler struct {
 
 	// UI-goroutine state.
 	outstanding int
-	done        int
+	queued      int
+	tally       discovery.Tally // counts the workers' discovery events
 	started     time.Time
 	finished    bool
 }
@@ -71,11 +72,11 @@ func newCrawler(cliName string, opts CrawlOptions, override func(*models.Node)) 
 		exp: discovery.NewNodeExpander(cliName, discovery.ExpandOptions{
 			MaxDepth: opts.MaxDepth, Override: override, HelpSubcommand: presets.HelpSubcommand(cliName),
 		}),
-		ctx:     ctx,
 		cancel:  cancel,
 		results: make(chan crawlMsg, opts.Workers),
 		started: time.Now(),
 	}
+	cr.ctx = discovery.WithListener(ctx, cr.tally.Note)
 	cr.ready = sync.NewCond(&cr.mu)
 	for i := 0; i < opts.Workers; i++ {
 		go cr.work()
@@ -124,6 +125,7 @@ func (cr *crawler) enqueue(stubs []*models.Node) {
 	}
 	cr.mu.Unlock()
 	cr.outstanding += len(stubs)
+	cr.queued += len(stubs)
 	cr.ready.Broadcast() // wake every idle worker, not just one
 }
 
@@ -193,7 +195,12 @@ func (m *Model) crawlProgress() string {
 	if !m.Crawling() {
 		return ""
 	}
-	return fmt.Sprintf("discovering… %d/%d", m.crawl.done, m.crawl.done+m.crawl.outstanding)
+	done, unread := m.crawl.tally.Nodes()
+	s := fmt.Sprintf("discovering… %d/%d", done, m.crawl.queued)
+	if unread > 0 {
+		s += fmt.Sprintf(" ⚠%d", unread)
+	}
+	return s
 }
 
 // Crawling reports whether background discovery is still running.
@@ -212,7 +219,6 @@ func (m *Model) handleCrawlBatch(batch crawlBatchMsg) tea.Cmd {
 	changed := false
 	for _, msg := range batch {
 		cr.outstanding--
-		cr.done++
 		stub := msg.job.stub
 		if msg.err != nil && stub == m.tree.Selected() {
 			m.statusMsg = "expand failed: " + msg.err.Error()
@@ -234,10 +240,20 @@ func (m *Model) handleCrawlBatch(batch crawlBatchMsg) tea.Cmd {
 		cr.finished = true
 		cr.stop()
 		m.tree.Rebuild()
-		m.setTimedMsg(fmt.Sprintf("discovered %d commands in %.1fs", cr.done, time.Since(cr.started).Seconds()))
+		m.setTimedMsg(cr.summary())
 		return m.timedMsgCmd()
 	}
 	return cr.wait()
+}
+
+// summary is the status line's account of a finished crawl.
+func (cr *crawler) summary() string {
+	done, unread := cr.tally.Nodes()
+	s := fmt.Sprintf("discovered %d commands in %.1fs", done, time.Since(cr.started).Seconds())
+	if unread > 0 {
+		s += fmt.Sprintf(", %d could not be read (⚠)", unread)
+	}
+	return s
 }
 
 // rebuildKeepingSelection rebuilds the rows and puts the cursor back on the

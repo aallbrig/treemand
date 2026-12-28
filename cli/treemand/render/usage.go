@@ -28,6 +28,9 @@ func (r *Renderer) renderUsage(w io.Writer, root *models.Node) error {
 	name := oneLine(root.Name)
 	var b strings.Builder
 	fmt.Fprintf(&b, "// A usage spec (https://usage.jdx.dev) for %s, written by treemand from its help text.\n", name)
+	if why := models.OutcomeOf(root).Summary(); why != "" {
+		fmt.Fprintf(&b, "// %s\n", capitalized(oneLine(why)))
+	}
 	fmt.Fprintf(&b, "name %s\nbin %s\n", kdlString(name), kdlString(name))
 	if d := oneLine(tree.node.Description); d != "" {
 		fmt.Fprintf(&b, "about %s\n", kdlString(d))
@@ -85,7 +88,7 @@ func commandsOf(n *mdNode) []*mdNode {
 func usageStatus(n *models.Node) string {
 	switch {
 	case n.DiscoveryErr != "":
-		return " // discovery failed"
+		return " // discovery failed: " + oneLine(strings.TrimPrefix(n.DiscoveryErr, models.UnreadPrefix))
 	case n.Stub:
 		return " // not discovered"
 	}

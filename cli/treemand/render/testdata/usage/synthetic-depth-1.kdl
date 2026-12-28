@@ -1,4 +1,5 @@
 // A usage spec (https://usage.jdx.dev) for tool, written by treemand from its help text.
+// Partial tree: 1 command could not be read
 name "tool"
 bin "tool"
 about "the root"

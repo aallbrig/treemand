@@ -8,6 +8,8 @@
 | `` --tick` `` |  | 1. not a list \_or\_ \[link\](x) |
 | `--path` | `<string>` | search \$GOPATH/\$GOBIN |
 
+*Partial tree: 1 command could not be read.*
+
 ## Commands
 
 - `run` — - not a list item

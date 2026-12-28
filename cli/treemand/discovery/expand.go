@@ -29,6 +29,7 @@ func ExpandStubs(ctx context.Context, root *models.Node, cliName string, rounds,
 			}
 		})
 		if len(stubs) == 0 || ctx.Err() != nil {
+			markUnreached(ctx, stubs)
 			break
 		}
 		results := make([]*models.Node, len(stubs))
@@ -63,5 +64,6 @@ func ExpandStubs(ctx context.Context, root *models.Node, cliName string, rounds,
 		for i, stub := range stubs {
 			e.Fill(root, stub, results[i])
 		}
+		markUnreached(ctx, stubs)
 	}
 }

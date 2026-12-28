@@ -15,6 +15,10 @@
           "const": 1,
           "description": "Version of this schema. Present on the root node only."
         },
+        "discovery": {
+          "$ref": "#/$defs/outcome",
+          "description": "How complete this tree is. Present on the root node only."
+        },
         "name": {
           "type": "string",
           "description": "The command's own name, e.g. \"add\"."
@@ -62,6 +66,38 @@
         "virtual": {
           "type": "boolean",
           "description": "True for a display-only group of flags that is not a command token."
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "description": "How discovery ended.",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["complete", "partial", "failed"],
+          "description": "\"complete\" when every command discovery tried was read (stubs and a depth limit do not count), \"partial\" when some were not, \"failed\" when the root itself was not."
+        },
+        "unread": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/unreadcommand" },
+          "description": "The commands whose help could not be read. Absent for a complete tree."
+        }
+      }
+    },
+    "unreadcommand": {
+      "type": "object",
+      "description": "A command whose help could not be read.",
+      "required": ["command", "reason"],
+      "properties": {
+        "command": {
+          "type": "string",
+          "description": "The full command, e.g. \"git remote add\"."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why it could not be read, e.g. \"timed out\"."
         }
       }
     },

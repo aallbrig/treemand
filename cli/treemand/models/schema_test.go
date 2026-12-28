@@ -111,6 +111,8 @@ func TestSchema_matchesModel(t *testing.T) {
 		reflect.TypeFor[models.Node](),
 		reflect.TypeFor[models.Flag](),
 		reflect.TypeFor[models.Positional](),
+		reflect.TypeFor[models.Outcome](),
+		reflect.TypeFor[models.UnreadCommand](),
 	} {
 		name := strings.ToLower(typ.Name())
 		def, ok := doc.Defs[name]
@@ -148,6 +150,15 @@ var v1Surface = map[string]map[string]string{
 		"discovery_err":  "string",
 		"stub":           "boolean",
 		"virtual":        "boolean",
+		"discovery":      "#/$defs/outcome",
+	},
+	"outcome": {
+		"status": "string!",
+		"unread": "array of #/$defs/unreadcommand",
+	},
+	"unreadcommand": {
+		"command": "string!",
+		"reason":  "string!",
 	},
 	"flag": {
 		"name":        "string!",

@@ -49,6 +49,7 @@ func CompletePending(ctx context.Context, root *models.Node, cliName string, opt
 	for {
 		batch := PendingStubs(root, maxDepth, stubThreshold)
 		if len(batch) == 0 || ctx.Err() != nil {
+			markUnreached(ctx, batch)
 			return filled
 		}
 		results := make([]*models.Node, len(batch))

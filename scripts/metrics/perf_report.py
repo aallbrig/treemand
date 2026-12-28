@@ -5,7 +5,7 @@
 
 `nodes` prints how many nodes a `treemand --output=json` tree holds, or 0 when
 the file is missing or not a tree. `report` turns the probe's rows (one line
-per CLI: "cli cold cpu rss_kb warm nodes tti|- calls run,run,...") and its
+per CLI: "cli cold cpu rss_kb warm nodes tti|- calls attempts run,run,...") and its
 space-separated skipped CLIs into the probe's JSON object on stdout.
 """
 
@@ -41,8 +41,9 @@ def report(rows: str, skipped: str) -> dict[str, Any]:
     for line in rows.splitlines():
         if not line.strip():
             continue
-        cli, cold, cpu, rss, warm, node_count, tti, calls, spread = line.split()
+        cli, cold, cpu, rss, warm, node_count, tti, calls, attempts, spread = line.split()
         metrics[f"help_calls.{cli}"] = int(calls)
+        metrics[f"help_attempts.{cli}"] = int(attempts)
         metrics[f"cold_s.{cli}"] = float(cold)
         metrics[f"warm_s.{cli}"] = float(warm)
         metrics[f"cpu_s.{cli}"] = round(float(cpu), 2)

@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/aallbrig/treemand/cli/treemand/config"
+	"github.com/aallbrig/treemand/cli/treemand/discovery"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -117,6 +118,7 @@ func TestDialogOpen_crawlAndIndexResultsAreApplied(t *testing.T) {
 	m.openFlagModal()
 
 	alpha := root.Children[0]
+	discovery.Publish(m.crawl.ctx, discovery.NodeDiscovered{Path: alpha.FullPath})
 	m.Update(crawlBatchMsg{{job: crawlJob{stub: alpha}, discovered: &models.Node{Name: "alpha"}}})
 	if alpha.Stub {
 		t.Error("crawl result dropped while the flag dialog was open")

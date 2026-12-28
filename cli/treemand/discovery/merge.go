@@ -3,6 +3,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
@@ -29,6 +30,10 @@ func mergeInto(dst, src *models.Node) {
 	}
 	if dst.HelpText == "" {
 		dst.HelpText = src.HelpText
+	}
+	// Another strategy's data does not make a command's unread help read.
+	if dst.DiscoveryErr == "" {
+		dst.DiscoveryErr = src.DiscoveryErr
 	}
 
 	dst.Flags = mergeFlags(dst.Flags, src.Flags)
@@ -117,21 +122,34 @@ func Run(ctx context.Context, discoverers []Discoverer, cliName string) (*models
 	}
 
 	var trees []*models.Node
+	var found []string
 	var lastErr error
+	var unreadRoot *noRootHelpError
 	for _, d := range discoverers {
 		tree, err := d.Discover(ctx, cliName, nil)
 		if err != nil {
 			lastErr = err
+			_ = errors.As(err, &unreadRoot)
 			continue
 		}
 		if tree != nil {
 			trees = append(trees, tree)
+			found = append(found, d.Name())
+			// Only the help strategy publishes nodes as it finds them.
+			if _, live := d.(*HelpDiscoverer); !live {
+				tree.Walk(func(n *models.Node) { publishNode(ctx, n) })
+			}
 		}
 	}
 	if len(trees) == 0 {
 		return nil, lastErr
 	}
-	return Merge(trees), nil
+	merged := Merge(trees)
+	if unreadRoot != nil && merged.DiscoveryErr == "" {
+		merged.DiscoveryErr = unreadReason(unreadRoot)
+	}
+	Publish(ctx, StrategiesMerged{Strategies: found})
+	return merged, nil
 }
 
 // BuildDiscoverers creates Discoverer instances from strategy names.

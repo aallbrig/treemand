@@ -54,6 +54,10 @@ strategy  TEXT NOT NULL,
 data      TEXT NOT NULL,
 cached_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS latest (
+request TEXT PRIMARY KEY,
+key     TEXT NOT NULL
+);
 `
 
 func (c *Cache) migrate() error {
@@ -86,24 +90,56 @@ func KeyWith(cli, version string, strategies []string, extra string) string {
 	return fmt.Sprintf("%x", h[:8])
 }
 
+// Why a lookup found no usable tree.
+const (
+	MissNoEntry       = "no entry"
+	MissExpired       = "expired"
+	MissBinaryChanged = "binary changed" // the entry is for another build of the CLI
+)
+
 // Get retrieves a cached tree. Returns nil, nil if not found or expired.
 func (c *Cache) Get(key string, maxAge time.Duration) (*models.Node, error) {
+	node, _, err := c.Lookup(key, "", maxAge)
+	return node, err
+}
+
+// SetLatest records key as the newest entry for request: a Key made with no
+// version, so it stays the same when the CLI's binary changes.
+func (c *Cache) SetLatest(request, key string) error {
+	_, err := c.db.Exec(`INSERT OR REPLACE INTO latest (request, key) VALUES (?,?)`, request, key)
+	return err
+}
+
+// Lookup is Get, and says why there is no tree (one of the Miss constants).
+// request is what SetLatest recorded the entry under.
+func (c *Cache) Lookup(key, request string, maxAge time.Duration) (node *models.Node, miss string, err error) {
 	row := c.db.QueryRow(`SELECT data, cached_at FROM trees WHERE key = ?`, key)
 	var data string
 	var cachedAt int64
 	if err := row.Scan(&data, &cachedAt); err == sql.ErrNoRows {
-		return nil, nil
+		return nil, c.absence(key, request), nil
 	} else if err != nil {
-		return nil, err
+		return nil, MissNoEntry, err
 	}
 	if maxAge > 0 && time.Since(time.Unix(cachedAt, 0)) > maxAge {
-		return nil, nil // expired
+		return nil, MissExpired, nil
 	}
-	var node models.Node
 	if err := json.Unmarshal([]byte(data), &node); err != nil {
-		return nil, err
+		return nil, MissNoEntry, err
 	}
-	return &node, nil
+	return node, "", nil
+}
+
+// absence is why key has no entry: the CLI's binary changed when request's
+// newest entry is still here under another key.
+func (c *Cache) absence(key, request string) string {
+	var n int
+	err := c.db.QueryRow(`SELECT COUNT(*) FROM latest JOIN trees ON trees.key = latest.key
+WHERE latest.request = ? AND latest.key <> ?`, request, key).Scan(&n)
+	if err == nil && n > 0 {
+		return MissBinaryChanged
+	}
+	return MissNoEntry
 }
 
 // Put stores a tree in the cache.

@@ -141,6 +141,7 @@ A trimmed example:
 ```json
 {
   "schema_version": 1,
+  "discovery": {"status": "complete"},
   "name": "git",
   "full_path": ["git"],
   "description": "the stupid content tracker",
@@ -167,7 +168,9 @@ A trimmed example:
 
 Every node has `name`, `full_path` and `discovered`; every flag has `name`;
 every positional has `name` and `required`. Other properties are omitted when
-empty or false. `schema_version` appears on the root only.
+empty or false. `schema_version` and `discovery` appear on the root only.
+`discovery.status` is `complete`, `partial` or `failed`; `discovery.unread` lists
+the commands whose help could not be read, each with a `reason`.
 
 ### Compatibility promise
 

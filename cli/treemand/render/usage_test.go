@@ -75,7 +75,7 @@ func TestRenderUsageGolden(t *testing.T) {
 
 // usageLine is every line shape the renderer writes: a comment, a header
 // node, a flag, an arg, a cmd that may open a block, or a block's close.
-var usageLine = regexp.MustCompile(`^(?:// .*|(?:name|bin|about) ` + kdlStr + `|( *)(?:flag "(?:-[^ "] )?(?:--?[^ "]+)(?: <[\w-]+>)?"(?: help=` + kdlStr + `)?(?: required=#true)?(?: global=#true)?|arg "(?:<[\w-]+>|\[[\w-]+\])(?:\.\.\.)?"(?: help=` + kdlStr + `)?|cmd ` + kdlStr + `(?: help=` + kdlStr + `)?( \{)?(?: // (?:not discovered|discovery failed))?|\}(?: // (?:not discovered|discovery failed))?))$`)
+var usageLine = regexp.MustCompile(`^(?:// .*|(?:name|bin|about) ` + kdlStr + `|( *)(?:flag "(?:-[^ "] )?(?:--?[^ "]+)(?: <[\w-]+>)?"(?: help=` + kdlStr + `)?(?: required=#true)?(?: global=#true)?|arg "(?:<[\w-]+>|\[[\w-]+\])(?:\.\.\.)?"(?: help=` + kdlStr + `)?|cmd ` + kdlStr + `(?: help=` + kdlStr + `)?( \{)?(?: // (?:not discovered|discovery failed: .+))?|\}(?: // (?:not discovered|discovery failed: .+))?))$`)
 
 const kdlStr = `"(?:[^"\\\x00-\x1f]|\\["\\]|\\u\{[0-9a-f]+\})*"`
 

@@ -25,15 +25,17 @@ type Positional struct {
 type Node struct {
 	// SchemaVersion is set on the root of rendered output only; see
 	// SchemaVersion and schema/tree.v1.json.
-	SchemaVersion int          `json:"schema_version,omitempty" yaml:"schema_version,omitempty"`
-	Name          string       `json:"name" yaml:"name"`
-	FullPath      []string     `json:"full_path" yaml:"full_path"`
-	Description   string       `json:"description,omitempty" yaml:"description,omitempty"`
-	Flags         []Flag       `json:"flags,omitempty" yaml:"flags,omitempty"`
-	Positionals   []Positional `json:"positionals,omitempty" yaml:"positionals,omitempty"`
-	Children      []*Node      `json:"children,omitempty" yaml:"children,omitempty"`
-	HelpText      string       `json:"help_text,omitempty" yaml:"help_text,omitempty"`
-	Discovered    bool         `json:"discovered" yaml:"discovered"`
+	SchemaVersion int `json:"schema_version,omitempty" yaml:"schema_version,omitempty"`
+	// Discovery is set on the root of rendered output only; see ForOutput.
+	Discovery   *Outcome     `json:"discovery,omitempty" yaml:"discovery,omitempty"`
+	Name        string       `json:"name" yaml:"name"`
+	FullPath    []string     `json:"full_path" yaml:"full_path"`
+	Description string       `json:"description,omitempty" yaml:"description,omitempty"`
+	Flags       []Flag       `json:"flags,omitempty" yaml:"flags,omitempty"`
+	Positionals []Positional `json:"positionals,omitempty" yaml:"positionals,omitempty"`
+	Children    []*Node      `json:"children,omitempty" yaml:"children,omitempty"`
+	HelpText    string       `json:"help_text,omitempty" yaml:"help_text,omitempty"`
+	Discovered  bool         `json:"discovered" yaml:"discovered"`
 	// DiscoveryErr holds a non-fatal error from the discovery process
 	// (e.g. a subcommand whose --help timed out). It is intentionally
 	// separate from Description so renderers can display it differently
