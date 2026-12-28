@@ -10,11 +10,7 @@ fail=0
 export RELEASE_LABELS_ROOT="$tmp/repo" GH_PULLS="$tmp/pulls.jsonl"
 
 check() { # check <what> <python expression over m (metrics) and d (details by PR number)>
-  if python3 -I -c '
-import json, sys
-r = json.load(open(sys.argv[1]))
-m, d = r["metrics"], {p["pr"]: p for p in r["details"]}
-sys.exit(0 if eval(sys.argv[2]) else 1)' "$tmp/out.json" "$2"; then
+  if python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); m=r["metrics"]; d={p["pr"]: p for p in r["details"]}; sys.exit(0 if eval(sys.argv[2]) else 1)' "$tmp/out.json" "$2"; then
     echo "ok    $1"
   else
     echo "FAIL  $1"
