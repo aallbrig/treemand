@@ -346,6 +346,7 @@ These keys work in every scheme:
 | Key | Action |
 |-----|--------|
 | `H` / `Ctrl+P` | Toggle help pane (uppercase `H` only — lowercase `h` is Left navigation in vim mode) |
+| `m` | Show / hide the command's raw help in the help pane (hidden by default when the pane is narrow) |
 | `Tab` / `Shift+Tab` | Cycle pane focus forward / backward (tree → help → preview) |
 | `,` | Settings: every `treemand config` key with its value and source; `Enter` edits one and writes it to the config file, keeping its comments (theme and layout apply at once; see [`treemand config`](../commands/config/)) |
 | `?` | Show all key bindings in a scrollable overlay |

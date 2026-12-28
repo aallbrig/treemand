@@ -21,6 +21,7 @@ const (
 	actCycleStyle
 	actToggleSections
 	actToggleHelpPane
+	actToggleRawHelp
 	actFilter
 	actSearch
 	actKeys
@@ -171,6 +172,8 @@ var keymap = []Binding{
 	// View
 	{Mode: ModeTree, Keys: []string{"H", "ctrl+p"}, action: actToggleHelpPane, Hint: "H:help",
 		Section: "View", Label: "H / Ctrl+P", Help: "Toggle help pane"},
+	{Mode: ModeTree, Keys: []string{"m"}, action: actToggleRawHelp, Hint: "m:raw",
+		Section: "View", Label: "m", Help: "Show / hide the command's raw help in the help pane"},
 	{Mode: ModeTree, Keys: []string{"tab"}, action: actFocusNext, Hint: "Tab:switch",
 		Section: "View", Label: "Tab / Shift+Tab", Help: "Cycle pane focus"},
 	{Mode: ModeTree, Keys: []string{"shift+tab"}, action: actFocusPrev},
@@ -224,7 +227,7 @@ const restoreHint = "Ctrl+K:restore"
 var footerOrder = map[string][]action{
 	ModeTree: {actUp, actLeft, actPick, actExpandAll, actExpandSubtree, actToggleSections, actFlags,
 		actFilter, actToggleHelpPane, actExec, actBottom, actNextMatch, actSettings, actKeys, actQuit},
-	ModeHelpPane: {actScrollUp, actScrollPageUp, actScrollTop, actFocusNext},
+	ModeHelpPane: {actScrollUp, actScrollPageUp, actScrollTop, actFocusNext, actToggleRawHelp},
 	ModePreview:  {actBack, actExecPreview, actFocusNext},
 	ModeFilter:   {actFilterKeep, actFilterClear},
 }

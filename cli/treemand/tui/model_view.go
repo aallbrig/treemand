@@ -10,6 +10,9 @@ import (
 
 const previewBarHeight = 2
 
+// minHelpPaneTerminal is the narrowest terminal with room for the help pane.
+const minHelpPaneTerminal = 80
+
 func (m *Model) applyLayout() {
 	if m.width == 0 || m.height == 0 {
 		return
@@ -28,7 +31,7 @@ func (m *Model) contentHeight() int {
 }
 
 func (m *Model) treeWidth() int {
-	if m.showHelpPane && m.width >= 80 {
+	if m.showHelpPane && m.width >= minHelpPaneTerminal {
 		tw := m.width * 55 / 100
 		if tw < 30 {
 			tw = 30

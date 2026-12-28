@@ -94,6 +94,7 @@ Keyboard-driven TUI to explore commands, pick flags, and build CLI invocations:
 - Execute or copy built command (`Ctrl+E`)
 - Re-discover / refresh selected node's children with `R`
 - Toggle help pane with `H` or `Ctrl+P` (uppercase only — lowercase `h` is Left in vim mode)
+- Show or hide the raw help in the help pane with `m`; a narrow pane hides it by default and shows the parsed sections
 - Toggle section headers with `S`
 - Display style cycling with `T`
 - Cycle pane focus with `Tab` / `Shift+Tab`

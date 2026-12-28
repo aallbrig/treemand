@@ -214,7 +214,8 @@ func TestInteractive_helpPaneJumpKeyScrollsThePane(t *testing.T) {
 	s := startInteractive(t, "-i", "--no-cache", "fakelonghelp")
 	s.waitFor("fakelonghelp only", 15*time.Second)
 	s.goToTop()
-	s.waitFor("note line 1", 5*time.Second) // the root's help is in the pane
+	s.send("m") // the raw help is hidden in a pane this narrow
+	s.waitFor("note line 1", 5*time.Second)
 
 	s.send("\t")
 	s.waitFor("g/G:top/bottom", 5*time.Second)

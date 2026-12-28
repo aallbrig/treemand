@@ -20,6 +20,7 @@ var actionFuncs = map[action]func(*Model) tea.Cmd{
 	actCycleStyle:      (*Model).cycleStyle,
 	actToggleSections:  (*Model).toggleSections,
 	actToggleHelpPane:  (*Model).toggleHelpPane,
+	actToggleRawHelp:   (*Model).toggleRawHelp,
 	actFilter:          (*Model).openFilter,
 	actSearch:          func(m *Model) tea.Cmd { m.openSearchModal(); return textinput.Blink },
 	actKeys:            func(m *Model) tea.Cmd { m.kb.active = true; m.kb.offset = 0; return nil },
@@ -176,6 +177,25 @@ func (m *Model) toggleSections() tea.Cmd {
 func (m *Model) toggleHelpPane() tea.Cmd {
 	m.showHelpPane = !m.showHelpPane
 	m.applyLayout()
+	return nil
+}
+
+// toggleRawHelp shows or hides the raw help, opening a closed help pane to
+// show it, and says so when there is nothing to toggle.
+func (m *Model) toggleRawHelp() tea.Cmd {
+	if m.width < minHelpPaneTerminal {
+		m.statusMsg = "the help pane needs 80 columns"
+		return nil
+	}
+	if !m.showHelpPane {
+		m.toggleHelpPane()
+		if m.helpPane.foldable() && m.helpPane.showsRaw() {
+			return nil
+		}
+	}
+	if !m.helpPane.ToggleRaw() {
+		m.statusMsg = "no raw help to show or hide here"
+	}
 	return nil
 }
 
