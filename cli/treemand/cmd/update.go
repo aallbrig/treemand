@@ -49,7 +49,7 @@ func envOr(key, def string) string {
 
 func runUpdate(cmd *cobra.Command, _ []string) error {
 	if runtime.GOOS == "windows" {
-		return errors.New("treemand update does not support Windows yet; download the latest release from https://github.com/aallbrig/treemand/releases")
+		return errors.New("treemand update does not support Windows yet; to get the latest release, run the installer again in PowerShell: irm https://treemand.dev/install.ps1 | iex")
 	}
 	if _, ok := selfupdate.Newer(Version, Version); !ok {
 		return fmt.Errorf("this treemand is a development build (%s), not a release, so there is nothing to compare; install a release with: curl -fsSL https://treemand.dev/install.sh | sh", Version)

@@ -47,7 +47,7 @@ manager. `treemand update` leaves it alone and prints the command to use instead
 - **A development build** (`treemand version` says `dev`, or a pre-release or Go pseudo-version from
   `go install` at a commit) is not a release, so update refuses rather than overwrite it; install a
   release with the one-line installer.
-- **Windows** is not supported yet: download the latest release from the
-  [releases page](https://github.com/aallbrig/treemand/releases).
+- **Windows** is not supported yet: run the [PowerShell installer](../../installation/#windows-install-script-powershell)
+  again instead. It replaces treemand with the latest release, checked the same way.
 
 `TREEMAND_BASE_URL` points update at another release mirror, as it does for `install.sh`.

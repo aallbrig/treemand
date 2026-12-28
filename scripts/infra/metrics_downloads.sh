@@ -48,6 +48,7 @@ echo
 echo "Other fetches, last $days days"
 table="$(query "SELECT what, count(*) AS requests FROM (
          SELECT CASE WHEN cs_uri_stem = '/install.sh' THEN 'install.sh'
+                     WHEN cs_uri_stem = '/install.ps1' THEN 'install.ps1'
                      WHEN cs_uri_stem = '/releases/latest.txt' THEN 'latest.txt'
                      WHEN cs_uri_stem LIKE '%/' OR cs_uri_stem LIKE '%.html' THEN 'pages'
                      ELSE 'other' END AS what

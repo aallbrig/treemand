@@ -171,7 +171,7 @@ func runExe(t *testing.T, exe string, extraEnv []string, args ...string) result 
 }
 
 // On Windows, where an executable in use cannot be replaced by a rename,
-// update says so and names the releases page.
+// update says so and names the PowerShell installer, which can.
 func TestUpdateRefusesOnWindows(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("Windows only")
@@ -180,7 +180,7 @@ func TestUpdateRefusesOnWindows(t *testing.T) {
 	if r.exit == 0 {
 		t.Fatalf("update succeeded: %s", r.stdout)
 	}
-	mustContain(t, "stderr", r.stderr, "does not support Windows yet", "/releases")
+	mustContain(t, "stderr", r.stderr, "does not support Windows yet", "irm https://treemand.dev/install.ps1 | iex")
 }
 
 // noCosign makes the signature check skip, as on a machine without cosign.

@@ -64,7 +64,7 @@ rc() { cat "$tmp/rc"; }
 run site.sh FAKE_MODE=ok
 check "site ok exits 0" '[ "$(rc)" = 0 ]'
 check "site shows home page" 'grep -Eq "^ok +200 +123ms +/$" "$tmp/out"'
-for p in installation/ try/ install.sh llms.txt; do
+for p in installation/ try/ install.sh install.ps1 llms.txt; do
   check "site shows $p" 'grep -Eq "^ok +200 +[0-9]+ms +/$p$" "$tmp/out"'
 done
 check "site shows TLS days" 'grep -Eq "^ok +TLS certificate expires in [0-9]+ days" "$tmp/out"'

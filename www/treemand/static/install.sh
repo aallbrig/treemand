@@ -74,7 +74,7 @@ case "$os" in
   Linux | linux) os=linux ;;
   Darwin | darwin) os=darwin ;;
   MINGW* | MSYS* | CYGWIN* | windows | Windows*)
-    die "on Windows, download treemand_windows_amd64.zip from https://treemand.dev/releases/ and unzip it onto your PATH (see https://treemand.dev/installation/)" ;;
+    die "on Windows, run this in PowerShell instead: irm https://treemand.dev/install.ps1 | iex (see https://treemand.dev/installation/)" ;;
   *) die "unsupported operating system: $os" ;;
 esac
 arch="${TREEMAND_ARCH:-$(uname -m)}"
