@@ -46,7 +46,7 @@ func EmptyReason(node *models.Node, probes []ProbeRecord) string {
 // helpPathOf is the command path a help probe asked about: its arguments
 // without the help form. ok is false when they hold no help form.
 func helpPathOf(args []string) (path []string, ok bool) {
-	for _, suffix := range [][]string{{"--help", "all"}, {"--help"}, {"-h"}, {"help"}} {
+	for _, suffix := range [][]string{{"--help", "all"}, {"--help"}, {"-h"}, {slashHelp}, {"help"}} {
 		if n := len(args) - len(suffix); n >= 0 && slices.Equal(args[n:], suffix) {
 			return args[:n:n], true
 		}

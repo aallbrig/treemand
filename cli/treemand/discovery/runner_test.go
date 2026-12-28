@@ -24,6 +24,9 @@ func TestProbeCheck_onlySendsAWordTheCLIDocuments(t *testing.T) {
 		{"not in the text", Probe{Args: []string{"list-commands"}, Basis: Documented, DocumentedIn: "usage: touch FILE"}, false},
 		{"help fallback", Probe{Path: []string{"mod"}, Args: []string{"help", "mod"}, Basis: HelpFallback}, true},
 		{"help fallback sends only help", Probe{Args: []string{"prune"}, Basis: HelpFallback}, false},
+		{"slash help", Probe{Path: []string{"interface"}, Args: []string{"interface", "/?"}, Basis: SlashHelp}, true},
+		{"slash help sends only /?", Probe{Args: []string{"/s"}, Basis: SlashHelp}, false},
+		{"/? without its basis", Probe{Args: []string{"/?"}}, false},
 		{"declared", Probe{Args: []string{"__complete", ""}, Basis: Declared}, true},
 	}
 	for _, c := range cases {

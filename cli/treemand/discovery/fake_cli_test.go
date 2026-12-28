@@ -83,6 +83,7 @@ func (f *fakeCLI) sentPositionalHelp() []string {
 func (f *fakeCLI) discoverer(maxDepth int) *HelpDiscoverer {
 	d := NewHelpDiscoverer(maxDepth)
 	d.Launcher = f
+	d.goos = "linux" // the same help chain on every host; Windows tests set it
 	return d
 }
 

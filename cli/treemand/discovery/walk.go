@@ -40,6 +40,9 @@ type HelpDiscoverer struct {
 	// hedge overrides hedgeDelay when non-zero, so a test can fix the race's
 	// timing instead of depending on how fast the host schedules the fake.
 	hedge time.Duration
+	// goos overrides runtime.GOOS when set, so a test covers the Windows-only
+	// help form on any host.
+	goos string
 
 	manPages sync.Map // cliName -> its man page as plain text ("" for none)
 

@@ -46,6 +46,9 @@ const (
 	// Declared: a preset or a strategy the user chose says the CLI takes the
 	// words (aws "<path> help", cobra's "__complete").
 	Declared
+	// SlashHelp: the argument is "/?", the help switch of Windows CLIs, sent on
+	// Windows only, after both flag forms were refused (ADR 0002).
+	SlashHelp
 )
 
 // A Probe is one launch of the target CLI.
@@ -98,6 +101,8 @@ func (p Probe) check() error {
 		ok = len(ws) == 1 && ws[0] == "help"
 	case Declared:
 		ok = true
+	case SlashHelp:
+		ok = len(ws) == 1 && ws[0] == slashHelp
 	}
 	if !ok {
 		return fmt.Errorf("%w: %q", ErrUndocumentedWord, ws)
