@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/aallbrig/treemand/cli/treemand/models"
@@ -74,6 +75,9 @@ func (e *NodeExpander) Discover(ctx context.Context, path []string) (*models.Nod
 	if err == nil && n != nil && e.opts.MaxDepth >= 0 && len(path) >= e.opts.MaxDepth {
 		n.Children = nil
 	}
+	if err == nil && n != nil && n.DiscoveryErr == "" && len(path) > 0 {
+		Publish(ctx, StubExpanded{Path: n.FullPath})
+	}
 	return n, err
 }
 
@@ -116,6 +120,20 @@ func (e *NodeExpander) merge(root, n, res *models.Node, into func(n, res *models
 	models.MarkInheritedFlagsBelow(ancestors, n)
 	if e.opts.Override != nil && root != nil {
 		e.opts.Override(root)
+	}
+}
+
+// markUnreached records on stubs still unread when the run's time limit cut
+// their discovery short that they were asked for: the tree is partial. A later
+// Fill clears the mark.
+func markUnreached(ctx context.Context, stubs []*models.Node) {
+	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return
+	}
+	for _, s := range stubs {
+		if s.Stub {
+			s.DiscoveryErr = unreadReason(ctx.Err())
+		}
 	}
 }
 
@@ -182,9 +200,7 @@ func fillNode(stub, res *models.Node) {
 	if stub.HelpText == "" {
 		stub.HelpText = res.HelpText
 	}
-	if res.DiscoveryErr != "" {
-		stub.DiscoveryErr = res.DiscoveryErr
-	}
+	stub.DiscoveryErr = res.DiscoveryErr
 }
 
 // refreshNode replaces a node's own data with a fresh result: a re-discovery

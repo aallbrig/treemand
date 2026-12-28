@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/aallbrig/treemand/cli/treemand/discovery"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -75,12 +76,23 @@ func TestFooterShowsTheKeysOfTheContext(t *testing.T) {
 func TestFooterFitsBesideDiscoveryProgress(t *testing.T) {
 	for _, width := range []int{80, 120, 200} {
 		m := openAt(footerRoot("commit"), width, 24)
-		m.crawl = &crawler{done: 122, outstanding: 111}
+		m.crawl = &crawler{queued: 233}
+		progress := "discovering… 122/233"
+		if width > 80 {
+			progress += " ⚠12"
+		}
+		for i := range 122 {
+			e := discovery.NodeDiscovered{}
+			if i < 12 && width > 80 { // at 80 the unread count costs one more hint
+				e.Unread = "timed out"
+			}
+			m.crawl.tally.Note(e)
+		}
 		bar := m.renderStatusBar()
 		if w := lipgloss.Width(bar); w > width {
 			t.Errorf("at %d: footer is %d columns wide: %q", width, w, bar)
 		}
-		for _, want := range []string{"discovering… 122/233", "Enter:pick", "←→:expand", "f:flags", "?:keys", "q:quit"} {
+		for _, want := range []string{progress, "Enter:pick", "←→:expand", "f:flags", "?:keys", "q:quit"} {
 			if !strings.Contains(bar, want) {
 				t.Errorf("at %d: footer lacks %s: %q", width, want, bar)
 			}

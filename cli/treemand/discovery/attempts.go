@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -63,7 +65,7 @@ func (h *HelpDiscoverer) HelpForm() string {
 // never run ahead of the flags: only after both flag forms have failed, one at
 // a time, exactly as before form learning.
 func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []string) (string, error) {
-	resolved := resolveBinary(cliName)
+	t := targetOf(cliName)
 
 	flags := []helpForm{formFlag, formShort}
 	if h.learnedForm() == formShort {
@@ -77,13 +79,13 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 	// A preset may document "<cli> [path...] help" as the CLI's help (aws):
 	// ask that first, one call instead of two failing flag forms before it.
 	if h.HelpSubcommand {
-		if s := h.tryForm(ctx, resolved, args, formSuffix, Declared, &at); s != "" {
+		if s := h.tryForm(ctx, t, args, formSuffix, Declared, &at); s != "" {
 			return s, nil
 		}
 	}
 	// A CLI whose flag answer pointed at "<cli> help <path>" keeps its help
 	// there (go): ask that first, one process per node instead of two (#334).
-	if s := h.askPointedForm(ctx, resolved, args, &at); s != "" {
+	if s := h.askPointedForm(ctx, t, args, &at); s != "" {
 		return s, nil
 	}
 	// Until the CLI's flag form is known, race the two (hedged). Once a node
@@ -94,7 +96,7 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 	if h.learnedForm() != formUnknown {
 		race = h.formsInTurn
 	}
-	if s, f := race(ctx, resolved, args, flags, &at); s != "" {
+	if s, f := race(ctx, t, args, flags, &at); s != "" {
 		h.form.CompareAndSwap(int32(formUnknown), int32(f))
 		return s, nil
 	}
@@ -113,11 +115,11 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 		return s, nil
 	}
 
-	if s := h.tryForm(ctx, resolved, args, formSuffix, HelpFallback, &at); s != "" {
+	if s := h.tryForm(ctx, t, args, formSuffix, HelpFallback, &at); s != "" {
 		return s, nil
 	}
 	if len(args) > 0 {
-		if s := h.tryForm(ctx, resolved, args, formPrefix, HelpFallback, &at); s != "" {
+		if s := h.tryForm(ctx, t, args, formPrefix, HelpFallback, &at); s != "" {
 			return s, nil
 		}
 	}
@@ -128,7 +130,7 @@ func (h *HelpDiscoverer) runHelp(ctx context.Context, cliName string, args []str
 // highest-priority one that produced help. It returns as soon as that is
 // decided, cancelling (killing) the forms still running. Never pass it a
 // positional form: see runHelp.
-func (h *HelpDiscoverer) raceForms(ctx context.Context, resolved string, args []string, forms []helpForm, at *formAttempts) (string, helpForm) {
+func (h *HelpDiscoverer) raceForms(ctx context.Context, t target, args []string, forms []helpForm, at *formAttempts) (string, helpForm) {
 	for _, f := range forms {
 		if f != formFlag && f != formShort {
 			panic("discovery: only flag help forms may be raced")
@@ -138,7 +140,7 @@ func (h *HelpDiscoverer) raceForms(ctx context.Context, resolved string, args []
 		return "", formUnknown
 	}
 	if len(forms) == 1 {
-		return h.tryForm(ctx, resolved, args, forms[0], NoWords, at), forms[0]
+		return h.tryForm(ctx, t, args, forms[0], NoWords, at), forms[0]
 	}
 	rctx, cancel := context.WithCancel(ctx)
 	// Cancel the losers and wait for them: a form still running after
@@ -153,7 +155,7 @@ func (h *HelpDiscoverer) raceForms(ctx context.Context, resolved string, args []
 		wg.Add(1)
 		go func(ch chan<- string, f helpForm) {
 			defer wg.Done()
-			ch <- h.tryForm(rctx, resolved, args, f, NoWords, at)
+			ch <- h.tryForm(rctx, t, args, f, NoWords, at)
 		}(results[i], forms[i])
 	}
 	// Hedge: the preferred form gets a head start, so a CLI that answers it
@@ -187,9 +189,9 @@ func (h *HelpDiscoverer) raceForms(ctx context.Context, resolved string, args []
 
 // formsInTurn tries flag forms one after another, stopping at the first that
 // answers, or when one times out (a timeout is no refusal).
-func (h *HelpDiscoverer) formsInTurn(ctx context.Context, resolved string, args []string, forms []helpForm, at *formAttempts) (string, helpForm) {
+func (h *HelpDiscoverer) formsInTurn(ctx context.Context, t target, args []string, forms []helpForm, at *formAttempts) (string, helpForm) {
 	for _, f := range forms {
-		if s := h.tryForm(ctx, resolved, args, f, NoWords, at); s != "" {
+		if s := h.tryForm(ctx, t, args, f, NoWords, at); s != "" {
 			return s, f
 		}
 		if at.timedOut.Load() || ctx.Err() != nil {
@@ -250,7 +252,7 @@ var usageLineRe = regexp.MustCompile(`(?im)^[ \t]*usage:[ \t]+\S`)
 // tryForm runs one help form and returns its sanitized output, or "" when the
 // command printed nothing or an error instead of help. basis is why a
 // positional form may send "help" (flag forms send no word).
-func (h *HelpDiscoverer) tryForm(ctx context.Context, resolved string, args []string, f helpForm, basis Basis, at *formAttempts) string {
+func (h *HelpDiscoverer) tryForm(ctx context.Context, t target, args []string, f helpForm, basis Basis, at *formAttempts) string {
 	var cmdArgs []string
 	switch f {
 	case formFlag:
@@ -264,7 +266,7 @@ func (h *HelpDiscoverer) tryForm(ctx context.Context, resolved string, args []st
 	default:
 		return ""
 	}
-	s := h.runOne(ctx, resolved, Probe{Path: args, Args: cmdArgs, Basis: basis}, &at.timedOut)
+	s := h.runOne(ctx, t, Probe{Path: args, Args: cmdArgs, Basis: basis}, &at.timedOut)
 	if s == "" {
 		return ""
 	}
@@ -274,23 +276,23 @@ func (h *HelpDiscoverer) tryForm(ctx context.Context, resolved string, args []st
 		}
 		return ""
 	}
-	return h.fullerHelp(ctx, resolved, args, f, s, at)
+	return h.fullerHelp(ctx, t, args, f, s, at)
 }
 
 // fullerHelp returns the complete help a flag-form answer s points at, or s.
 // Truncated help (curl) points at "--help all". A short answer that names
 // "<cli> help <path>" as the details (the go command, #66) points at that
 // form, which is the CLI's own, so it is safe to ask.
-func (h *HelpDiscoverer) fullerHelp(ctx context.Context, resolved string, args []string, f helpForm, s string, at *formAttempts) string {
+func (h *HelpDiscoverer) fullerHelp(ctx context.Context, t target, args []string, f helpForm, s string, at *formAttempts) string {
 	if f == formFlag && truncatedHelpRe.MatchString(s) {
 		p := Probe{Path: args, Args: append(slices.Clone(args), "--help", "all"), Basis: Documented, DocumentedIn: s}
-		if all := h.runOne(ctx, resolved, p, &at.timedOut); all != "" {
+		if all := h.runOne(ctx, t, p, &at.timedOut); all != "" {
 			return all
 		}
 	}
-	if (f == formFlag || f == formShort) && pointsToHelpPrefix(s, resolved, args) {
+	if (f == formFlag || f == formShort) && pointsToHelpPrefix(s, t.bin, args) {
 		p := Probe{Path: args, Args: append([]string{"help"}, args...), Basis: Documented, DocumentedIn: s}
-		if full := h.runOne(ctx, resolved, p, &at.timedOut); full != "" && !isErrorOutput(full) {
+		if full := h.runOne(ctx, t, p, &at.timedOut); full != "" && !isErrorOutput(full) {
 			h.pointer.CompareAndSwap(nil, &s)
 			return full
 		}
@@ -303,25 +305,22 @@ func (h *HelpDiscoverer) fullerHelp(ctx context.Context, resolved string, args [
 // CLI printed is what documents the word "help". It returns "" before any
 // pointer was followed, at the root, or when the CLI refuses the form, so the
 // flag forms run as before. A timeout is noted in at, as for any form.
-func (h *HelpDiscoverer) askPointedForm(ctx context.Context, resolved string, args []string, at *formAttempts) string {
+func (h *HelpDiscoverer) askPointedForm(ctx context.Context, t target, args []string, at *formAttempts) string {
 	doc := h.pointer.Load()
 	if doc == nil || len(args) == 0 {
 		return ""
 	}
 	p := Probe{Path: args, Args: append([]string{"help"}, args...), Basis: Documented, DocumentedIn: *doc}
-	r := h.runner().Run(ctx, resolved, p)
+	// A non-zero exit is a refusal here ("go help nosuch: unknown help
+	// topic"): this form is a guess for this node, not its own answer.
+	r := h.ask(ctx, t, p, true)
 	if r.TimedOut {
 		at.timedOut.Store(true)
 	}
-	// A non-zero exit is a refusal here ("go help nosuch: unknown help
-	// topic"): this form is a guess for this node, not its own answer.
-	if r.Err != nil || r.Cancelled || r.TimedOut {
+	if r.outcome != AttemptRead {
 		return ""
 	}
-	if s := SanitizeHelp(r.Out); !isErrorOutput(s) {
-		return s
-	}
-	return ""
+	return r.text
 }
 
 // helpPointerRes match a pointer to fuller help; the first group is the
@@ -353,19 +352,76 @@ func (h *HelpDiscoverer) runner() Runner {
 	return Runner{Launcher: h.Launcher, Timeout: h.Timeout}
 }
 
+// target is the CLI being asked: the name the user gave and what it runs.
+type target struct{ cli, bin string }
+
+func targetOf(cliName string) target { return target{cli: cliName, bin: resolveBinary(cliName)} }
+
+// answer is one help attempt: what the CLI printed, sanitized, and how the
+// attempt ended ("" when it was refused or stopped, so it never finished).
+type answer struct {
+	Result
+	text    string
+	outcome AttemptOutcome
+}
+
+// ask launches one help probe and publishes how it ended. strict takes a
+// non-zero exit for a refusal whatever was printed.
+func (h *HelpDiscoverer) ask(ctx context.Context, t target, p Probe, strict bool) answer {
+	a := answer{Result: h.runner().Run(ctx, t.bin, p)}
+	if !a.Cancelled && !a.TimedOut {
+		a.text = SanitizeHelp(a.Out)
+	}
+	a.outcome = attemptOutcome(p, a.Result, a.text)
+	if strict && a.outcome == AttemptRead && a.Err != nil {
+		a.outcome = AttemptRejected
+	}
+	if a.outcome != "" {
+		Publish(ctx, HelpAttempted{
+			Path: append([]string{t.cli}, p.Path...), Form: formOf(p), Outcome: a.outcome, Duration: a.Duration,
+		})
+	}
+	return a
+}
+
+// attemptOutcome classifies a help attempt by what it gave discovery to use.
+func attemptOutcome(p Probe, r Result, text string) AttemptOutcome {
+	var noStart *exec.Error
+	var noExec *fs.PathError
+	switch {
+	case !r.Launched:
+		return ""
+	case errors.Is(r.Err, context.DeadlineExceeded):
+		return AttemptTimedOut
+	case r.Cancelled:
+		return ""
+	case errors.As(r.Err, &noStart), errors.As(r.Err, &noExec):
+		return AttemptFailed
+	case strings.TrimSpace(text) == "":
+		return AttemptRejected
+	case p.Basis == NoWords && usageLineRe.MatchString(text):
+		return AttemptRead // a refusal that prints the usage is read for it
+	case isErrorOutput(text):
+		return AttemptRejected
+	}
+	return AttemptRead
+}
+
+// formOf names the help form p asks with: its arguments without the path.
+func formOf(p Probe) string {
+	if len(p.Path) > 0 && p.Args[0] == "help" {
+		return "help <path>"
+	}
+	return strings.Join(p.Args[len(p.Path):], " ")
+}
+
 // runOne launches one help probe and returns its sanitized output, or ""
 // when it was refused, cancelled (by a race winner or the caller) or timed
 // out, which it notes in timedOut.
-func (h *HelpDiscoverer) runOne(ctx context.Context, resolved string, p Probe, timedOut *atomic.Bool) string {
-	r := h.runner().Run(ctx, resolved, p)
-	switch {
-	case r.Cancelled:
-		return ""
-	case r.TimedOut:
+func (h *HelpDiscoverer) runOne(ctx context.Context, t target, p Probe, timedOut *atomic.Bool) string {
+	a := h.ask(ctx, t, p, false)
+	if a.TimedOut {
 		timedOut.Store(true)
-		return ""
-	case errors.Is(r.Err, ErrUndocumentedWord):
-		return ""
 	}
-	return SanitizeHelp(r.Out)
+	return a.text
 }

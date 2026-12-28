@@ -26,7 +26,8 @@
     "tti_s.*":  {"budget": {"max": 1.0}, "ratchet": "lower", "tolerance": 0.5,  "min_delta": 0.3, "host_bound": true, "timing": true},
     "rss_mb.*": {"budget": {"max": 200}, "ratchet": "lower", "tolerance": 0.25, "min_delta": 10,  "host_bound": true},
     "nodes.*":  {"ratchet": "higher", "tolerance": 0.02, "host_bound": true},
-    "help_calls.*": {"ratchet": "lower", "tolerance": 0.02, "host_bound": true}
+    "help_calls.*": {"ratchet": "lower", "tolerance": 0.02, "host_bound": true},
+    "help_attempts.*": {"ratchet": "lower", "tolerance": 0.02, "host_bound": true}
   },
   "tui": {
     "frame_ms.keydown_*":   {"budget": {"max": 4},    "ratchet": "lower", "tolerance": 0.3, "min_delta": 0.5, "host_bound": true, "timing": true},

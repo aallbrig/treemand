@@ -4,7 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/aallbrig/treemand/cli/treemand/config"
+	"github.com/aallbrig/treemand/cli/treemand/discovery"
 	"github.com/aallbrig/treemand/cli/treemand/models"
 )
 
@@ -30,10 +33,16 @@ func TestCrawl_resultsFillTheTreeQueueNewStubsAndFinish(t *testing.T) {
 		t.Errorf("progress at start = %q", got)
 	}
 
+	// feed is one finished job: what its worker published, then its result.
+	feed := func(msg crawlMsg, unread string) tea.Cmd {
+		discovery.Publish(m.crawl.ctx, discovery.NodeDiscovered{Path: msg.job.stub.FullPath, Unread: unread})
+		return m.handleCrawl(msg)
+	}
+
 	alpha, beta := root.Children[0], root.Children[1]
 	disc := &models.Node{Name: "alpha", Flags: []models.Flag{{Name: "--force"}},
 		Children: []*models.Node{{Name: "deep", FullPath: []string{"tool", "alpha", "deep"}, Stub: true}}}
-	m.handleCrawl(crawlMsg{job: crawlJob{stub: alpha}, discovered: disc})
+	feed(crawlMsg{job: crawlJob{stub: alpha}, discovered: disc}, "")
 	if alpha.Stub || len(alpha.Flags) != 1 {
 		t.Errorf("alpha not filled: %+v", alpha)
 	}
@@ -41,12 +50,15 @@ func TestCrawl_resultsFillTheTreeQueueNewStubsAndFinish(t *testing.T) {
 		t.Errorf("outstanding = %d, want 2 (beta + alpha deep)", m.crawl.outstanding)
 	}
 
-	m.handleCrawl(crawlMsg{job: crawlJob{stub: beta}, err: errTest})
-	m.handleCrawl(crawlMsg{job: crawlJob{stub: alpha.Children[0]}, discovered: &models.Node{Name: "deep"}})
+	feed(crawlMsg{job: crawlJob{stub: beta}, err: errTest}, "timed out")
+	if got := m.crawlProgress(); got != "discovering… 2/3 ⚠1" {
+		t.Errorf("progress after an unread command = %q", got)
+	}
+	feed(crawlMsg{job: crawlJob{stub: alpha.Children[0]}, discovered: &models.Node{Name: "deep"}}, "")
 	if m.Crawling() {
 		t.Fatalf("crawl should be finished, %d outstanding", m.crawl.outstanding)
 	}
-	if !strings.HasPrefix(m.timedMsg, "discovered 3 commands") || m.crawlProgress() != "" {
+	if !strings.HasPrefix(m.timedMsg, "discovered 3 commands") || !strings.HasSuffix(m.timedMsg, "1 could not be read (⚠)") || m.crawlProgress() != "" {
 		t.Errorf("finish not reported: %q (progress %q)", m.timedMsg, m.crawlProgress())
 	}
 	if m.tree.Patches() != 2 {

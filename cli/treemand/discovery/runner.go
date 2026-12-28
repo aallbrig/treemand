@@ -214,6 +214,10 @@ type Result struct {
 	// Cancelled is set when the caller's context ended the launch (a race
 	// winner, the run's deadline): Out is no answer.
 	Cancelled bool
+	// Launched is set when the CLI was started (or starting it was tried).
+	Launched bool
+	// Duration is how long the launch took, without the wait for a slot.
+	Duration time.Duration
 	// Err is the launch's error: ErrUndocumentedWord, a non-zero exit, or a
 	// context error.
 	Err error
@@ -249,12 +253,14 @@ func (r Runner) Run(ctx context.Context, bin string, p Probe) Result {
 	if l == nil {
 		l = ExecLauncher{}
 	}
+	start := time.Now()
 	out, err := l.Launch(cctx, bin, p.Args, pagerEnv)
+	res := Result{Out: string(out), Launched: true, Duration: time.Since(start), Err: err}
 	switch {
 	case ctx.Err() != nil:
-		return Result{Out: string(out), Cancelled: true, Err: ctx.Err()}
+		res.Cancelled, res.Err = true, ctx.Err()
 	case errors.Is(cctx.Err(), context.DeadlineExceeded):
-		return Result{Out: string(out), TimedOut: true, Err: cctx.Err()}
+		res.TimedOut, res.Err = true, cctx.Err()
 	}
-	return Result{Out: string(out), Err: err}
+	return res
 }

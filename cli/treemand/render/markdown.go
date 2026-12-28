@@ -32,6 +32,9 @@ func (r *Renderer) renderMarkdown(w io.Writer, root *models.Node) error {
 	}
 	var b strings.Builder
 	r.mdSection(&b, tree)
+	if o := models.OutcomeOf(root); o.Status == models.StatusPartial {
+		b.WriteString("*" + capitalized(o.Summary()) + ".*\n\n")
+	}
 	if len(tree.children) > 0 {
 		b.WriteString("## Commands\n\n")
 		mdOutline(&b, tree.children)

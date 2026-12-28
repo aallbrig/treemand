@@ -14,7 +14,9 @@ and reports:
   answered (`--help` or `-h`)
 - how many commands were found, and which have no description, no flags, or
   were left undiscovered (stubs)
-- commands whose help could not be read, and why
+- whether the tree is complete, partial or failed, and the commands whose help
+  could not be read, with the reason
+- how the help attempts ended (read, rejected, timed out, failed)
 - the [override file](../config/#overrides-for-clis-treemand-misreads), if you
   have one for the CLI, and how many changes it made (the counts above include
   them)
@@ -38,6 +40,7 @@ treemand doctor: git
   elapsed                1.928s
 
 Tree
+  discovery              complete
   nodes                  25
   without description    0
   without flags          0
@@ -45,6 +48,7 @@ Tree
   discovery errors       0
 
 Probes
+  help attempts          read 25, rejected 0, timed out 0, failed 0
   run                    25 (ok 25, non-zero exit 0, timed out 0, cancelled 0, failed 0, truncated 0)
   slowest probes
       1.476s  ok         git reset --help

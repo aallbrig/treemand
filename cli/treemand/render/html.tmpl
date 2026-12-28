@@ -28,6 +28,7 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .cmd{font:600 .95em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);overflow-wrap:anywhere}
 .pos{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--pos)}
 .desc,.note{color:var(--dim)}
+header .incomplete{color:var(--fg);font-weight:600}
 .flags{border-left:0}
 .flag code{color:var(--flag);overflow-wrap:anywhere}
 .flag .val{color:var(--pos)}
@@ -42,6 +43,7 @@ footer{color:var(--dim);font-size:.875em}
 <h1>{{.Root.Name}}</h1>
 {{with .Root.Description}}<p>{{.}}</p>{{end}}
 <p>{{.Commands}} commands · {{.Flags}} flags</p>
+{{with .Incomplete}}<p class="incomplete">{{.}}</p>{{end}}
 </header>
 <main>
 <div class="search" role="search">
@@ -74,7 +76,7 @@ footer{color:var(--dim);font-size:.875em}
 </script>
 </body>
 </html>
-{{define "line"}}<span class="cmd">{{.Name}}</span>{{range .Positionals}} <span class="pos">{{.}}</span>{{end}}{{with .Description}} <span class="desc">— {{.}}</span>{{end}}{{if .Stub}} <span class="note">(not discovered)</span>{{else if .Failed}} <span class="note">(help could not be read)</span>{{end}}{{end}}
+{{define "line"}}<span class="cmd">{{.Name}}</span>{{range .Positionals}} <span class="pos">{{.}}</span>{{end}}{{with .Description}} <span class="desc">— {{.}}</span>{{end}}{{if .Stub}} <span class="note">(not discovered)</span>{{else if .Unread}} <span class="note">(help could not be read: {{.Unread}})</span>{{end}}{{end}}
 {{define "node"}}<li data-cmd="{{.Command}}" data-text="{{.Command}} {{.Description}}">{{if .Expandable}}<details{{if .Open}} open{{end}}><summary>{{template "line" .}}</summary>
 {{if .Flags}}<ul class="flags" aria-label="{{.Command}} flags">{{range .Flags}}<li class="flag"><code>{{.Name}}</code>{{with .Value}} <code class="val">{{.}}</code>{{end}}{{with .Description}} <span class="desc">{{.}}</span>{{end}}</li>{{end}}</ul>
 {{end}}{{if .Children}}<ul>{{range .Children}}{{template "node" .}}{{end}}</ul>{{end}}</details>{{else}}<div class="leaf">{{template "line" .}}</div>{{end}}</li>

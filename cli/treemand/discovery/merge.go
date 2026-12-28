@@ -117,6 +117,7 @@ func Run(ctx context.Context, discoverers []Discoverer, cliName string) (*models
 	}
 
 	var trees []*models.Node
+	var found []string
 	var lastErr error
 	for _, d := range discoverers {
 		tree, err := d.Discover(ctx, cliName, nil)
@@ -126,12 +127,19 @@ func Run(ctx context.Context, discoverers []Discoverer, cliName string) (*models
 		}
 		if tree != nil {
 			trees = append(trees, tree)
+			found = append(found, d.Name())
+			// Only the help strategy publishes nodes as it finds them.
+			if _, live := d.(*HelpDiscoverer); !live {
+				tree.Walk(func(n *models.Node) { publishNode(ctx, n) })
+			}
 		}
 	}
 	if len(trees) == 0 {
 		return nil, lastErr
 	}
-	return Merge(trees), nil
+	merged := Merge(trees)
+	Publish(ctx, StrategiesMerged{Strategies: found})
+	return merged, nil
 }
 
 // BuildDiscoverers creates Discoverer instances from strategy names.

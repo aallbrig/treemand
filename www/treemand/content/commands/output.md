@@ -130,6 +130,26 @@ usage generate completion zsh gh -f gh.usage.kdl > _gh
 usage generate markdown -f gh.usage.kdl --out-file GH.md
 ```
 
+## Partial trees
+
+When some commands' help could not be read, because it timed out or the CLI
+refused, the tree is partial and the output says so:
+
+- JSON and YAML: the root's `discovery` object has a `status` (`complete`,
+  `partial` or `failed`) and lists each `unread` command with its reason
+- text: the commands are marked `(?)`, and a warning on stderr names the first
+  few and why
+- Markdown, HTML, Mermaid and the usage spec: a line near the top, and the
+  reason for each command
+
+`failed` means the CLI's own help could not be read, so there is no tree. Stubs
+and `--depth` do not make a tree partial.
+
+```bash
+# which commands could not be read, and why
+treemand --output=json git | jq -r '.discovery.unread[]? | "\(.command): \(.reason)"'
+```
+
 ## JSON schema
 
 The output follows a versioned JSON Schema, published at

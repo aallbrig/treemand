@@ -101,11 +101,11 @@ func (r *Renderer) Render(w io.Writer, root *models.Node) error {
 	case "json":
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
-		return enc.Encode(versioned(root))
+		return enc.Encode(root.ForOutput())
 	case "yaml":
 		enc := yaml.NewEncoder(w)
 		enc.SetIndent(2)
-		return enc.Encode(versioned(root))
+		return enc.Encode(root.ForOutput())
 	case "html":
 		return r.renderHTML(w, root)
 	case "markdown":
@@ -120,14 +120,6 @@ func (r *Renderer) Render(w io.Writer, root *models.Node) error {
 	default:
 		return fmt.Errorf("unknown output format: %s", r.opts.Output)
 	}
-}
-
-// versioned is a shallow copy of root stamped with the schema version, so
-// machine output says which schema it follows without touching the tree.
-func versioned(root *models.Node) *models.Node {
-	out := *root
-	out.SchemaVersion = models.SchemaVersion
-	return &out
 }
 
 const (
@@ -352,4 +344,12 @@ func (r *Renderer) flagStyle(valueType string) lipgloss.Style {
 	default:
 		return r.styles.flagOther
 	}
+}
+
+// capitalized is s with its first letter in upper case.
+func capitalized(s string) string {
+	if s == "" {
+		return ""
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }

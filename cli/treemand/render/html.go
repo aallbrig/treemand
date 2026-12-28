@@ -28,7 +28,7 @@ type htmlNode struct {
 	Flags       []htmlFlag
 	Children    []*htmlNode
 	Stub        bool
-	Failed      bool
+	Unread      string // why its help could not be read
 	Open        bool
 }
 
@@ -46,10 +46,12 @@ type htmlData struct {
 	Root     *htmlNode
 	Commands int
 	Flags    int
+	// Incomplete says what the tree lacks; "" when it is complete.
+	Incomplete string
 }
 
 func (r *Renderer) renderHTML(w io.Writer, root *models.Node) error {
-	data := htmlData{}
+	data := htmlData{Incomplete: capitalized(models.OutcomeOf(root).Summary())}
 	data.Root = r.htmlNode(root, 0, &data)
 	if data.Root == nil {
 		data.Root = &htmlNode{Name: root.Name, Command: root.Name}
@@ -67,7 +69,7 @@ func (r *Renderer) htmlNode(node *models.Node, depth int, data *htmlData) *htmlN
 		Command:     node.FullCommand(),
 		Description: node.Description,
 		Stub:        node.Stub,
-		Failed:      node.DiscoveryErr != "",
+		Unread:      strings.TrimPrefix(node.DiscoveryErr, models.UnreadPrefix),
 		Open:        depth == 0,
 	}
 	if !r.opts.CommandsOnly {

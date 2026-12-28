@@ -210,6 +210,7 @@ func runRoot(cmd *cobra.Command, args []string) error {
 	}
 	ctx, cancel := discoveryContext(cfgTimeout)
 	defer cancel()
+	ctx = withDebugEvents(ctx)
 	res, err := treeload.Load(ctx, req)
 	if err != nil {
 		return err
@@ -303,6 +304,16 @@ func setupLogging() {
 	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr}).Level(logLevel)
 }
 
+// withDebugEvents logs every discovery event with --debug.
+func withDebugEvents(ctx context.Context) context.Context {
+	if !cfgDebug {
+		return ctx
+	}
+	return discovery.WithListener(ctx, func(e discovery.Event) {
+		log.Debug().Interface("data", e).Msg(e.EventName())
+	})
+}
+
 // configureDiscovery applies the process-wide discovery settings: the help
 // concurrency limit and a debug note when help output hits the read cap.
 func configureDiscovery() {
@@ -387,6 +398,10 @@ func output(cmd *cobra.Command, node *models.Node, cfg *config.Config, save func
 	if err := r.Render(cmd.OutOrStdout(), node); err != nil {
 		return err
 	}
+	if cfgOutput == "" || cfgOutput == "text" {
+		// The other formats say it in the document.
+		fmt.Fprint(cmd.ErrOrStderr(), unreadNote(models.OutcomeOf(node)))
+	}
 	if !noMatch && (cfgOutput == "" || cfgOutput == "text") {
 		if n := countStubs(node); n > 0 {
 			// stderr, so stdout stays clean for pipes.
@@ -418,6 +433,30 @@ func stubNote(n int) string {
 		return fmt.Sprintf("\n%d subcommands are marked (…): --stdin reads one help text and runs nothing, so their own help was not read.\n", n)
 	}
 	return fmt.Sprintf("\n%d undiscovered subcommands are marked (…). Use -i to expand them on demand, or --expand-stubs=1 for a complete snapshot (slow on large CLIs).\n", n)
+}
+
+// unreadNoteLimit is how many unread commands the note names.
+const unreadNoteLimit = 3
+
+// unreadNote says that a text tree is partial, or that discovery failed, and
+// why; it is "" for a complete tree.
+func unreadNote(o models.Outcome) string {
+	switch o.Status {
+	case models.StatusFailed:
+		return "\nWarning: " + o.Summary() + "\n"
+	case models.StatusComplete:
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\nWarning: " + o.Summary() + ", marked (?):\n")
+	for _, u := range o.Unread[:min(len(o.Unread), unreadNoteLimit)] {
+		b.WriteString("  " + u.Command + ": " + u.Reason + "\n")
+	}
+	if more := len(o.Unread) - unreadNoteLimit; more > 0 {
+		fmt.Fprintf(&b, "  and %d more (--output=json lists them all)\n", more)
+	}
+	b.WriteString("Use --refresh to try them again.\n")
+	return b.String()
 }
 
 // countStubs returns how many nodes below root were not discovered (lazily

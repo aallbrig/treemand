@@ -116,6 +116,12 @@ func parseFlowchart(src string) flowchart {
 }
 
 func (f *flowchart) read(line string) string {
+	if comment, ok := strings.CutPrefix(line, "    %% "); ok {
+		if labelUnsafe.MatchString(comment) {
+			return "comment carries raw syntax"
+		}
+		return ""
+	}
 	if m := mermaidNode.FindStringSubmatch(line); m != nil {
 		f.nodes[m[1]] = true
 		if labelUnsafe.MatchString(m[2] + m[3]) {

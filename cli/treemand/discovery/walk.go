@@ -124,7 +124,8 @@ func (h *HelpDiscoverer) discoverWithHelp(ctx context.Context, cliName string, a
 		return nil, err
 	}
 	if err != nil || helpText == "" {
-		node.DiscoveryErr = fmt.Sprintf("could not get help: %v", err)
+		node.DiscoveryErr = unreadReason(err)
+		publishNode(ctx, node)
 		return node, nil
 	}
 	node.HelpText = helpText
@@ -144,11 +145,13 @@ func (h *HelpDiscoverer) discoverWithHelp(ctx context.Context, cliName string, a
 	if atRoot && len(parsed.Subcommands) == 0 {
 		if kids := h.commandListChildren(ctx, cliName, helpText, fullPath); len(kids) > 0 {
 			node.Children = kids
+			publishNode(ctx, node)
 			return node, nil
 		}
 	}
 
 	if depth >= h.MaxDepth || len(parsed.Subcommands) == 0 {
+		publishNode(ctx, node)
 		return node, nil
 	}
 	// When a command has a very large number of subcommands (e.g. aws
@@ -158,12 +161,39 @@ func (h *HelpDiscoverer) discoverWithHelp(ctx context.Context, cliName string, a
 	// caller (TUI toggle, or re-running discovery at a deeper depth).
 	if h.ChildrenAsStubs || len(parsed.Subcommands) > h.stubThreshold() {
 		node.Children = stubChildren(fullPath, parsed, forAnyCommand)
+		publishNode(ctx, node)
+		h.publishStubs(ctx, node.Children)
 		return node, nil
 	}
+	Publish(ctx, NodeDiscovered{Path: fullPath, Children: parsed.Subcommands, Flags: len(node.Flags)})
 	walk := childWalk{cliName: cliName, args: args, fullPath: fullPath, depth: depth, parentHelp: helpText,
 		globalFlags: forAnyCommand}
 	node.Children = h.discoverChildren(ctx, walk, parsed)
 	return node, nil
+}
+
+// publishStubs publishes stubs, the children just listed without discovery.
+func (h *HelpDiscoverer) publishStubs(ctx context.Context, stubs []*models.Node) {
+	threshold := h.stubThreshold()
+	if h.ChildrenAsStubs {
+		threshold = 0
+	}
+	for _, s := range stubs {
+		Publish(ctx, NodeStubbed{Path: s.FullPath, Threshold: threshold})
+	}
+}
+
+// unreadReason is the DiscoveryErr of a node whose help was not read: err is
+// why, or nil when it printed nothing.
+func unreadReason(err error) string {
+	why := "it printed nothing"
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		why = "the time limit passed before it was read"
+	case err != nil:
+		why = err.Error()
+	}
+	return models.UnreadPrefix + why
 }
 
 // noRootHelpError reports that the root never answered with help in time.
@@ -207,7 +237,7 @@ func (h *HelpDiscoverer) cleoListFallback(ctx context.Context, cliName string, n
 	}
 	var timedOut atomic.Bool
 	p := Probe{Args: []string{"list"}, Basis: Documented, DocumentedIn: helpText}
-	out := h.runOne(ctx, resolveBinary(cliName), p, &timedOut)
+	out := h.runOne(ctx, targetOf(cliName), p, &timedOut)
 	if out == "" || isErrorOutput(out) {
 		return helpText, parsed
 	}
@@ -313,18 +343,15 @@ func (h *HelpDiscoverer) discoverChildNode(ctx context.Context, walk childWalk, 
 	subFull := append(append([]string{}, walk.fullPath...), sub)
 	childHelp, err := h.runHelp(ctx, walk.cliName, subArgs)
 	if err != nil || childHelp == "" {
-		return &models.Node{
-			Name:         sub,
-			FullPath:     subFull,
-			Discovered:   true,
-			DiscoveryErr: fmt.Sprintf("could not get help: %v", err),
-		}
+		unread := &models.Node{Name: sub, FullPath: subFull, Discovered: true, DiscoveryErr: unreadReason(err)}
+		publishNode(ctx, unread)
+		return unread
 	}
 	if repeatsParent(walk.parentHelp, childHelp) {
 		// The CLI ignored the subcommand and printed its parent's help:
 		// keep the node, but do not descend into the same help again.
 		childParsed := ParseHelpOutputFor(childHelp, walk.cliName)
-		return &models.Node{
+		same := &models.Node{
 			Name:        sub,
 			FullPath:    subFull,
 			Discovered:  true,
@@ -333,6 +360,8 @@ func (h *HelpDiscoverer) discoverChildNode(ctx context.Context, walk childWalk, 
 			Flags:       childParsed.Flags,
 			Positionals: childParsed.Positionals,
 		}
+		publishNode(ctx, same)
+		return same
 	}
 	child, err := h.discoverWithHelp(ctx, walk.cliName, subArgs, walk.depth+1, childHelp)
 	if err != nil {

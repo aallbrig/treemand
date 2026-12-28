@@ -9,6 +9,7 @@ package treeload
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -88,7 +89,27 @@ func Load(ctx context.Context, req Request) (Result, error) {
 // Load gets req's tree: a cache hit (completed when partial), or a fresh
 // discovery seeded from the preset and stored. The override is applied last
 // either way. On a discovery error the Result still names the discoverers.
+//
+// The load publishes discovery events to ctx's listener, from
+// Requested to Finished (see discovery.Event).
 func (l Loader) Load(ctx context.Context, req Request) (Result, error) {
+	discovery.Publish(ctx, discovery.Requested{CLI: req.CLI, Strategies: req.Strategies, Depth: req.Depth})
+	res, err := l.load(ctx, req)
+	done := discovery.Finished{CLI: req.CLI}
+	if err != nil {
+		cause := err
+		if inner := errors.Unwrap(err); inner != nil {
+			cause = inner // the outcome itself says "discovery failed"
+		}
+		done.Outcome = models.FailedOutcome(req.CLI, cause)
+	} else {
+		done.Outcome = models.OutcomeOf(res.Tree)
+	}
+	discovery.Publish(ctx, done)
+	return res, err
+}
+
+func (l Loader) load(ctx context.Context, req Request) (Result, error) {
 	if req.HelpText != "" {
 		node := discovery.FromHelpText(req.CLI, req.HelpText)
 		return Result{Tree: node, OverrideChanges: applyOverride(req.Override, node)}, nil
@@ -100,7 +121,7 @@ func (l Loader) Load(ctx context.Context, req Request) (Result, error) {
 	if entry != nil {
 		defer entry.c.Close()
 	}
-	if node := entry.get(req); node != nil {
+	if node := entry.get(ctx, req); node != nil {
 		if !req.Crawl {
 			l.finishPartial(ctx, req, node, entry)
 		}
@@ -128,7 +149,7 @@ func (l Loader) Load(ctx context.Context, req Request) (Result, error) {
 	}
 	res.Tree = node
 	res.OverrideChanges = applyOverride(req.Override, node)
-	entry.put(node, versionCh)
+	entry.put(ctx, node, versionCh)
 	res.Save = entry.saver(req.CacheDir)
 	return res, nil
 }
@@ -213,7 +234,9 @@ func (l Loader) finishPartial(ctx context.Context, req Request, node *models.Nod
 	})
 	if err := SaveTo(e.c, e.key, e.cli, e.strategy)(node); err != nil {
 		log.Warn().Err(err).Msg("cache write failed")
+		return
 	}
+	discovery.Publish(ctx, discovery.TreeCached{CLI: e.cli})
 }
 
 func progress(req Request, msg string, step func()) {
@@ -253,6 +276,7 @@ func KeyExtra(req Request) string {
 type entry struct {
 	c        *cache.Cache
 	key      string
+	request  string // key without the CLI's version
 	cli      string
 	strategy string
 }
@@ -276,13 +300,14 @@ func openEntry(req Request) *entry {
 	return &entry{
 		c:        c,
 		key:      cache.KeyWith(req.CLI, ver, req.Strategies, KeyExtra(req)),
+		request:  cache.KeyWith(req.CLI, "", req.Strategies, KeyExtra(req)),
 		cli:      req.CLI,
 		strategy: strings.Join(req.Strategies, ","),
 	}
 }
 
 // get returns the cached tree, or nil on a miss or a refresh.
-func (e *entry) get(req Request) *models.Node {
+func (e *entry) get(ctx context.Context, req Request) *models.Node {
 	if e == nil {
 		return nil
 	}
@@ -290,11 +315,12 @@ func (e *entry) get(req Request) *models.Node {
 		log.Debug().Str("cli", e.cli).Msg("cache bypassed by refresh")
 		return nil
 	}
-	node, err := e.c.Get(e.key, req.CacheTTL)
+	node, miss, err := e.c.Lookup(e.key, e.request, req.CacheTTL)
 	if err != nil || node == nil {
+		discovery.Publish(ctx, discovery.CacheMissed{CLI: e.cli, Reason: miss})
 		return nil
 	}
-	log.Debug().Str("cli", e.cli).Msg("cache hit")
+	discovery.Publish(ctx, discovery.CacheHit{CLI: e.cli})
 	return node
 }
 
@@ -338,11 +364,16 @@ func (e *entry) readVersion() chan string {
 	return ch
 }
 
-func (e *entry) put(node *models.Node, versionCh chan string) {
+func (e *entry) put(ctx context.Context, node *models.Node, versionCh chan string) {
 	if e == nil {
 		return
 	}
 	if err := e.c.Put(e.key, e.cli, <-versionCh, e.strategy, node); err != nil {
 		log.Warn().Err(err).Msg("cache write failed")
+		return
 	}
+	if err := e.c.SetLatest(e.request, e.key); err != nil {
+		log.Debug().Err(err).Msg("cache could not record the newest entry")
+	}
+	discovery.Publish(ctx, discovery.TreeCached{CLI: e.cli})
 }

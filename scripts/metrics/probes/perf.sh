@@ -6,7 +6,8 @@
 #   that load cannot hide), rss_mb, nodes, and tti_s (seconds until -i shows
 #   the tree) for the TUI_CLIS subset, and help_calls (processes of the CLI
 #   that the cold run started, counted by a logging PATH shim: the cost that
-#   load cannot distort at all).
+#   load cannot distort at all), and help_attempts (the help_attempted events
+#   discovery logged with --debug: help_calls less the forms that lost a race).
 # A CLI this host lacks is reported as skipped ("not installed"), never as a
 # regression; baselines are per host (host_bound rules).
 # Runs from an empty scratch directory, per treemand-safe-real-cli-run, and
@@ -46,12 +47,12 @@ for cli in $clis; do
   for _ in $(seq "$repeat"); do
     : >"$work/calls-$cli"
     PATH="$work/shim-$cli:$PATH" TREEMAND_CACHE_DIR="$cache" timed "$work/t" \
-      "$work/treemand" --no-cache --output=json --timeout=120 "$cli" >"$work/out.json" 2>/dev/null || true
+      "$work/treemand" --no-cache --debug --output=json --timeout=120 "$cli" >"$work/out.json" 2>"$work/events" || true
     read -r c u s m <"$work/t"
-    echo "$c $(awk -v u="$u" -v s="$s" 'BEGIN { print u + s }') $m $(wc -l <"$work/calls-$cli") $(count_nodes "$work/out.json")" >>"$work/runs-$cli"
+    echo "$c $(awk -v u="$u" -v s="$s" 'BEGIN { print u + s }') $m $(wc -l <"$work/calls-$cli") $(count_nodes "$work/out.json") $(grep -c help_attempted "$work/events" || true)" >>"$work/runs-$cli"
   done
   col() { awk -v k="$1" '{ print $k }' "$work/runs-$cli" | med; }
-  cold="$(col 1)" cpu="$(col 2)" rss="$(col 3)" calls="$(col 4)" nodes="$(col 5)"
+  cold="$(col 1)" cpu="$(col 2)" rss="$(col 3)" calls="$(col 4)" nodes="$(col 5)" attempts="$(col 6)"
   spread="$(awk '{ print $1 }' "$work/runs-$cli" | sort -g | tr '\n' ' ')"
   (cd "$work/cwd" && TREEMAND_CACHE_DIR="$cache" "$work/treemand" --output=json --timeout=120 "$cli" >/dev/null 2>&1) || true
   TREEMAND_CACHE_DIR="$cache" timed "$work/t" "$work/treemand" --output=json "$cli" >/dev/null 2>&1 || true
@@ -67,7 +68,7 @@ for cli in $clis; do
       tti="$(med <"$work/tti-$cli")"
       ;;
   esac
-  rows="$rows$cli $cold $cpu $rss $warm $nodes ${tti:--} $calls $(printf '%s' "$spread" | tr ' ' ',')$nl"
+  rows="$rows$cli $cold $cpu $rss $warm $nodes ${tti:--} $calls $attempts $(printf '%s' "$spread" | tr ' ' ',')$nl"
 done
 
 state >"$work/after"

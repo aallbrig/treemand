@@ -6,6 +6,8 @@ the root
 | --- | --- | --- |
 | `--help` |  |  |
 
+*Partial tree: 1 command could not be read.*
+
 ## Commands
 
 - `build` — a long description a long description a long description a long description a long description a long description
