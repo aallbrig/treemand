@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/charmbracelet/lipgloss"
 )
 
 // docTokens splits the key bindings overlay into the tokens a user reads
@@ -172,37 +170,5 @@ func TestFooterAdvertisesTheKeyBindingsOverlay(t *testing.T) {
 		if fitted := treeHints(schemeMode(scheme), schemeName(scheme), hintsCommand, 80-len("git")-3); !strings.Contains(fitted, "?:keys") {
 			t.Errorf("scheme %v: ?:keys dropped when the footer is narrow: %s", scheme, fitted)
 		}
-	}
-}
-
-// A wrapped overlay entry keeps its description in its column, so
-// "Expand node; enter" and "children (2nd press)" read as one entry.
-func TestWrapHangingKeepsTheDescriptionColumn(t *testing.T) {
-	line := "  → / l / d                          Expand node; enter children (2nd press)"
-	idx := strings.Index(line, "Expand")
-	if idx < 0 {
-		t.Fatal("fixture lost its description")
-	}
-	col := lipgloss.Width(line[:idx]) // display columns, not bytes
-	got := wrapHanging(line, 52)
-	if len(got) < 2 {
-		t.Fatalf("expected the line to wrap at width 52, got %q", got)
-	}
-	for i, l := range got {
-		if lipgloss.Width(l) > 52 {
-			t.Errorf("row %d is %d wide, want at most 52: %q", i, lipgloss.Width(l), l)
-		}
-		if i > 0 && !strings.HasPrefix(l, strings.Repeat(" ", col)) {
-			t.Errorf("continuation %q does not start under the description (column %d)", l, col)
-		}
-	}
-	if joined := strings.Join(strings.Fields(strings.Join(got, " ")), " "); joined != strings.Join(strings.Fields(line), " ") {
-		t.Errorf("wrapping changed the words: %q", joined)
-	}
-	if short := wrapHanging("  q / Esc    Quit", 52); len(short) != 1 || short[0] != "  q / Esc    Quit" {
-		t.Errorf("a short line must be left alone, got %q", short)
-	}
-	if head := wrapHanging("Navigation", 52); len(head) != 1 || head[0] != "Navigation" {
-		t.Errorf("a heading must be left alone, got %q", head)
 	}
 }

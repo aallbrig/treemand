@@ -1,0 +1,50 @@
+== top
+ ╭────────────────────────────────────────────────────────────────────────────╮
+ │ Key Bindings [1/29]  ↑↓/jk scroll · Esc close                              │
+ │                                                                            │
+ │ Navigation                            Building Commands                    │
+ │  ↑/↓, k/j, w/s  Move up / down         Enter       Set command / add flag  │
+ │  →/l/d          Expand; again: enter               / fill positional       │
+ │                 children               f/F         Open flag picker        │
+ │  ←/h/a          Collapse; again: go    Backspace/  Remove last token       │
+ │                 to parent              Delete                              │
+ │  Shift+→        Expand subtree         Ctrl+K      Clear command; again:   │
+ │  Shift+←        Collapse subtree                   restore                 │
+ │  PgUp/PgDn,     Page up / down         Ctrl+E      Copy or run the command │
+ │  Ctrl+U/Ctrl+D                         Ctrl+R      Recent commands         │
+ │  gg             Jump to top            Ctrl+O      Saved presets           │
+ │  G              Jump to bottom                                             │
+ │  Space          Expand / collapse     View                                 │
+ │                                        H/Ctrl+P       Toggle help pane     │
+ │ Tree                                   m              Toggle raw help      │
+ │  /       Fuzzy filter (Enter: best     Tab/Shift+Tab  Switch pane          │
+ │          match, Esc: clear)            d/D            Open docs (WASD: D)  │
+ │  Ctrl+F  Find any command, flag, arg   Ctrl+S         Arrows, vim or WASD  │
+ │          or help text (Tab: index      ,              Settings             │
+ │          undiscovered nodes)           ?              Show this help       │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+== one page down
+ ╭────────────────────────────────────────────────────────────────────────────╮
+ │ Key Bindings [10/29]  ↑↓/jk scroll · Esc close                             │
+ │                                                                            │
+ │  Ctrl+U/Ctrl+D                         Ctrl+R      Recent commands         │
+ │  gg             Jump to top            Ctrl+O      Saved presets           │
+ │  G              Jump to bottom                                             │
+ │  Space          Expand / collapse     View                                 │
+ │                                        H/Ctrl+P       Toggle help pane     │
+ │ Tree                                   m              Toggle raw help      │
+ │  /       Fuzzy filter (Enter: best     Tab/Shift+Tab  Switch pane          │
+ │          match, Esc: clear)            d/D            Open docs (WASD: D)  │
+ │  Ctrl+F  Find any command, flag, arg   Ctrl+S         Arrows, vim or WASD  │
+ │          or help text (Tab: index      ,              Settings             │
+ │          undiscovered nodes)           ?              Show this help       │
+ │  n/N     Next / previous match         b              Page up in help pane │
+ │  e/E     Expand / collapse all                                             │
+ │  S       Toggle section headers       Mouse                                │
+ │  t/T     Cycle display style           Click      Select a node or flag    │
+ │  r/R     Rediscover selected node      Click ▶/▼  Expand / collapse        │
+ │                                        Wheel      Scroll the tree          │
+ │                                                                            │
+ │                                       Quit                                 │
+ │                                        q/Esc/Ctrl+C  Quit                  │
+ ╰────────────────────────────────────────────────────────────────────────────╯

@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -101,22 +100,22 @@ var keymap = []Binding{
 		Section: "Navigation", Label: "↑ / ↓  or  k / j  or  w / s", Help: "Move up / down"},
 	{Mode: ModeArrows, Keys: []string{"down"}, action: actDown},
 	{Mode: ModeArrows, Keys: []string{"right"}, action: actRight,
-		Section: "Navigation", Label: "→ / l / d", Help: "Expand node; enter children (2nd press)"},
+		Section: "Navigation", Label: "→ / l / d", Help: "Expand; again: enter children"},
 	{Mode: ModeArrows, Keys: []string{"left"}, action: actLeft, Hint: "←→:expand",
-		Section: "Navigation", Label: "← / h / a", Help: "Collapse node; go to parent (2nd press)"},
+		Section: "Navigation", Label: "← / h / a", Help: "Collapse; again: go to parent"},
 	{Mode: ModeTree, Keys: []string{"shift+right"}, action: actExpandSubtree, Hint: "Shift+←→:subtree",
-		Section: "Navigation", Label: "Shift+→", Help: "Expand entire subtree"},
+		Section: "Navigation", Label: "Shift+→", Help: "Expand subtree"},
 	{Mode: ModeTree, Keys: []string{"shift+left"}, action: actCollapseSubtree,
-		Section: "Navigation", Label: "Shift+←", Help: "Collapse entire subtree"},
+		Section: "Navigation", Label: "Shift+←", Help: "Collapse subtree"},
 	{Mode: ModeTree, Keys: []string{"pgdown", "ctrl+d"}, action: actPageDown,
-		Section: "Navigation", Label: "PgUp / PgDn  or  Ctrl+U / Ctrl+D", Help: "Move up / down a screenful"},
+		Section: "Navigation", Label: "PgUp / PgDn  or  Ctrl+U / Ctrl+D", Help: "Page up / down"},
 	{Mode: ModeTree, Keys: []string{"pgup", "ctrl+u"}, action: actPageUp},
 	{Mode: ModeTree, Keys: []string{"g"}, action: actPendingTop,
 		Section: "Navigation", Label: "gg", Help: "Jump to top"},
 	{Mode: ModeTree, Keys: []string{"G"}, action: actBottom, Hint: "gg/G:top/bottom",
 		Section: "Navigation", Label: "G", Help: "Jump to bottom"},
 	{Mode: ModeArrows, Keys: []string{" "}, action: actToggle,
-		Section: "Navigation", Label: "Space", Help: "Toggle expand / collapse"},
+		Section: "Navigation", Label: "Space", Help: "Expand / collapse"},
 	{Mode: ModeArrows, Keys: []string{"enter"}, action: actPick, Hint: "Enter:pick"},
 
 	{Mode: ModeVim, Keys: []string{"k"}, action: actUp, Hint: "j/k:nav"},
@@ -136,54 +135,54 @@ var keymap = []Binding{
 
 	// Tree
 	{Mode: ModeTree, Keys: []string{"/"}, action: actFilter, Hint: "/:filter",
-		Section: "Tree", Label: "/", Help: "Fuzzy filter tree (Esc clears, Enter goes to best match)"},
+		Section: "Tree", Label: "/", Help: "Fuzzy filter (Enter: best match, Esc: clear)"},
 	{Mode: ModeTree, Keys: []string{"ctrl+f"}, action: actSearch,
 		Section: "Tree", Label: "Ctrl+F",
-		Help: "Global fuzzy find: commands, flags, args, help text (Tab inside: index all undiscovered nodes in background)"},
+		Help: "Find any command, flag, arg or help text (Tab: index undiscovered nodes)"},
 	{Mode: ModeTree, Keys: []string{"n"}, action: actNextMatch, Hint: "n/N:search",
-		Section: "Tree", Label: "n / N", Help: "Next / previous search match"},
+		Section: "Tree", Label: "n / N", Help: "Next / previous match"},
 	{Mode: ModeTree, Keys: []string{"N"}, action: actPrevMatch},
 	{Mode: ModeTree, Keys: []string{"e"}, action: actExpandAll, Hint: "e/E:expand/collapse all",
-		Section: "Tree", Label: "e / E", Help: "Expand all / collapse all"},
+		Section: "Tree", Label: "e / E", Help: "Expand / collapse all"},
 	{Mode: ModeTree, Keys: []string{"E"}, action: actCollapseAll},
 	{Mode: ModeTree, Keys: []string{"S"}, action: actToggleSections, Hint: "S:sections",
 		Section: "Tree", Label: "S", Help: "Toggle section headers"},
 	{Mode: ModeTree, Keys: []string{"t", "T"}, action: actCycleStyle,
-		Section: "Tree", Label: "t / T", Help: "Cycle display style (default → columns → compact → graph)"},
+		Section: "Tree", Label: "t / T", Help: "Cycle display style"},
 	{Mode: ModeTree, Keys: []string{"r", "R"}, action: actRediscover,
-		Section: "Tree", Label: "r / R", Help: "Re-discover selected node (refresh children)"},
+		Section: "Tree", Label: "r / R", Help: "Rediscover selected node"},
 
 	// Building Commands
 	{Mode: ModeArrows, Keys: nil, action: actPick,
 		Section: "Building Commands", Label: "Enter", Help: "Set command / add flag / fill positional"},
 	{Mode: ModeTree, Keys: []string{"f", "F"}, action: actFlags, Hint: "f:flags",
-		Section: "Building Commands", Label: "f / F", Help: "Open flag picker (type to filter)"},
+		Section: "Building Commands", Label: "f / F", Help: "Open flag picker"},
 	{Mode: ModeTree, Keys: []string{"backspace", "delete"}, action: actRemoveToken, Hint: "Backspace:undo",
-		Section: "Building Commands", Label: "Backspace / Delete", Help: "Remove last token from preview"},
+		Section: "Building Commands", Label: "Backspace / Delete", Help: "Remove last token"},
 	{Mode: ModeTree, Keys: []string{"ctrl+k"}, action: actClear, Hint: "Ctrl+K:clear",
-		Section: "Building Commands", Label: "Ctrl+K", Help: "Clear entire preview bar; again to restore it"},
+		Section: "Building Commands", Label: "Ctrl+K", Help: "Clear command; again: restore"},
 	{Mode: ModeTree, Keys: []string{"ctrl+e"}, action: actExec, Hint: "Ctrl+E:exec",
-		Section: "Building Commands", Label: "Ctrl+E", Help: "Copy the assembled command, or run it after asking"},
+		Section: "Building Commands", Label: "Ctrl+E", Help: "Copy or run the command"},
 	{Mode: ModeTree, Keys: []string{"ctrl+r"}, action: actRecents,
-		Section: "Building Commands", Label: "Ctrl+R", Help: "Recent commands (Enter loads one into the preview)"},
+		Section: "Building Commands", Label: "Ctrl+R", Help: "Recent commands"},
 	{Mode: ModeTree, Keys: []string{"ctrl+o"}, action: actPresets,
-		Section: "Building Commands", Label: "Ctrl+O", Help: "Saved presets: load, save (a) or delete (x) named commands"},
+		Section: "Building Commands", Label: "Ctrl+O", Help: "Saved presets"},
 
 	// View
 	{Mode: ModeTree, Keys: []string{"H", "ctrl+p"}, action: actToggleHelpPane, Hint: "H:help",
 		Section: "View", Label: "H / Ctrl+P", Help: "Toggle help pane"},
 	{Mode: ModeTree, Keys: []string{"m"}, action: actToggleRawHelp, Hint: "m:raw",
-		Section: "View", Label: "m", Help: "Show / hide the command's raw help in the help pane"},
+		Section: "View", Label: "m", Help: "Toggle raw help"},
 	{Mode: ModeTree, Keys: []string{"tab"}, action: actFocusNext, Hint: "Tab:switch",
-		Section: "View", Label: "Tab / Shift+Tab", Help: "Cycle pane focus"},
+		Section: "View", Label: "Tab / Shift+Tab", Help: "Switch pane"},
 	{Mode: ModeTree, Keys: []string{"shift+tab"}, action: actFocusPrev},
 	{Mode: ModeTree, Keys: []string{"D"}, action: actDocs,
-		Section: "View", Label: "d / D", Help: "Open docs URL in browser (WASD: D only; d moves right)"},
+		Section: "View", Label: "d / D", Help: "Open docs (WASD: D)"},
 	{Mode: ModeArrows, Keys: []string{"d"}, action: actDocs},
 	{Mode: ModeTree, Keys: []string{"ctrl+s"}, action: actCycleScheme,
-		Section: "View", Label: "Ctrl+S", Help: "Cycle navigation scheme (arrows → vim → WASD)"},
+		Section: "View", Label: "Ctrl+S", Help: "Arrows, vim or WASD"},
 	{Mode: ModeTree, Keys: []string{","}, action: actSettings, Hint: ",:settings",
-		Section: "View", Label: ",", Help: "Settings: edit the config file (the keys of treemand config)"},
+		Section: "View", Label: ",", Help: "Settings"},
 	{Mode: ModeTree, Keys: []string{"?"}, action: actKeys, Hint: "?:keys",
 		Section: "View", Label: "?", Help: "Show this help"},
 
@@ -200,7 +199,7 @@ var keymap = []Binding{
 	{Mode: ModeHelpPane, Keys: []string{"up", "k"}, action: actScrollUp, Hint: "↑↓:scroll"},
 	{Mode: ModeHelpPane, Keys: []string{"down", "j"}, action: actScrollDown},
 	{Mode: ModeHelpPane, Keys: []string{"pgup", "ctrl+u", "b"}, action: actScrollPageUp, Hint: "PgUp/PgDn",
-		Section: "View", Label: "b", Help: "Page up in the focused help pane (as PgUp, like less)"},
+		Section: "View", Label: "b", Help: "Page up in help pane"},
 	{Mode: ModeHelpPane, Keys: []string{"pgdown", "ctrl+d"}, action: actScrollPageDown},
 	{Mode: ModeHelpPane, Keys: []string{"g"}, action: actScrollTop, Hint: "g/G:top/bottom"},
 	{Mode: ModeHelpPane, Keys: []string{"G"}, action: actScrollBottom},
@@ -375,29 +374,4 @@ func hintFor(modes []string, act action) string {
 		}
 	}
 	return ""
-}
-
-// KeyOverlay returns the ? overlay's text: one section per heading, each row
-// a key column and what it does.
-func KeyOverlay() string {
-	var sb strings.Builder
-	for i, section := range overlaySections {
-		var rows []Binding
-		width := 0
-		for _, b := range keymap {
-			if b.Section == section {
-				rows = append(rows, b)
-				width = max(width, lipgloss.Width(b.Label))
-			}
-		}
-		if i > 0 {
-			sb.WriteString("\n\n")
-		}
-		sb.WriteString(section)
-		for _, b := range rows {
-			pad := strings.Repeat(" ", width-lipgloss.Width(b.Label)+3)
-			fmt.Fprintf(&sb, "\n  %s%s%s", b.Label, pad, b.Help)
-		}
-	}
-	return sb.String()
 }

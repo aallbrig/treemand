@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/atotto/clipboard"
@@ -40,115 +39,6 @@ func (m *Model) updateKeybindModal(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.kb.offset += 10
 	}
 	return m, nil
-}
-
-// wrapHanging wraps one line of the key bindings text to width columns. An
-// entry "  keys      description" continues under its description column, so a
-// wrapped description stays readable; other lines wrap plainly.
-func wrapHanging(line string, width int) []string {
-	if lipgloss.Width(line) <= width {
-		return []string{line}
-	}
-	lead := len(line) - len(strings.TrimLeft(line, " "))
-	gap := strings.Index(line[lead:], "  ")
-	if gap < 0 {
-		return strings.Split(lipgloss.NewStyle().Width(width).Render(line), "\n")
-	}
-	start := lead + gap
-	for start < len(line) && line[start] == ' ' {
-		start++
-	}
-	prefix := line[:start]
-	col := lipgloss.Width(prefix)
-	if col >= width-10 {
-		return strings.Split(lipgloss.NewStyle().Width(width).Render(line), "\n")
-	}
-	indent := strings.Repeat(" ", col)
-	var rows []string
-	row, empty := prefix, true
-	for _, word := range strings.Fields(line[start:]) {
-		if !empty && lipgloss.Width(row)+1+lipgloss.Width(word) > width {
-			rows = append(rows, row)
-			row, empty = indent, true
-		}
-		if !empty {
-			row += " "
-		}
-		row += word
-		empty = false
-	}
-	return append(rows, row)
-}
-
-func (m *Model) renderKeybindModal() string {
-	modalW := min(m.width-6, 76)
-	if modalW < 40 {
-		modalW = 40
-	}
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(palette.Color("#5EA4F5"))
-	hintStyle := palette.Faded("")
-
-	// Wrap each source line to the box's inner width first, so one entry is one
-	// screen row and the scroll window below counts rows, not source lines.
-	innerW := modalW - 6 // border (2) + horizontal padding (4)
-	var lines []string
-	for _, src := range strings.Split(KeyOverlay(), "\n") {
-		lines = append(lines, wrapHanging(src, innerW)...)
-	}
-	maxVisible := m.height - 10
-	if maxVisible < 5 {
-		maxVisible = 5
-	}
-	if m.kb.offset > len(lines)-maxVisible {
-		m.kb.offset = max(0, len(lines)-maxVisible)
-	}
-	end := m.kb.offset + maxVisible
-	if end > len(lines) {
-		end = len(lines)
-	}
-	visible := lines[m.kb.offset:end]
-
-	scrollHint := ""
-	if len(lines) > maxVisible {
-		scrollHint = fmt.Sprintf(" [%d/%d]", m.kb.offset+1, len(lines))
-	}
-
-	content := titleStyle.Render("Key Bindings"+scrollHint) + "\n" +
-		hintStyle.Render("↑↓/jk scroll · Esc close") + "\n\n" +
-		strings.Join(visible, "\n")
-
-	box := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(palette.Color("#5EA4F5")).
-		Padding(0, 2).
-		Width(modalW - 2).
-		Render(content)
-
-	boxH := lipgloss.Height(box)
-	padLeft := (m.width - lipgloss.Width(box)) / 2
-	if padLeft < 0 {
-		padLeft = 0
-	}
-	padTop := (m.height - boxH) / 2
-	if padTop < 0 {
-		padTop = 0
-	}
-	padBottom := max(0, m.height-padTop-boxH)
-
-	blankLine := strings.Repeat(" ", m.width)
-	leftPad := strings.Repeat(" ", padLeft)
-	var sb strings.Builder
-	for i := 0; i < padTop; i++ {
-		sb.WriteString(blankLine + "\n")
-	}
-	for _, line := range strings.Split(box, "\n") {
-		sb.WriteString(leftPad + line + "\n")
-	}
-	for i := 0; i < padBottom; i++ {
-		sb.WriteString(blankLine + "\n")
-	}
-	return sb.String()
 }
 
 // ---------- value input modal ----------
