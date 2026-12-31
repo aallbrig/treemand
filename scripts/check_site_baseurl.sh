@@ -12,6 +12,11 @@ if [ -n "$bad" ]; then
   echo "$bad" >&2
   exit 1
 fi
+# Keep the Try page free of the tree emoji so its heading stays platform-consistent (issue #570).
+if grep -q '🌲' "$out/try/index.html"; then
+  echo "Try page must not contain the tree emoji" >&2
+  exit 1
+fi
 # Every local stylesheet and script the HTML loads carries a content hash in
 # its file name (Hugo fingerprint), so a deploy never pairs new HTML with a
 # cached old asset at the same URL (issue #240). External URLs are versioned.
